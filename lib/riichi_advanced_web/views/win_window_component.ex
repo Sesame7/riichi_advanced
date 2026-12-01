@@ -13,7 +13,7 @@ defmodule RiichiAdvancedWeb.WinWindowComponent do
 
   def render(assigns) do
     ~H"""
-    <div class={["game-modal-container", @visible_screen != :winner && "inactive"]}>
+    <div class={["game-modal-container", "win-result", @visible_screen != :winner && "inactive"]}>
       <div class="game-modal game-modal-hide">
         <%= if @winner != nil and Map.has_key?(@winner, :yaku) and @winner.yaku != nil do %>
           <div class="winning-hand-container">

@@ -2,6 +2,8 @@ defmodule RiichiAdvancedWeb.DisplayWallComponent do
   alias RiichiAdvanced.Riichi, as: Riichi
   alias RiichiAdvanced.Utils, as: Utils
   use RiichiAdvancedWeb, :live_component
+  import RiichiAdvancedWeb.GamePanelComponents, only: [game_dice: 1]
+  import RiichiAdvancedWeb.Translations
 
   def mount(socket) do
     socket = assign(socket, :viewer, :spectator)
@@ -14,6 +16,9 @@ defmodule RiichiAdvancedWeb.DisplayWallComponent do
     socket = assign(socket, :revealed_tiles, [])
     socket = assign(socket, :reserved_tiles, [])
     socket = assign(socket, :drawn_reserved_tiles, [])
+    socket = assign(socket, :atop_wall, %{})
+    socket = assign(socket, :edge_layout, false)
+    socket = assign(socket, :lang, "en")
     socket = assign(socket, :prepared_wall, %{self: [], kamicha: [], toimen: [], shimocha: []})
     socket = assign(socket, :kyoku, :east)
     socket = assign(socket, :dice, [3, 4])
@@ -23,8 +28,19 @@ defmodule RiichiAdvancedWeb.DisplayWallComponent do
   end
 
   def render(assigns) do
+    tiles_per_stack_row = 2 * max(1, length(assigns.available_seats))
+    # Keep room for the break and the extra stack when the live and dead walls split odd.
+    layout_stacks = div(assigns.wall_length + tiles_per_stack_row - 1, tiles_per_stack_row) + 2
+    assigns = assign(assigns, :layout_stacks, layout_stacks)
+
     ~H"""
-    <div class={["display-wall-container"]}>
+    <div
+      id={@edge_layout && "game-wall-display"}
+      class={["display-wall-container", @edge_layout && "game-wall-edges"]}
+      style={if @edge_layout, do: "--wall-layout-stacks: #{@layout_stacks}"}
+      role={@edge_layout && "img"}
+      aria-label={@edge_layout && t(@lang, "Wall")}
+    >
       <div class={[@id]}>
         <.live_component module={RiichiAdvancedWeb.DisplayWallWallComponent}
           id="wall toimen"
@@ -38,9 +54,7 @@ defmodule RiichiAdvancedWeb.DisplayWallComponent do
         <.live_component module={RiichiAdvancedWeb.DisplayWallWallComponent}
           id="wall kamicha"
           wall={Map.get(@prepared_wall, :kamicha, [])} />
-        <div class="dice">
-          <div class={["die", to_die_class(die)]} :for={die <- @dice}></div>
-        </div>
+        <.game_dice :if={not @edge_layout} dice={@dice} label={t(@lang, "Dice")} />
       </div>
     </div>
     """
@@ -49,9 +63,9 @@ defmodule RiichiAdvancedWeb.DisplayWallComponent do
   def prepare_wall(assigns) do
     # visible
     wall = Enum.drop(assigns.wall, assigns.wall_index)
-    |> Enum.map(&if Utils.is_space?(&1) do &1 else :"1x" end)
+    |> Enum.map(&wall_back/1)
     dead_wall = Enum.drop(assigns.dead_wall, -assigns.dead_wall_index)
-    |> Enum.map(&if Utils.is_space?(&1) do &1 else :"1x" end)
+    |> Enum.map(&wall_back/1)
 
     # show dora indicators in dead wall
     dead_wall = for ix <- assigns.revealed_tiles, is_integer(ix), reduce: dead_wall do
@@ -166,14 +180,11 @@ defmodule RiichiAdvancedWeb.DisplayWallComponent do
     end
   end
 
-  def to_die_class(die) do
-    case die do
-      1 -> "one"
-      2 -> "two"
-      3 -> "three"
-      4 -> "four"
-      5 -> "five"
-      6 -> "six"
+  defp wall_back(tile) do
+    cond do
+      Utils.has_attr?(tile, ["hidden"]) -> :"4x"
+      Utils.is_space?(tile) -> Utils.strip_attrs(tile)
+      true -> :"1x"
     end
   end
 

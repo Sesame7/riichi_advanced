@@ -6,6 +6,7 @@ defmodule RiichiAdvancedWeb.RevealedTilesComponent do
     socket = assign(socket, :game_state, nil)
     socket = assign(socket, :revealed_tiles, nil)
     socket = assign(socket, :max_revealed_tiles, 0)
+    socket = assign(socket, :label, nil)
     socket = assign(socket, :reveal_hidden_tiles, true) # used by Utils.get_tile_class 
     socket = assign(socket, :marking, %{})
     {:ok, socket}
@@ -13,7 +14,7 @@ defmodule RiichiAdvancedWeb.RevealedTilesComponent do
 
   def render(assigns) do
     ~H"""
-    <div class={[@id]}>
+    <div class={[@id]} aria-label={@label} title={@label}>
       <%= if Enum.empty?(@marking) do %>
         <div class={Utils.get_tile_class(tile, i, assigns)} :for={{tile, i} <- prepare_revealed_tiles(@revealed_tiles, @marking)}></div>
       <% else %>

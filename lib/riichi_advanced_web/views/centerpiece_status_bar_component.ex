@@ -1,5 +1,6 @@
 defmodule RiichiAdvancedWeb.CenterpieceStatusBarComponent do
   use RiichiAdvancedWeb, :live_component
+  import RiichiAdvancedWeb.Translations
 
   def mount(socket) do
     {:ok, socket}
@@ -7,10 +8,10 @@ defmodule RiichiAdvancedWeb.CenterpieceStatusBarComponent do
 
   def render(assigns) do
     ~H"""
-    <div class={[@id]}>
-      <div class="tiles-left"><%= @tiles_left %></div>
-      <div class="riichi-stick-counter" :if={@display_riichi_sticks}><%= @riichi_sticks %></div>
-      <div class="honba-counter" :if={@display_honba}><%= @honba %></div>
+    <div class={[@id, @compact && "game-hud-sticks"]}>
+      <div class="tiles-left" :if={not @compact}>{@tiles_left}</div>
+      <div class="honba-counter" :if={@display_honba} title={@compact && t(@lang, "Honba")}>{@honba}</div>
+      <div class="riichi-stick-counter" :if={@display_riichi_sticks} title={@compact && t(@lang, "Riichi sticks")}>{@riichi_sticks}</div>
     </div>
     """
   end

@@ -1,3 +1,7 @@
+@import "./mobile_game.css";
+@import "./felt_game.css";
+@import "./game_controls.css";
+
 html, body {
   box-sizing: border-box;
   background: black;
@@ -251,7 +255,7 @@ textarea::-webkit-scrollbar {
   display: none; /* Safari/Chrome */
 }
 /* buttons */
-button, .button {
+button, .button, .language-dropdown-container {
   font-family: "Open Sans", Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   background: var(--tile-front);
   color: black;
@@ -265,11 +269,10 @@ button, .button {
   text-align: center;
   transform: translateY(calc(var(--tile-size) / -8));
 }
-button:active, button.pressed, .button:active, .button.pressed {
+button:active, button.pressed, .button:active, .button.pressed, .language-dropdown-container:active {
   filter: drop-shadow(0 calc(var(--tile-size) / 8) 0 var(--tile-front-side));
   transform: translateY(0);
 }
-button:active::before,
 button:active::before {
   /* add a clickable area above the button */
   content: "";
@@ -693,8 +696,8 @@ div.pond.kamicha {
     margin-left: calc(0.25 * var(--tile-size) * var(--mobile-scale-factor));
   }
   /* move buttons up */
-  input.mobile-zoom-checkbox:not(:checked) ~ div.buttons,
-  input.mobile-zoom-checkbox:not(:checked) ~ div.call-buttons-container {
+  input.mobile-zoom-checkbox:not(:checked) ~ .game-actions > div.buttons,
+  input.mobile-zoom-checkbox:not(:checked) ~ .game-actions > div.call-buttons-container {
     bottom: calc(2 * var(--tile-size));
   }
   div#container.minefield input.mobile-zoom-checkbox + label {
@@ -704,11 +707,11 @@ div.pond.kamicha {
     transform: translateY(calc(-0.5 * var(--tile-size))) scale(var(--mobile-scale-factor));
     transform-origin: 100% 100%;
   }
-  div#container.minefield input.mobile-zoom-checkbox:not(:checked) ~ div.buttons,
-  div#container.minefield input.mobile-zoom-checkbox:not(:checked) ~ div.call-buttons-container {
+  div#container.minefield input.mobile-zoom-checkbox:not(:checked) ~ .game-actions > div.buttons,
+  div#container.minefield input.mobile-zoom-checkbox:not(:checked) ~ .game-actions > div.call-buttons-container {
     bottom: calc(5.75 * var(--tile-size));
   }
-  input.mobile-zoom-checkbox:not(:checked) ~ div.display-am-hand-container {
+  input.mobile-zoom-checkbox:not(:checked) ~ .game-board-frame > .game-board > div.display-am-hand-container {
     transform: scale(calc(0.9 * var(--mobile-scale-factor)));
     transform-origin: 50% 100%;
   }
@@ -1149,12 +1152,12 @@ div.tile.sideways + div.tile.sideways {
 div.tile.sideways + div.tile.sideways + div.tile.sideways {
   transform: translateX(calc(-1 * var(--tile-height))) translateY(calc(-2 * var(--tile-width)));
 }
-div.tile.markable {
+div.tile:is(.markable, [data-discard-hint="tenpai"]) {
   cursor: pointer;
   --border-width: calc(0.05 * var(--tile-size));
   --border-color: var(--tile-back);
 }
-div.tile.markable:hover, div.tile.marked {
+div.tile:is(.markable, [data-discard-hint="tenpai"]):hover, div.tile.marked {
   --border-width: calc(0.1 * var(--tile-size));
   --border-color: var(--tile-back);
 }
@@ -1712,6 +1715,10 @@ div.hand.self div.tiles > div.tile.selected {
   transform: translateY(calc(-0.25 * var(--tile-size)));
   position: relative;
 }
+div.hand.self div.tiles > div.tile[data-discard-hint="one_shanten"] {
+  outline: 2px dotted #167568;
+  outline-offset: -2px;
+}
 div.hand.self div.tiles > div.tile.selected::before {
   /* add a clickable area under the tile */
   content: "";
@@ -1726,7 +1733,7 @@ div.tile.sideways:not(.flat) {
               0 calc(var(--tile-height) / -4) 0 0 var(--tile-back-side);
 }
 div.pond.self div.tile:not(.flat),
-div.self div.flowers div.tile:not(.flat) {
+div.self :is(div.flowers, .north-exposures) div.tile:not(.flat) {
   box-shadow: 0 calc(var(--tile-height) / 8) 0 0 var(--tile-front-side),
               0 calc(var(--tile-height) / 4) 0 0 var(--tile-back-side);
 }
@@ -1910,7 +1917,7 @@ div.hand.just-drew div.tiles > div:not(.draw) ~ div.draw:not(.drag-item) {
   100% {}
 }
 div.hand.just-called > div.calls > div.call.just-called,
-div.hand.just-called-flower > div.flowers > div.tile:last-child {
+div.hand.just-called-flower > div.flowers > .exposed-tiles-group:last-child .tile:last-child {
   animation: slideRight 0.4s ease forwards;
 }
 
@@ -2158,8 +2165,10 @@ div.hand-piano-container > div.hand-piano-key {
 }
 @media (max-aspect-ratio: 6/5) {
   /* make space for piano keys */
-  div#container input.mobile-zoom-checkbox:not(:checked) {
-    & ~ .game-bottom-element {
+  :where(div#container input.mobile-zoom-checkbox:not(:checked)) {
+    & ~ .game-bottom-element,
+    & ~ .game-board-frame > .game-board > .game-bottom-element,
+    & ~ .game-header .game-bottom-element {
       transform: translateY(calc(4 * var(--tile-size)));
     }
     & ~ .messages-outer-container {
@@ -2222,66 +2231,91 @@ div.status-line > div.status-text {
   margin-left: calc(0.5 * var(--tile-size));
 }
 
-/* visible waits */
-div.visible-waits-container {
+/* Wait preview on the original tutorial table. */
+.discard-wait-overlay {
   position: absolute;
-  width: calc(100% - 8.25 * var(--tile-size));
-  left: calc(4.125 * var(--tile-size));
-  bottom: calc(1.5 * var(--tile-size));
-  display: flex;
-  flex-flow: row wrap;
-  justify-content: center;
-  align-items: flex-end;
-  z-index: 100;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  z-index: 48;
   pointer-events: none;
 }
-div.visible-waits {
-  background: #0000007F;
-  font-size: calc(0.4 * var(--tile-size));
-  color: white;
-  border-radius: calc(0.25 * var(--tile-size));
-  padding: calc(0.25 * var(--tile-size));
-  padding-bottom: calc(0.5 * var(--tile-size));
-  display: flex;
-  flex-flow: row wrap;
-  justify-content: center;
-  align-items: flex-end;
-}
-div.visible-waits.spaced {
-  row-gap: calc(0.5 * var(--tile-size));
-}
-@keyframes showWaitsLoading {
-  0% { opacity: 0 }
-  90% { opacity: 0 }
-  100% { opacity: 1 }
-}
-div.visible-waits.visible-waits-loading {
-  opacity: 0;
-  animation: showWaitsLoading 0.5s linear forwards;
-  padding-bottom: calc(0.25 * var(--tile-size));
-  margin-bottom: calc(1.25 * var(--tile-size));
-}
-div.visible-waits > div.visible-wait {
-  position: relative;
-  display: flex;
-  flex-flow: column nowrap;
-  align-items: center;
-  row-gap: calc(0.25 * var(--tile-size));
-}
-div.visible-waits.spaced > div.visible-wait > div.tile {
-  margin: 0 calc(0.25 * var(--tile-size));
-}
-div.visible-waits > div.visible-wait > div.visible-wait-label {
+
+.discard-wait-overlay .discard-wait-preview {
+  --tile-size: 24px;
   position: absolute;
-  font-size: calc(0.275 * var(--tile-size));
-  background-color: var(--tile-back);
-  color: black;
-  border-radius: calc(0.125 * var(--tile-size));
-  padding: calc(var(--tile-size) / 32) calc(var(--tile-size) / 64);
-  bottom: calc(-0.5 * var(--tile-size));
-  white-space: nowrap;
-  z-index: 1;
+  left: var(--wait-x, 0);
+  top: var(--wait-y, 0);
+  inline-size: max-content;
+  box-sizing: border-box;
+  visibility: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 7px;
+  border: 1px solid var(--felt-line, #c1ddd633);
+  border-radius: 9px;
+  background: var(--felt-deep, #112c25);
+  color: var(--felt-ink, #f3f4e9);
+  box-shadow: 0 2px 6px #09201965;
+  font-size: 12px;
+  pointer-events: none;
 }
+
+.discard-wait-overlay .discard-wait-preview[data-wait-positioned] {
+  visibility: visible;
+}
+
+.discard-wait-overlay .discard-wait-preview[data-wait-compact] {
+  --tile-size: 21px;
+}
+
+.discard-wait-overlay .discard-wait-tiles,
+.discard-wait-overlay .discard-wait-tile {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.discard-wait-overlay .discard-wait-tiles {
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+
+.discard-wait-overlay .discard-wait-preview .tile {
+  flex: none;
+}
+
+.discard-wait-overlay .discard-wait-tile {
+  line-height: 1;
+  gap: 2px;
+  padding-inline-end: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.discard-wait-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+#discard-wait-preview .discard-wait-icon .game-icon {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.discard-wait-label {
+  padding-inline: 3px;
+  border-radius: 3px;
+  background: #ffffff1a;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.discard-wait-overlay .discard-wait-exhausted {
+  opacity: 0.55;
+}
+
 
 /* auto buttons */
 div.auto-buttons {
@@ -2587,7 +2621,7 @@ div.rules-popover-text > div.tile:hover {
 }
 
 /* tile numbers */
-input.tile-numbers-checkbox + label {
+label[for="tile-numbers-checkbox"] {
   position: absolute;
   padding: 0 calc(0.125 * var(--tile-size));
   border-radius: calc(0.125 * var(--tile-size));
@@ -2741,15 +2775,15 @@ div.display-wall > div.dice {
   justify-content: center;
   align-items: center;
 }
-div.display-wall > div.dice > div.die {
+.dice > .die {
   background: white;
   width: calc(0.75 * var(--tile-size));
   height: calc(0.75 * var(--tile-size));
   border-radius: calc(0.125 * var(--tile-size));
   position: relative;
 }
-div.display-wall > div.dice > div.die::before,
-div.display-wall > div.dice > div.die::after {
+.dice > .die::before,
+.dice > .die::after {
   background: black;
   border-radius: 50%;
   position: absolute;
@@ -2759,40 +2793,40 @@ div.display-wall > div.dice > div.die::after {
   height: calc(0.17 * var(--tile-size));
   z-index: 1;
 }
-div.display-wall > div.dice > div.die::before {
+.dice > .die::before {
   content: "";
 }
-div.display-wall > div.dice > div.die.one::before {
+.dice > .die.one::before {
   background: red;
   top: calc(0.25 * var(--tile-size));
   left: calc(0.25 * var(--tile-size));
   width: calc(0.25 * var(--tile-size));
   height: calc(0.25 * var(--tile-size));
 }
-div.display-wall > div.dice > div.die.two::before {
+.dice > .die.two::before {
   filter: drop-shadow(calc(0.32 * var(--tile-size)) calc(0.32 * var(--tile-size)) 0 black);
 }
-div.display-wall > div.dice > div.die.three::before {
+.dice > .die.three::before {
   filter:
     drop-shadow(calc(0.16 * var(--tile-size)) calc(0.16 * var(--tile-size)) 0 black)
     drop-shadow(calc(0.16 * var(--tile-size)) calc(0.16 * var(--tile-size)) 0 black);
 }
-div.display-wall > div.dice > div.die.four::before {
+.dice > .die.four::before {
   background: red;
   filter:
     drop-shadow(calc(0 * var(--tile-size)) calc(0.32 * var(--tile-size)) 0 red)
     drop-shadow(calc(0.32 * var(--tile-size)) calc(0 * var(--tile-size)) 0 red);
 }
-div.display-wall > div.dice > div.die.five::before {
+.dice > .die.five::before {
   filter:
     drop-shadow(calc(0 * var(--tile-size)) calc(0.32 * var(--tile-size)) 0 black)
     drop-shadow(calc(0.32 * var(--tile-size)) calc(0 * var(--tile-size)) 0 black);
 }
-div.display-wall > div.dice > div.die.five::after {
+.dice > .die.five::after {
   content: "";
   filter: drop-shadow(calc(0.16 * var(--tile-size)) calc(0.16 * var(--tile-size)) 0 black);
 }
-div.display-wall > div.dice > div.die.six::before {
+.dice > .die.six::before {
   top: calc(0.09 * var(--tile-size));
   filter:
     drop-shadow(calc(0.32 * var(--tile-size)) calc(0 * var(--tile-size)) 0 black)
@@ -4428,11 +4462,12 @@ div.menu-buttons {
   flex-direction: row-reverse;
   column-gap: calc(0.25 * var(--tile-size));
 }
-div.menu-buttons > button.language-dropdown-container {
+div.menu-buttons .language-dropdown-container {
   position: relative;
-  width: calc(1 * var(--tile-size));
+  box-sizing: border-box;
+  padding: 2px 6px;
 }
-div.menu-buttons > button.language-dropdown-container form.language-dropdown > select {
+div.menu-buttons .language-dropdown-container form.language-dropdown > select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -4443,7 +4478,7 @@ div.menu-buttons > button.language-dropdown-container form.language-dropdown > s
   height: 100%;
   cursor: pointer;
 }
-div.menu-buttons > button.language-dropdown-container form.language-dropdown {
+div.menu-buttons .language-dropdown-container form.language-dropdown {
   position: absolute;
   top: 0;
   left: 0;
@@ -4456,10 +4491,10 @@ div.menu-buttons > button.language-dropdown-container form.language-dropdown {
   height: 120%; /* so you can click the drop shadow part */
   cursor: pointer;
 }
-div.menu-buttons > button.language-dropdown-container form.language-dropdown select#language-dropdown option {
+div.menu-buttons .language-dropdown-container form.language-dropdown select#language-dropdown option {
   color: black;
 }
-div.menu-buttons > button.language-dropdown-container form.language-dropdown + div {
+div.menu-buttons .language-dropdown-container form.language-dropdown + div {
   pointer-events: none;
   height: 100%;
   aspect-ratio: 1/1;
@@ -4479,7 +4514,7 @@ div.menu-buttons > button.language-dropdown-container form.language-dropdown + d
   }
 }
 /* menu buttons */
-div.menu-buttons > button {
+div.menu-buttons :is(button, .language-dropdown-container) {
   height: calc(0.8 * var(--tile-size));
   font-size: calc(0.5 * var(--tile-size));
   line-height: 1.6;
@@ -4508,8 +4543,6 @@ div.centerpiece-status-bar > div.tiles-left {
 /* sometimes these get duplicated by network conditions, so only show the latest one */
 div.top-right-container > div.menu-buttons:not(:nth-last-child(1)),
 div.top-right-container > div.centerpiece-status-bar:not(:nth-last-child(2)),
-div.visible-waits-container > div.menu-buttons,
-div.visible-waits-container > div.centerpiece-status-bar,
 div.display-am-hand-container > div.menu-buttons,
 div.display-am-hand-container > div.centerpiece-status-bar {
   display: none;
@@ -4585,9 +4618,9 @@ div.tutorial-focus {
 }
 div.tutorial-focus.mobile { display: none; }
 @media (max-aspect-ratio: 6/5) {
-  input.mobile-zoom-checkbox:not(:checked) ~ div.tutorial-overlay div.tutorial-focus.desktop { display: none; }
-  input.mobile-zoom-checkbox:not(:checked) ~ div.tutorial-overlay div.tutorial-focus.mobile { display: block; }
-  input.mobile-zoom-checkbox:not(:checked) ~ div.tutorial-overlay div.tutorial-text {
+  input.mobile-zoom-checkbox:not(:checked) ~ .game-board-frame > .game-board > div.tutorial-overlay div.tutorial-focus.desktop { display: none; }
+  input.mobile-zoom-checkbox:not(:checked) ~ .game-board-frame > .game-board > div.tutorial-overlay div.tutorial-focus.mobile { display: block; }
+  input.mobile-zoom-checkbox:not(:checked) ~ .game-board-frame > .game-board > div.tutorial-overlay div.tutorial-text {
     font-size: calc(0.75 * var(--tile-size));
     --actual-x: max(0, calc(var(--y) - 6.5));
     --actual-y: max(0, calc(var(--y) - 8));

@@ -1,0 +1,1201 @@
+/* Live table skin and responsive coordinates. Replay and tutorial views use their original layout. */
+.game-results {
+  display: contents;
+}
+
+.felt-round-summary,
+.felt-player-list,
+.felt-riichi-edge {
+  display: none;
+}
+
+@keyframes felt-tile-reveal {
+  from { opacity: 0; }
+}
+
+@keyframes felt-riichi-appear {
+  from { opacity: 0; }
+}
+
+@supports selector(:has(*)) {
+  @supports (width: 1cqw) {
+    main #container.mobile-game.felt-game {
+      --felt-ink: #f3f4e9;
+      --felt-muted: #c3d6cd;
+      --felt-accent: #efca87;
+      --felt-panel: #18372f;
+      --felt-deep: #112c25;
+      --felt-line: #c1ddd633;
+      --felt-edge: clamp(10px, 1.55cqw, 24px);
+      --felt-list-width: clamp(113px, calc(16cqw + 10px), 208px);
+      --felt-list-row: clamp(22px, 5.2cqh, 34px);
+      --felt-side-gap: clamp(6px, 1cqh, 10px);
+      container-name: felt-table;
+      --felt-hand-width-limit: clamp(22px, 10cqh, clamp(56px, 5cqw, 70px));
+      --hand-tile-width: clamp(
+        22px,
+        calc((100cqw - var(--felt-hand-spacing)) / var(--felt-hand-units)),
+        var(--felt-hand-width-limit)
+      );
+      --felt-meld-unit: calc(0.65 * var(--hand-tile-size));
+      --felt-bonus-unit: calc(0.53 * var(--hand-tile-size));
+      isolation: isolate;
+      color: var(--felt-ink);
+      border-radius: 14px;
+      background: radial-gradient(ellipse at 48% 35%, #357467, #286153 48%, #1c483c);
+      box-shadow: inset 0 0 0 1px #a89770, inset 0 0 0 3px #142e29a0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #container.felt-game > .game-board-frame {
+      background: none;
+      container-name: felt-board;
+    }
+
+    #container.felt-game > .hand.self {
+      --felt-rack-width: calc(var(--felt-rack-tiles) * (var(--hand-tile-width) + 1px) - 1px + var(--draw-gap));
+      --felt-rack-envelope: calc(var(--hand-capacity) * (var(--hand-tile-width) + 1px) - 1px + var(--draw-gap));
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: minmax(0, var(--felt-rack-width)) minmax(0, max-content) minmax(0, max-content);
+      gap: 0;
+      padding: 0 8px 8px;
+      border-radius: 0 0 13px 13px;
+      border-top: 1px solid var(--felt-line);
+      background: linear-gradient(180deg, #183a3059, #0e2d2680);
+    }
+
+    #container.felt-game > .hand.self > .tiles {
+      /* Only the grid track reserves space. Sortable's element stays sized to the real tiles. */
+      grid-area: 1 / 1;
+      justify-self: start;
+      justify-content: start;
+      flex-wrap: wrap-reverse;
+      margin-block-start: calc(0.3 * var(--tile-size));
+      column-gap: 1px;
+    }
+
+    #container.felt-game > .hand.self.just-drew > .tiles > .tile.draw:not(.drag-item, .drag-ghost) {
+      animation: felt-tile-reveal 140ms ease-out both;
+    }
+
+    #container.felt-game > .hand.self.just-drew > .tiles > .tile.draw.played:not(.drag-item, .drag-ghost) {
+      animation: slideUp2 200ms ease forwards;
+    }
+
+    #container.felt-game > .hand.self > .calls {
+      --tile-size: var(--felt-meld-unit);
+      padding: 0;
+      background: transparent;
+    }
+
+    #container.felt-game > .hand.self > .flowers {
+      --tile-size: var(--felt-bonus-unit);
+      grid-area: 1 / 3;
+      margin-inline-start: 8px;
+    }
+
+    #container.felt-game > .hand.self > .calls:not(.flowers) {
+      grid-area: 1 / 2;
+      margin-inline-start: 8px;
+      flex-direction: row;
+      column-gap: 5px;
+    }
+
+    main #container.mobile-game.felt-game[data-fixed-rack] {
+      --hand-tile-width: clamp(
+        22px,
+        calc((100cqw - 24px - var(--hand-capacity) * 1px) / var(--hand-capacity)),
+        var(--felt-hand-width-limit)
+      );
+    }
+
+    #container.felt-game[data-fixed-rack] > .hand.self {
+      /* The two middle tracks share a fixed envelope from the initial rack capacity. */
+      grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, var(--felt-rack-width))
+        minmax(0, calc(var(--felt-rack-envelope) - var(--felt-rack-width)))
+        minmax(0, 1fr);
+    }
+
+    #container.felt-game[data-fixed-rack] > .hand.self > .tiles {
+      grid-column: 2;
+      width: max-content;
+      /* The grid and the flex row can round fractional tile widths differently. */
+      max-width: calc(100% + 1px);
+    }
+
+    #container.felt-game[data-fixed-rack] > .hand.self > .calls:not(.flowers) {
+      grid-column: 3;
+      justify-self: end;
+      justify-content: end;
+      margin-inline: 0;
+    }
+
+    #container.felt-game[data-fixed-rack] > .hand.self > .flowers {
+      grid-column: 4;
+      justify-self: start;
+      max-inline-size: calc(100% - 8px);
+    }
+
+    #container.felt-game > .hand.self .exposed-tiles-group[data-exposure="flower"]
+    .exposed-tiles-pile > .tile + .tile {
+      margin-inline-start: calc(-0.23 * var(--tile-size));
+    }
+
+    #container.felt-game > .hand.self .exposed-tiles-group[data-exposure="flower"] {
+      max-inline-size: 100%;
+    }
+
+    #container.felt-game .hand > .north-exposures {
+      position: absolute;
+      inline-size: max-content;
+      z-index: 1;
+    }
+
+    #container.felt-game .north-exposures .exposed-tiles-pile {
+      flex-wrap: nowrap;
+    }
+
+    #container.felt-game .north-exposures .tile + .tile {
+      margin-inline-start: calc(-0.20 * var(--tile-size));
+    }
+
+    #container.felt-game .north-exposures .tile[data-just-exposed] {
+      animation: felt-tile-reveal 140ms ease-out both;
+    }
+
+    #container.felt-game .pond > .tile.just-played:last-child {
+      animation: felt-tile-reveal 140ms ease-out both;
+    }
+
+    #container.felt-game > .hand.self > .north-exposures {
+      --tile-size: clamp(15px, 0.40 * var(--hand-tile-size), 44px);
+      inset: auto 8px 100% auto;
+    }
+
+    #container.felt-game .game-board > .hand > .north-exposures {
+      --tile-size: clamp(10px, 0.78 * var(--felt-seat-unit, 16px), 36px);
+      inset: auto 0 calc(100% + 4px) auto;
+    }
+
+    #container.felt-game > .hand.self > .calls:has(.tile.sideways + .tile.sideways) {
+      padding-top: calc(0.55 * var(--tile-size));
+    }
+
+    #container.felt-game > .hand.self > .calls:has(.tile.sideways + .tile.sideways + .tile.sideways) {
+      padding-top: calc(1.3 * var(--tile-size));
+    }
+
+    #container.felt-game .hand > .calls > .call {
+      margin-inline-start: 0;
+    }
+
+    #container.felt-game > .felt-player-list {
+      display: grid;
+      grid-template-columns: 17px minmax(0, 1fr) minmax(7ch, max-content);
+      column-gap: clamp(4px, 0.55cqw, 8px);
+      inline-size: var(--felt-list-width);
+      margin: 0;
+      padding-inline: 3px calc((var(--game-tool-size) - var(--game-control-face)) / 2);
+      box-sizing: border-box;
+      list-style: none;
+      color: var(--felt-ink);
+      font-size: clamp(11px, 1.35cqw, 15px);
+      line-height: 1.1;
+      pointer-events: none;
+    }
+
+    #container.felt-game .felt-player-list > li {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+      block-size: var(--felt-list-row);
+      border-block-end: 1px solid #d4e5da28;
+      box-sizing: border-box;
+    }
+
+    #container.felt-game .felt-player-list > li:last-child {
+      border-block-end: 0;
+    }
+
+    #container.felt-game .felt-player-wind {
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 16px;
+      border-radius: 3px;
+      background: #b0d6bb24;
+      color: #e0eee7;
+      font-size: 10px;
+    }
+
+    #container.felt-game .felt-player-list [aria-current="true"] > .felt-player-wind {
+      background: var(--felt-accent);
+      color: #253126;
+    }
+
+    #container.felt-game .felt-player-name {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    #container.felt-game .felt-player-nickname {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #container.felt-game .felt-player-bot {
+      flex: none;
+      color: var(--felt-accent);
+      font-size: 0.8em;
+      font-weight: 650;
+    }
+
+    #container.felt-game .felt-player-score {
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    #container.felt-game .compass > .felt-riichi-edge {
+      display: block;
+      position: absolute;
+      border-radius: 2px;
+      background: #e7bf77;
+      pointer-events: none;
+    }
+
+    #container.felt-game .felt-riichi-edge:is([data-seat="self"], [data-seat="toimen"]) {
+      left: 50%;
+      width: min(32%, 62px);
+      height: 2px;
+      translate: -50% 0;
+    }
+
+    #container.felt-game .felt-riichi-edge:is([data-seat="kamicha"], [data-seat="shimocha"]) {
+      top: 50%;
+      width: 2px;
+      height: min(46%, 44px);
+      translate: 0 -50%;
+    }
+
+    #container.felt-game .felt-riichi-edge[data-seat="self"] { bottom: -1px; }
+    #container.felt-game .felt-riichi-edge[data-seat="toimen"] { top: -1px; }
+    #container.felt-game .felt-riichi-edge[data-seat="kamicha"] { left: -1px; }
+    #container.felt-game .felt-riichi-edge[data-seat="shimocha"] { right: -1px; }
+
+    #container.felt-game .compass .riichi-tray.riichi::before,
+    #container.felt-game .compass .riichi-tray.riichi::after {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #container.felt-game .felt-riichi-edge {
+        animation: felt-riichi-appear 180ms ease-out;
+      }
+    }
+
+    #container.felt-game .game-board > .corner-info .round-marker,
+    #container.felt-game .game-board > .corner-info:not(:has(.saki-cards, .shuugi-display, .ai-thinking)) {
+      display: none;
+    }
+
+    #container.felt-game .game-board > .hand > .calls {
+      position: relative;
+      inset: auto;
+      width: auto;
+      max-width: 100%;
+      align-items: flex-end;
+      flex-flow: row wrap;
+      gap: 4px;
+      z-index: 0;
+    }
+
+    #container.felt-game .game-board > .hand > .calls:not(:has(.tile, .dead-hand-button)),
+    #container.felt-game .game-board > .hand > .calls > .call.aside:not(:has(.tile)) {
+      display: none;
+    }
+
+    #container.felt-game .game-board > .hand > .tiles {
+      align-items: flex-end;
+    }
+
+    #container.felt-game .game-board > .hand > .tiles:not(:has(> .tile.draw))::after {
+      /* The after-call discard occupies the empty draw slot without rendering another tile. */
+      content: "";
+      flex: none;
+      width: calc(0.25 * var(--tile-size));
+    }
+
+    #container.felt-game .game-board > .hand[data-reserve-draw] > .tiles:not(:has(> .tile.draw))::after {
+      width: var(--tile-size);
+    }
+
+    #container.felt-game .game-board > .hand > .tiles > .tile.removed {
+      display: none;
+    }
+
+    #container.felt-game .game-board > .hand > .tiles > :not(.draw) + .tile.draw {
+      margin-inline-start: calc(0.25 * var(--tile-size));
+    }
+
+    #container.felt-game .game-board > .hand > .calls .exposed-tiles-pile > .tile {
+      --tile-scale-factor: 1;
+    }
+
+    #container.felt-game .hand .exposed-tiles-group {
+      position: relative;
+      padding: 0;
+      background: none;
+    }
+
+    #container.felt-game .hand .exposed-tiles-marker {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.34 * var(--tile-size));
+      width: auto;
+      height: auto;
+      color: var(--felt-accent);
+      transform: translateX(-50%) rotate(calc(-1 * var(--felt-seat-angle, 0deg)));
+    }
+
+    #container.felt-game .game-actions :is(.button, .call-button) {
+      --action-face: var(--felt-accent);
+      --action-border: transparent;
+      position: relative;
+      isolation: isolate;
+      padding-inline: 8px;
+      border: 0;
+      background: transparent;
+      color: #26291e;
+      font-size: clamp(12px, 1.4cqw, 15px);
+      font-weight: 650;
+      filter: none;
+      touch-action: manipulation;
+    }
+
+    #container.felt-game .game-actions :is(.button, .call-button)::before {
+      content: "";
+      position: absolute;
+      inset: 4px 0;
+      width: auto;
+      height: auto;
+      z-index: -1;
+      border: 1px solid var(--action-border);
+      border-radius: 7px;
+      background: var(--action-face);
+      pointer-events: none;
+    }
+
+    #container.felt-game .game-actions :is(.button, .call-button):active::before {
+      filter: brightness(0.9);
+    }
+
+    #container.felt-game .game-actions .button[phx-value-name="skip"] {
+      --action-face: #244a3f;
+      --action-border: var(--felt-line);
+      color: var(--felt-ink);
+    }
+
+    #container.felt-game .game-actions > :is(.buttons, .call-buttons-container) {
+      padding-block-start: 0;
+    }
+
+    #container.felt-game .game-actions :is(.buttons, .call-buttons) {
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    #container.felt-game :is(.tile, .call)[data-response-target] {
+      outline: clamp(2px, calc(0.08 * var(--tile-size)), 4px) solid #ffcf73;
+      outline-offset: 0;
+    }
+
+    #container.felt-game .tile[data-response-target] {
+      filter: brightness(var(--tile-brightness)) saturate(var(--tile-saturate))
+        drop-shadow(0 0 4px #f7be6cb0);
+    }
+
+    #container.felt-game > .game-header {
+      --game-control-face: 32px;
+      --felt-hud-gap: clamp(4px, 0.7cqw, 8px);
+      --felt-hud-shadow: 0 1px 3px #10292166;
+      justify-content: space-between;
+      gap: 4px;
+      padding-inline: var(--game-rail-start) var(--felt-edge);
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    #container.felt-game :is(.game-hud-left, .game-hud-right) {
+      display: flex;
+      align-items: center;
+      gap: var(--felt-hud-gap);
+      min-width: 0;
+    }
+
+    #container.felt-game .game-hud-right .game-toolbar {
+      position: relative;
+      inset: auto;
+    }
+
+    #container.felt-game .game-header :is(.game-wall-button, .revealed-tiles, .game-toolbar) {
+      pointer-events: auto;
+    }
+
+    #container.felt-game .game-header .game-toolbar-more::before {
+      box-shadow: var(--felt-hud-shadow);
+    }
+
+    #container.felt-game .game-header .revealed-tiles {
+      max-width: min(22cqw, 165px);
+      padding-inline: 3px;
+      scrollbar-width: none;
+    }
+
+    #container.felt-game .game-header .revealed-tiles::-webkit-scrollbar { display: none; }
+
+    #container.felt-game .game-header .revealed-tiles:empty,
+    #container.felt-game .game-header .game-hud-sticks:not(:has(.honba-counter, .riichi-stick-counter)) {
+      display: none;
+    }
+
+    #container.felt-game .game-hud-round {
+      display: flex;
+      flex: none;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--felt-hud-gap);
+      box-sizing: border-box;
+      min-block-size: var(--game-control-face);
+      padding: 2px 6px;
+      border: 1px solid var(--game-control-edge);
+      border-radius: var(--game-control-radius);
+      background: var(--game-face-background);
+      box-shadow: var(--felt-hud-shadow);
+      color: var(--felt-muted);
+      white-space: nowrap;
+    }
+
+    #container.felt-game .game-hud-round:not(:has(.dice, .honba-counter, .riichi-stick-counter)) {
+      display: none;
+    }
+
+    #container.felt-game .game-hud-round > .dice {
+      --tile-size: 22px;
+      display: flex;
+      flex: none;
+      gap: 3px;
+    }
+
+    #container.felt-game .game-header .game-hud-sticks {
+      display: flex;
+      align-items: center;
+      flex: none;
+      gap: 5px;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      font-size: 11px;
+      white-space: nowrap;
+      transform: none;
+    }
+
+    #container.felt-game .game-hud-sticks > :is(.riichi-stick-counter, .honba-counter) {
+      --felt-stick-width: 10px;
+      --felt-stick-gap: 4px;
+      position: relative;
+      inset: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--felt-stick-gap);
+      inline-size: calc(var(--felt-stick-width) + var(--felt-stick-gap) + 3ch);
+      font-size: 11px;
+    }
+
+    #container.felt-game .game-hud-sticks > :is(.riichi-stick-counter, .honba-counter)::before {
+      flex: none;
+      width: var(--felt-stick-width);
+      height: 26px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #e0ded0, #fffef5 28% 76%, #e0ded0);
+      box-shadow: inset 0 0 0 1px #bab7a5;
+    }
+
+    #container.felt-game .game-hud-sticks > :is(.riichi-stick-counter, .honba-counter)::after {
+      content: "";
+      position: absolute;
+      left: calc(var(--felt-stick-width) / 2);
+      top: 50%;
+      margin: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    #container.felt-game .game-hud-sticks > .honba-counter::after {
+      width: 7px;
+      height: 16px;
+      background: radial-gradient(circle, #263888 1.12px, transparent 1.3px) 0 0 / 3.5px 4px;
+    }
+
+    #container.felt-game .game-hud-sticks > .riichi-stick-counter::after {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #c82a35;
+    }
+
+    #container.felt-game .compass .felt-round-summary {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.35em;
+      color: var(--felt-ink);
+      font-weight: 680;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    #container.felt-game .compass .felt-tiles-left {
+      display: inline-grid;
+      color: var(--felt-muted);
+      font-size: 0.78em;
+      font-weight: 550;
+    }
+
+    #container.felt-game .compass .felt-tiles-left > span,
+    #container.felt-game .compass .felt-tiles-left::after {
+      grid-area: 1 / 1;
+    }
+
+    #container.felt-game .compass .felt-tiles-left::after {
+      content: attr(data-width-sample);
+      visibility: hidden;
+    }
+
+    #container.felt-game .compass .wind-marker.dealer:not(.highlighted) {
+      color: var(--felt-accent);
+      box-shadow: inset 0 0 0 1px #efca877d;
+    }
+
+    #container.felt-game .messages-container {
+      background-color: var(--felt-deep);
+    }
+
+    #container.felt-game .win-result {
+      background: linear-gradient(145deg, var(--felt-panel), var(--felt-deep));
+      border: 1px solid #b7b08a85;
+      border-radius: 13px;
+      box-shadow: 0 10px 28px #071f1b80;
+    }
+
+    #container.felt-game .win-result .score-display > .total-score-display {
+      background: transparent;
+      color: var(--felt-accent);
+      font-weight: 690;
+    }
+
+    #container.felt-game .win-result > .game-modal {
+      scrollbar-width: thin;
+      scrollbar-color: #809e8e transparent;
+    }
+
+    #container.felt-game .win-result > .timer {
+      background: var(--felt-accent);
+      right: 9px;
+      bottom: 8px;
+    }
+
+    @media (min-aspect-ratio: 6/5) {
+      main #container.mobile-game.felt-game {
+        --felt-actions-width: clamp(144px, calc(16.5cqw + 10px), 250px);
+        --felt-list-top: calc(var(--felt-edge) + var(--game-tool-size) + var(--felt-side-gap));
+        --felt-list-bottom: calc(var(--felt-list-top) + var(--felt-seat-count) * var(--felt-list-row));
+        --felt-actions-bottom: 10px;
+        grid-template: "board" minmax(0, 1fr) "keys" auto "hand" auto / minmax(0, 1fr);
+        gap: 0;
+      }
+
+      #container.felt-game > .game-header {
+        position: absolute;
+        inset: var(--felt-edge) var(--felt-edge) auto var(--game-rail-start);
+        flex-direction: row;
+        align-items: center;
+        height: var(--game-tool-size);
+        min-height: 0;
+        padding-inline: 0;
+      }
+
+      #container.felt-game > .game-side-tools {
+        --game-rail-top-gap: calc(var(--game-tool-size) + 2px);
+      }
+
+      #container.felt-game > .felt-player-list {
+        position: absolute;
+        inset: var(--felt-list-top) var(--felt-edge) auto auto;
+        z-index: 24;
+      }
+
+      #container.felt-game .game-board {
+        --felt-board-unit: min(calc(100cqh / 15.25), calc(100cqw / 27), 56px);
+        --tile-size: var(--felt-board-unit);
+        --felt-seat-unit: calc(0.82 * var(--felt-board-unit));
+        --felt-center-y: calc(50cqh + clamp(4px, 3.5cqh, 24px));
+        --felt-river-gap: 5px;
+        --felt-discard-gap: clamp(0.75px, 0.24cqh, 1.4px);
+        --felt-seat-top: clamp(25px, 9.3cqh, 94px);
+        /* Use the existing seat gutter first. A shortfall offsets the board layer as one unit. */
+        --felt-seat-gutter: calc(var(--felt-side-axis) - var(--felt-seat-unit));
+        --felt-roster-gutter: calc(var(--felt-edge) + var(--felt-list-width) + var(--felt-side-gap));
+        --felt-toolbar-gutter: calc(var(--game-rail-start) + var(--game-rail-width) + var(--felt-side-gap));
+        --felt-board-shift: clamp(0px, calc(var(--felt-roster-gutter) - var(--felt-seat-gutter)),
+          min(32px, calc(var(--felt-seat-gutter) - var(--felt-toolbar-gutter))));
+        --felt-end-river-columns: 8;
+        --felt-side-river-columns: 6;
+        --felt-end-river-rows: 3;
+        --felt-side-river-rows: 4;
+        --felt-river-extension: 2;
+        --felt-end-overflow-advance: var(--felt-river-extension);
+        --felt-wall-reserve: clamp(18px, 4.8cqh, 42px);
+        --felt-side-river-space: calc(2 * var(--felt-board-unit) + clamp(48px, 8.7cqw, 175px) + clamp(14px, 2.3cqw, 40px)
+          - 0.65 * var(--felt-seat-unit) - var(--felt-roster-clearance, 0px) - 1px);
+        --felt-side-river-unit: min(var(--felt-board-unit), max(1px, calc((var(--felt-side-river-space) - var(--felt-wall-reserve)) / var(--felt-side-river-rows))));
+        --felt-side-river-width: calc((0.75 * var(--felt-side-river-columns) + 0.25) * var(--felt-side-river-unit) + (var(--felt-side-river-columns) - 1) * var(--felt-discard-gap));
+        --felt-end-inline-budget: clamp(190px, 22.5cqw, 340px);
+        --felt-end-river-inline-unit: calc((var(--felt-end-inline-budget) + var(--felt-river-gap)) / (0.75 * (var(--felt-end-river-columns) + 2 * var(--felt-river-extension)) + 0.25) - 4 * var(--felt-discard-gap) / 3);
+        --felt-end-track-space: min(
+          calc(var(--felt-center-y) - var(--felt-seat-top) - 0.65 * var(--felt-seat-unit)),
+          calc(100cqh - 4px - var(--felt-center-y))
+        );
+        --felt-score-font: clamp(11.5px, 1.45cqw, clamp(14px, 5cqh, 18px));
+        --felt-round-font: clamp(13px, 5cqh, 17px);
+        --felt-wind-size: clamp(13px, 4.5cqh, 19px);
+        --felt-compass-row: clamp(16px, 5cqh, 23px);
+        --felt-compass-fit-height: max(
+          calc(var(--felt-wind-size) + 4.2 * var(--felt-score-font) + 6px),
+          calc(2 * var(--felt-compass-row) + 1.15 * var(--felt-round-font) + 6px)
+        );
+        --felt-end-river-inset: calc(max(var(--felt-compass-fit-height) / 2, var(--felt-river-corner-inset, 0px)) + var(--felt-river-gap));
+        --felt-end-river-unit: min(
+          var(--felt-board-unit), var(--felt-end-river-inline-unit),
+          max(1px, calc((var(--felt-end-track-space) - var(--felt-end-river-inset) - var(--felt-wall-reserve)) / var(--felt-end-river-rows)))
+        );
+        /* Reserve one extra quarter tile for a declaration in either primary grid. */
+        --felt-end-river-width: calc((0.75 * var(--felt-end-river-columns) + 0.25) * var(--felt-end-river-unit) + (var(--felt-end-river-columns) - 1) * var(--felt-discard-gap));
+        --felt-end-river-depth: calc(var(--felt-end-river-rows) * var(--felt-end-river-unit));
+        --felt-side-river-depth: calc(var(--felt-side-river-rows) * var(--felt-side-river-unit));
+        --felt-top-river-space: calc(var(--felt-center-y) - var(--felt-end-river-inset) - var(--felt-seat-top) - 0.65 * var(--felt-seat-unit));
+        --felt-bottom-river-space: calc(100cqh - 4px - var(--felt-center-y) - var(--felt-end-river-inset));
+        --felt-wall-top-gap: calc(var(--felt-top-river-space) - var(--felt-end-river-depth));
+        --felt-wall-bottom-gap: calc(var(--felt-bottom-river-space) - var(--felt-end-river-depth));
+        --felt-wall-side-gap: min(calc(var(--felt-side-river-space) - var(--felt-side-river-depth)), calc(var(--felt-wall-reserve) + var(--felt-side-gap)));
+        --felt-wall-top: calc(var(--felt-center-y) - var(--felt-end-river-inset) - var(--felt-end-river-depth) - var(--felt-wall-top-gap) / 2);
+        --felt-wall-bottom: calc(100cqh - 4px - var(--felt-wall-bottom-gap) / 2);
+        --felt-wall-side: calc(var(--felt-side-axis) + 0.65 * var(--felt-seat-unit) + var(--felt-wall-side-gap) / 2);
+        --felt-compass-content-width: calc(2 * var(--felt-wind-size) + 5.9 * var(--felt-round-font) + 14px);
+        --felt-river-corridor: max(var(--felt-end-river-width), var(--felt-compass-content-width));
+        --felt-side-axis: calc(50cqw - var(--felt-river-corridor) / 2 - var(--felt-river-gap) - var(--felt-side-river-depth) - var(--felt-wall-side-gap) - 0.65 * var(--felt-seat-unit));
+        --felt-center-width: min(var(--felt-river-corridor), calc(var(--felt-compass-content-width) + var(--felt-river-gap)));
+        --felt-center-height: min(var(--felt-compass-fit-height), calc(2 * (var(--felt-end-river-inset) - var(--felt-river-gap))));
+        inset-inline-start: calc(-1 * var(--felt-board-shift));
+        width: 100%;
+        height: 100%;
+      }
+
+      #container.felt-game .game-board:has(> .pond-region.four-rows) {
+        --felt-end-river-columns: 6;
+        --felt-end-river-rows: 4;
+        --felt-river-extension: 0;
+      }
+
+      #container.felt-game .game-board > .hand {
+        --tile-size: var(--felt-seat-unit);
+        --felt-seat-angle: 180deg;
+        inset: auto;
+        top: var(--felt-seat-top);
+        left: 50%;
+        width: max-content;
+        max-width: calc(100cqh - 20px);
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 4px max(5px, calc(0.32 * var(--felt-seat-unit)));
+        transform: translate(-50%, -50%) rotate(var(--felt-seat-angle));
+        transform-origin: center;
+      }
+
+      #container.felt-game > .hand.self > .north-exposures {
+        /* Use the fixed rack end and leave the right action lane clear. */
+        inset-inline-end: max(
+          calc((100% - var(--felt-rack-envelope)) / 2),
+          calc(var(--felt-edge) + var(--felt-actions-width) + var(--felt-side-gap))
+        );
+        inset-block-end: calc(100% + clamp(10px, 0.24 * var(--hand-tile-size), 30px));
+      }
+
+      #container.felt-game .game-board > .hand.toimen > .north-exposures {
+        /* The far wall uses the space directly inside this seat's concealed tiles. */
+        inset-inline-start: calc(100% + 0.75 * var(--felt-seat-unit));
+        inset-inline-end: auto;
+      }
+
+      #container.felt-game .game-board > .hand.kamicha {
+        --felt-seat-angle: 90deg;
+        top: var(--felt-center-y);
+        left: var(--felt-side-axis);
+      }
+
+      #container.felt-game .game-board > .hand.shimocha {
+        --felt-seat-angle: -90deg;
+        top: var(--felt-center-y);
+        left: calc(100% - var(--felt-side-axis));
+      }
+
+      #container.felt-game .game-board > .hand > .tiles > .tile.\31 x:not(.markable, .marked) {
+        filter: saturate(0.52) brightness(0.88);
+      }
+
+      #container.felt-game .game-board > .pond-region {
+        --felt-river-angle: 0deg;
+        --tile-size: var(--felt-end-river-unit);
+        --felt-discard-width: calc(0.75 * var(--tile-size));
+        --felt-river-columns: var(--felt-end-river-columns);
+        position: absolute;
+        width: var(--felt-end-river-width);
+        left: 50%;
+        top: calc(var(--felt-center-y) + var(--felt-end-river-inset));
+        height: 0;
+        z-index: 4;
+        transform-origin: top center;
+        transform: translateX(-50%) rotate(var(--felt-river-angle));
+      }
+
+      #container.felt-game .game-board > .pond-region[data-seat="toimen"] {
+        --felt-river-angle: 180deg;
+        top: calc(var(--felt-center-y) - var(--felt-end-river-inset));
+      }
+
+      #container.felt-game .game-board > .pond-region:is([data-seat="kamicha"], [data-seat="shimocha"]) {
+        --tile-size: var(--felt-side-river-unit);
+        --felt-river-columns: var(--felt-side-river-columns);
+        width: var(--felt-side-river-width);
+        top: var(--felt-center-y);
+      }
+
+      #container.felt-game .game-board > .pond-region[data-seat="kamicha"] {
+        --felt-river-angle: 90deg;
+        left: calc(50% - var(--felt-river-corridor) / 2 - var(--felt-river-gap));
+      }
+
+      #container.felt-game .game-board > .pond-region[data-seat="shimocha"] {
+        --felt-river-angle: -90deg;
+        left: calc(50% + var(--felt-river-corridor) / 2 + var(--felt-river-gap));
+      }
+
+      #container.felt-game .pond-region > .pond {
+        position: static;
+        width: max-content;
+        height: auto;
+        display: grid;
+        grid-template-columns: repeat(calc(var(--felt-river-columns) + var(--felt-river-extension)), minmax(var(--felt-discard-width), max-content));
+        grid-auto-rows: var(--tile-size);
+        column-gap: var(--felt-discard-gap);
+        align-items: center;
+        justify-items: start;
+        transform: none;
+        transform-style: flat;
+        pointer-events: none;
+      }
+
+      #container.felt-game .pond-region > .pond::before,
+      #container.felt-game .pond-region > .pond::after {
+        content: none;
+      }
+
+      #container.felt-game .pond-region > .pond > .tile {
+        grid-column: var(--felt-discard-column);
+        grid-row: var(--felt-discard-row);
+        order: 0;
+        z-index: 0;
+        pointer-events: auto;
+      }
+
+      #container.felt-game .pond-region > .pond > .tile.sideways {
+        margin-right: 0;
+        transform: none;
+      }
+
+      #container.felt-game .pond-region:is([data-seat="kamicha"], [data-seat="shimocha"]) > .pond:not(.secondary-pond) > .tile {
+        /* Translate along the seat's inline axis, leaving its indexed grid cells intact. */
+        translate: calc(var(--felt-side-column-offset) * (var(--felt-discard-width) + var(--felt-discard-gap)) / 2) 0;
+      }
+
+      #container.felt-game .pond-region > .pond.toimen > .tile {
+        z-index: calc(4 - var(--felt-discard-row));
+      }
+
+      #container.felt-game .pond-region > .secondary-pond {
+        position: absolute;
+        top: 0;
+        left: calc(100% + var(--felt-river-gap));
+        grid-template-columns: repeat(3, minmax(var(--felt-discard-width), max-content));
+        margin: 0;
+      }
+
+      #container.felt-game .pond-region:is([data-seat="self"], [data-seat="toimen"]) > .secondary-pond {
+        top: max(0px, calc(var(--felt-side-river-width) / 2 - var(--felt-end-river-inset) + var(--felt-river-gap)));
+        left: calc(100% + var(--felt-end-overflow-advance) * (var(--felt-discard-width) + var(--felt-discard-gap)) + var(--felt-river-gap));
+      }
+
+      #container.felt-game .game-board > .corner-info {
+        position: absolute;
+        inset: auto;
+        top: max(9px, calc(var(--felt-seat-top) - 0.9 * var(--felt-seat-unit)));
+        left: 50%;
+        width: max-content;
+        max-width: min(15cqw, 115px);
+        height: auto;
+        padding: 0;
+        color: var(--felt-muted);
+        background: transparent;
+        font-size: clamp(10px, 3.45cqh, 14px);
+        transform: translate(-50%, -50%);
+      }
+
+      #container.felt-game .game-board > .corner-info.kamicha {
+        left: auto;
+        right: calc(100% - var(--felt-side-axis) + 0.75 * var(--felt-seat-unit));
+        top: var(--felt-center-y);
+        transform: translateY(-50%);
+      }
+
+      #container.felt-game .game-board > .corner-info.shimocha {
+        left: calc(100% - var(--felt-side-axis) + 0.75 * var(--felt-seat-unit));
+        top: var(--felt-center-y);
+        transform: translateY(-50%);
+      }
+
+      #container.felt-game:has(> .game-actions button) .game-board > .corner-info.shimocha {
+        left: auto;
+        right: calc(var(--felt-side-axis) + 0.75 * var(--felt-seat-unit));
+        max-width: clamp(30px, 5.6cqw, 68px);
+        text-align: right;
+      }
+
+      #container.felt-game .game-board > .corner-info.self {
+        top: auto;
+        left: max(24%, 196px);
+        bottom: 13px;
+        transform: none;
+      }
+
+      #container.felt-game .game-board > .compass {
+        --felt-compass-side-width: calc(var(--felt-wind-size) + 4px);
+        position: absolute;
+        left: 50%;
+        top: var(--felt-center-y);
+        width: var(--felt-center-width);
+        height: var(--felt-center-height);
+        box-sizing: border-box;
+        translate: -50% -50%;
+        display: grid;
+        grid-template:
+          "kamicha toimen shimocha" var(--felt-compass-row)
+          "kamicha round shimocha" minmax(0, 1fr)
+          "kamicha self shimocha" var(--felt-compass-row) /
+          var(--felt-compass-side-width) minmax(0, 1fr) var(--felt-compass-side-width);
+        align-items: center;
+        justify-items: center;
+        padding: 2px;
+        border: 1px solid var(--felt-line);
+        border-radius: 12px;
+        background: var(--felt-deep);
+      }
+
+      #container.felt-game .game-board > .compass::before,
+      #container.felt-game .compass .score-box,
+      #container.felt-game .compass .centerpiece::before,
+      #container.felt-game .compass .direction:not(:has(.score-counter)) {
+        display: none;
+      }
+
+      #container.felt-game .compass > .centerpiece {
+        grid-area: round;
+        position: static;
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        width: auto;
+        height: auto;
+        color: var(--felt-muted);
+        font-size: clamp(11px, 3.8cqh, 14px);
+      }
+
+      #container.felt-game .compass .felt-round-summary {
+        font-size: var(--felt-round-font);
+      }
+
+      #container.felt-game .compass > .direction {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        position: static;
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+        height: auto;
+        transform: none;
+        transform-origin: center;
+      }
+
+      #container.felt-game .compass > .direction[data-seat="self"] { grid-area: self; }
+      #container.felt-game .compass > .direction[data-seat="toimen"] {
+        grid-area: toimen;
+        transform: rotate(180deg);
+      }
+      #container.felt-game .compass > .direction:is([data-seat="kamicha"], [data-seat="shimocha"]) {
+        width: max-content;
+        max-width: none;
+      }
+
+      #container.felt-game .compass > .direction[data-seat="kamicha"] {
+        grid-area: kamicha;
+        transform: rotate(90deg);
+      }
+
+      #container.felt-game .compass > .direction[data-seat="shimocha"] {
+        grid-area: shimocha;
+        transform: rotate(-90deg);
+      }
+
+      #container.felt-game .compass .direction > .wind-marker {
+        position: static;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: var(--felt-wind-size);
+        height: var(--felt-wind-size);
+        border-radius: 3px;
+        background: #b0d6bb23;
+        color: var(--felt-muted);
+        font-size: var(--felt-wind-font, 10px);
+      }
+
+      #container.felt-game .compass .direction > .wind-marker.highlighted {
+        background: var(--felt-accent);
+        color: #253126;
+      }
+
+      #container.felt-game .compass .direction > .wind-marker.bot:not(.highlighted) {
+        color: #ffb894;
+      }
+
+      #container.felt-game .compass .direction > .riichi-tray {
+        display: none;
+      }
+
+      #container.felt-game .compass .direction > .score-counter,
+      #container.felt-game .compass .direction > .score-counter:hover {
+        position: static;
+        width: calc(6ch + 0.72em);
+        height: auto;
+        flex: none;
+        white-space: nowrap;
+        text-align: start;
+        background: transparent;
+        color: var(--felt-ink);
+        font-size: var(--felt-score-font);
+        line-height: 1;
+        font-weight: 650;
+      }
+
+      #container.felt-game .compass .direction > .score-counter:is(.scientific, .scientific:hover) {
+        font-size: 10px;
+      }
+
+      #container.felt-game .compass .direction > .score-counter > b {
+        font-size: inherit;
+      }
+
+      #container.felt-game .compass .direction > .score-counter.relative { color: #b0edc3; }
+      #container.felt-game .compass .direction > .score-counter.negative { color: #ffac99; }
+
+      #container.felt-game > .game-actions {
+        grid-area: board;
+        justify-self: end;
+        align-self: end;
+        margin: 0 var(--felt-edge) var(--felt-actions-bottom);
+        box-sizing: border-box;
+        max-width: var(--felt-actions-width);
+        max-height: max(var(--game-tool-size), calc(100% - var(--felt-list-bottom) - var(--felt-side-gap) - var(--felt-actions-bottom)));
+        overflow-y: auto;
+        z-index: 52;
+      }
+
+      #container.felt-game > .game-actions > .buttons {
+        max-height: min(100%, 48cqh);
+      }
+
+      #container.felt-game .game-board:has(.game-results > .game-modal-container:not(.inactive))::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: #071e1ba0;
+        pointer-events: none;
+        z-index: 92;
+      }
+
+      #container.felt-game .game-board > .game-results {
+        --felt-result-side: min(calc(100cqh - 12px), calc(100cqw - 20px), clamp(350px, 53cqh, 510px));
+        --tile-size: calc(var(--felt-result-side) / 16);
+        position: absolute;
+        display: block;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: var(--felt-result-side);
+        height: var(--felt-result-side);
+        z-index: 130;
+        pointer-events: none;
+      }
+
+      #container.felt-game .game-results > .game-modal-container:not(.inactive) {
+        pointer-events: auto;
+      }
+
+      #container.felt-game .game-results > .win-result {
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: min(clamp(465px, 48cqw, 660px), calc(100cqw - 22px));
+        height: min(clamp(285px, 42cqh, 400px), 100%);
+        --tile-size: clamp(18px, 8cqh, 28px);
+      }
+
+      #container.felt-game .game-results > .win-result > .game-modal {
+        bottom: 53px;
+        padding: 10px 13px;
+      }
+
+      #container.felt-game .game-results > .game-modal-container:not(.win-result) > .timer {
+        inset: auto 3px 1px auto;
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 8px;
+        color: #253126;
+        background: var(--felt-accent);
+        border-radius: 7px;
+        font-size: 12px;
+      }
+
+    }
+
+    @media (min-width: 1200px) and (min-height: 760px) and (min-aspect-ratio: 6/5) {
+      main:has(#container.mobile-game.felt-game) {
+        width: min(100%, 235svh);
+      }
+
+      main #container.mobile-game.felt-game {
+        --felt-hand-width-limit: clamp(56px, 5cqw, clamp(70px, 8.6cqh, 128px));
+        --felt-list-width: clamp(224px, 14cqw, 312px);
+      }
+
+      #container.felt-game .game-board {
+        --felt-board-unit: min(calc(100cqh / 13.8), calc(100cqw / 27), 94px);
+        --felt-seat-top: clamp(50px, 8cqh, 110px);
+        --felt-center-y: calc(50cqh + clamp(24px, 4.5cqh, 60px));
+        --felt-roster-clearance: clamp(14px, 1.1cqw, 28px);
+        --felt-river-corner-inset: calc(var(--felt-side-river-width) / 2);
+        --felt-end-river-inline-unit: var(--felt-board-unit);
+        --felt-end-overflow-advance: 0;
+        --felt-wall-tile-cap: clamp(24px, 0.53 * var(--felt-board-unit), 47px);
+        --felt-compass-row: clamp(24px, 0.42 * var(--felt-board-unit), 35px);
+        --felt-score-font: clamp(16px, 0.33 * var(--felt-board-unit), 28px);
+        --felt-round-font: var(--felt-score-font);
+        --felt-wind-size: clamp(19px, 0.4 * var(--felt-board-unit), 32px);
+        --felt-wind-font: calc(0.55 * var(--felt-wind-size));
+      }
+    }
+
+    @media (aspect-ratio < 6/5) {
+      #container.felt-game .pond-region:not(.four-rows) > .secondary-pond {
+        width: calc(4.375 * var(--tile-size));
+        margin-left: calc(4.75 * var(--tile-size));
+        margin-top: calc(0.25 * var(--tile-size));
+        transform-origin: calc(-2.375 * var(--tile-size)) calc(-2.875 * var(--tile-size));
+      }
+
+      main #container.mobile-game.felt-game {
+        grid-template:
+          "header" auto "players" auto "board" minmax(0, 1fr)
+          "actions" var(--game-tool-size) "keys" auto "hand" auto / minmax(0, 1fr);
+      }
+
+      #container.felt-game > .felt-player-list {
+        grid-area: players;
+        justify-self: end;
+        margin-inline-end: var(--felt-edge);
+      }
+
+      #container.felt-game .game-board > .hand {
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      #container.felt-game .game-board > .hand.kamicha {
+        /* The board is centered in its frame. Use the outer gutter before moving the rack inward. */
+        --board-gutter: calc((100cqw - 16 * var(--tile-size)) / 2);
+        left: calc(var(--tile-size) + max(0px, var(--game-rail-start) + var(--game-rail-width) + 6px - var(--board-gutter)));
+      }
+
+      #container.felt-game > .hand.self {
+        padding-block-start: 15px;
+      }
+
+      #container.felt-game[data-fixed-rack] > .hand.self {
+        padding-block-start: calc(0.7 * var(--hand-tile-size) + 3px);
+      }
+
+      #container.felt-game[data-fixed-rack] > .hand.self > .flowers {
+        position: absolute;
+        grid-area: auto;
+        inset: 0 8px auto auto;
+        margin: 0;
+        max-inline-size: calc(100% - 16px);
+      }
+
+      #container.felt-game[data-fixed-rack] > .hand.self > .north-exposures {
+        inset: 1px 8px auto auto;
+      }
+
+      #container.felt-game .compass .centerpiece {
+        display: grid;
+        place-content: center;
+      }
+
+      #container.felt-game .compass .felt-round-summary {
+        font-size: clamp(9px, calc(0.46 * var(--tile-size)), 13px);
+      }
+
+      #container.felt-game > .game-actions:has(button) {
+        align-self: end;
+        justify-self: end;
+        height: auto;
+        max-width: calc(100cqw - 2 * var(--felt-edge));
+        margin-inline-end: var(--felt-edge);
+        z-index: 52;
+      }
+    }
+  }
+}

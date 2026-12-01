@@ -242,7 +242,6 @@ defmodule RiichiAdvanced.GameState do
       north: nil,
       messages_states: Map.new([:east, :south, :west, :north], fn seat -> {seat, nil} end),
       calculate_playable_indices_pids: Map.new([:east, :south, :west, :north], fn seat -> {seat, nil} end),
-      get_visible_waits_pid: nil,
       calculate_closest_american_hands_pid: nil,
       get_best_minefield_hand_pid: nil,
       # remember to edit :put_state if you change anything above
@@ -1068,7 +1067,7 @@ defmodule RiichiAdvanced.GameState do
       state = update_in(state.players[last_discarder].pond, &List.update_at(&1, ix, fun))
       state
     else
-      # this branch is basically only used for tests, or by calculate_wait_label/3 below
+      # This branch is used when tests score a hypothetical discard.
       last_discarder = Utils.get_prev_player_turn(state.turn, state.available_seats)
       state = update_in(state.players[last_discarder].discards, fn _ -> [fun.(:"4x")] end)
       state = update_in(state.players[last_discarder].pond, fn _ -> [fun.(:"4x")] end)
@@ -1084,50 +1083,355 @@ defmodule RiichiAdvanced.GameState do
     visible_ponds ++ visible_calls ++ visible_hands
   end
 
-  def calculate_wait_label(state, seat, wait, discard, index) do
-    point_name = Rules.get(state.rules_ref, "score_calculation")["point_name"]
-    point2_name = Rules.get(state.rules_ref, "score_calculation")["point2_name"]
-    min_han = Rules.get(state.rules_ref, "constants", %{}) |> Map.get("min_points", 0)
-    # pretend you have discarded that tile
-    state = if discard != nil do
-      state
-      |> Actions.play_tile(seat, discard, index, true)
-      |> Map.put(:log_loading_mode, true) # prevent pause actions running broadcast_state_change
-      |> Actions.advance_turn()
-    else state end
-    get_score = fn state, win_source ->
-      Scoring.seat_scores_points(state, point_name, min_han, 0, seat, [wait], win_source)
-      or Scoring.seat_scores_points(state, point2_name, min_han, 0, seat, [wait], win_source)
-    end
-    cond do
-      "furiten" in state.players[seat].status -> "Furiten" # hardcoded version of "Self-Draw" for riichi
-      "atozuke" in state.players[seat].status -> "Atozuke" # hardcoded version of "Self-Draw" for riichi
-      min_han > 0 and get_score.(update_winning_tile(state, state.turn, :discard, fn _ -> wait end), :discard) -> nil
-      min_han > 0 and get_score.(update_winning_tile(state, seat, :draw, fn _ -> wait end), :draw) -> "Self-Draw"
-      min_han > 0 -> if min_han > 1 do "Min #{min_han}" else "No Yaku" end
-      true -> nil
+  def wait_configuration(rules_ref) do
+    with %{"win_definitions" => specs} when is_list(specs) <- Rules.get(rules_ref, "show_waits"),
+         [_ | _] = definitions <- Rules.translate_match_definitions(rules_ref, specs, true),
+         [_ | _] = wall <- Rules.get(rules_ref, "wall") do
+      inventory =
+        wall
+        |> Enum.map(&Utils.to_tile/1)
+        |> Enum.filter(&wait_inventory_tile?/1)
+        |> Enum.frequencies_by(&Utils.to_salient_attrs/1)
+
+      if map_size(inventory) > 0, do: {definitions, inventory}
+    else
+      _ -> nil
     end
   end
 
-  def get_visible_waits(state, seat, index) do
+  def wait_snapshot(state, viewer, seat, index, {definitions, inventory} = configuration, phase) do
+    with true <-
+           state.game_active and is_nil(state.visible_screen) and seat in state.available_seats,
+         player = state.players[seat],
+         rack = player.hand ++ player.draw,
+         tile = if(is_integer(index) and index >= 0, do: Enum.at(rack, index)),
+         true <- wait_candidate?(state, viewer, seat, index, tile, phase),
+         melds = wait_melds(player),
+         true <-
+           Enum.all?(
+             rack ++ Enum.flat_map(melds, &elem(&1, 1)),
+             &known_wait_face?(&1, viewer == seat)
+           ) do
+      behavior = %{player.tile_behavior | tile_freqs: inventory}
+      round = wait_round(state)
+      hand = if is_nil(index), do: rack, else: List.delete_at(rack, index)
+      revealed = wait_revealed_tiles(state)
+      visible = wait_visible_tiles(state, viewer, revealed)
+
+      %{
+        candidate: {round, viewer, seat, phase, index, rack, player.calls, behavior},
+        index: index,
+        seat: seat,
+        hand: hand,
+        calls: melds,
+        definitions: definitions,
+        behavior: behavior,
+        visible_tiles: visible,
+        discard_snapshot: if(phase == :discard, do: discard_candidate_snapshot(state, seat, configuration, phase, visible)),
+        labels:
+          if(viewer == seat,
+            do: wait_label_context(state, seat, player, hand, tile, behavior, phase, revealed)
+          )
+      }
+    else
+      _ -> nil
+    end
+  end
+
+  def wait_snapshot(_state, _viewer, _seat, _index, _configuration, _phase), do: nil
+
+  def discard_candidate_snapshot(state, seat, configuration, phase \\ :discard),
+    do: discard_candidate_snapshot(state, seat, configuration, phase, nil)
+
+  defp discard_candidate_snapshot(
+        %{ruleset: ruleset, game_active: true, visible_screen: nil, turn: seat, forced_events: nil} = state,
+        seat,
+        {_wait_definitions, inventory},
+        phase,
+        visible
+      ) when ruleset in ["riichi", "sanma"] do
+    with %{tenpai: [_ | _]} = definitions <- Rules.get(state.rules_ref, :shanten_definitions),
+         true <- phase == :riichi_mark or Actions.can_discard(state, seat),
+         player = state.players[seat],
+         hand = player.hand ++ player.draw,
+         calls = wait_melds(player),
+         true <- length(hand) + 3 * length(calls) == 14,
+         true <- Enum.all?(hand, &known_wait_face?(&1, true)),
+         [_ | _] = playable <- for({tile, ix} <- Enum.with_index(hand),
+           playable_candidate?(state, seat, tile, ix, phase), do: ix) do
+      %{round: wait_round(state), hand: hand, calls: calls, definitions: definitions, phase: phase,
+        behavior: %{player.tile_behavior | tile_freqs: inventory}, playable: playable,
+        visible_tiles: visible || wait_visible_tiles(state, seat, wait_revealed_tiles(state)),
+        one_shanten?: phase == :discard and "riichi" not in player.status}
+    else
+      _ -> nil
+    end
+  end
+
+  defp discard_candidate_snapshot(_state, _seat, _configuration, _phase, _visible), do: nil
+
+  defp playable_candidate?(state, seat, _tile, index, :riichi_mark),
+    do: Marking.can_mark_discard?(state, seat, index)
+
+  defp playable_candidate?(state, seat, tile, _index, :discard), do: is_playable?(state, seat, tile)
+
+  def discard_candidates(snapshot) do
+    case matching_discard_indices(snapshot, snapshot.definitions.tenpai) do
+      [] -> {:one_shanten, one_shanten_indices(snapshot)}
+      indices -> {:tenpai, indices}
+    end
+  end
+
+  defp one_shanten_indices(snapshot) do
+    if one_shanten_turn?(snapshot) do
+      snapshot
+      |> matching_discard_indices(snapshot.definitions.iishanten)
+      |> Enum.group_by(&Enum.at(snapshot.hand, &1))
+      |> Enum.flat_map(fn {_tile, [index | _] = indices} ->
+        if available_effective_draws(snapshot, List.delete_at(snapshot.hand, index)) == [],
+          do: [], else: indices
+      end)
+      |> Enum.sort()
+    else
+      []
+    end
+  end
+
+  defp one_shanten_turn?(%{
+         one_shanten?: true,
+         hand: hand,
+         calls: calls,
+         definitions: %{win: [_ | _] = win, iishanten: [_ | _]},
+         behavior: behavior
+       }), do: not Match.match_hand(hand, calls, win, behavior)
+
+  defp one_shanten_turn?(_snapshot), do: false
+
+  defp matching_discard_indices(%{hand: hand, calls: calls, behavior: behavior, playable: playable}, definitions) do
+    unneeded = Match.get_unneeded_tiles_v2(hand, calls, definitions, behavior)
+    Enum.filter(playable, fn ix -> Enum.any?(unneeded, &Utils.same_tile(Enum.at(hand, ix), &1)) end)
+  end
+
+  def get_visible_effective_draws(%{discard_snapshot: %{} = cut, index: index, hand: hand}) do
+    with true <- index in cut.playable and one_shanten_turn?(cut),
+         [] <- matching_discard_indices(cut, cut.definitions.tenpai),
+         true <- Match.match_hand(hand, cut.calls, cut.definitions.iishanten, cut.behavior) do
+      available_effective_draws(cut, hand)
+    else
+      _ -> []
+    end
+  end
+
+  def get_visible_effective_draws(_snapshot), do: []
+
+  defp available_effective_draws(snapshot, hand) do
+    draws = get_visible_waits(%{snapshot | hand: hand, definitions: snapshot.definitions.tenpai})
+    if Enum.any?(draws, fn {_tile, count, _label} -> count > 0 end), do: draws, else: []
+  end
+
+  defp wait_melds(player), do: Enum.reject(player.calls, fn {name, _tiles} -> name in Riichi.flower_names() end)
+  defp wait_round(state), do: {state.ref, state.kyoku, state.honba, length(state.log_state.kyokus)}
+
+  defp wait_candidate?(state, viewer, seat, nil, _tile, :public) when viewer != seat do
     player = state.players[seat]
-    hand = player.hand ++ player.draw
-    hand = if index != nil do List.delete_at(hand, index) else hand end
-    calls = player.calls
-    win_definitions = Rules.translate_match_definitions(state.rules_ref, Rules.get(state.rules_ref, "show_waits", %{}) |> Map.get("win_definitions", []))
-    tile_behavior = player.tile_behavior
-    visible_tiles = get_visible_tiles(state, seat) ++ get_revealed_tiles(state)
-    Match.get_waits_and_ukeire(hand, calls, win_definitions, visible_tiles, tile_behavior)
+    player.hand_revealed and player.draw == []
+  end
+
+  defp wait_candidate?(%{ruleset: ruleset} = state, seat, seat, nil, _tile, :current)
+       when ruleset in ["riichi", "sanma"] do
+    player = state.players[seat]
+    player.draw == [] and length(player.hand) + 3 * length(wait_melds(player)) == 13
+  end
+
+  defp wait_candidate?(state, seat, seat, index, tile, :riichi_mark) when not is_nil(tile),
+    do: Marking.can_mark_discard?(state, seat, index)
+
+  defp wait_candidate?(state, seat, seat, _index, tile, :discard) when not is_nil(tile),
+    do: Actions.can_discard(state, seat) and is_playable?(state, seat, tile)
+
+  defp wait_candidate?(_state, _viewer, _seat, _index, _tile, _phase), do: false
+
+  def get_visible_waits(%{
+        hand: hand,
+        calls: calls,
+        definitions: definitions,
+        visible_tiles: visible,
+        behavior: behavior
+      }) do
+    Match.get_waits_and_ukeire(hand, calls, definitions, visible, behavior)
     |> Enum.uniq_by(fn {wait, _ukeire} -> Utils.strip_attrs(wait, :invisible) end)
-    |> Enum.sort_by(fn {wait, _ukeire} -> Constants.sort_value(wait) end)
+    |> Enum.sort_by(fn {wait, _ukeire} -> {Constants.sort_value(wait), wait} end)
     |> Enum.map(fn {wait, ukeire} -> {wait, ukeire, nil} end)
   end
-  def get_visible_wait_labels(state, seat, index, visible_waits) do
-    player = state.players[seat]
-    hand = player.hand ++ player.draw
-    discard = if index != nil do Enum.at(hand, index, nil) else nil end
-    visible_waits
-    |> Enum.map(fn {wait, ukeire, _} -> {wait, ukeire, calculate_wait_label(state, seat, wait, discard, index)} end)
+
+  defp wait_revealed_tiles(state) do
+    references =
+      state.revealed_tiles
+      |> Enum.with_index()
+      |> Enum.uniq_by(fn {spec, index} ->
+        if is_integer(spec) or spec in state.reserved_tiles, do: {:position, spec}, else: index
+      end)
+      |> Enum.map(&elem(&1, 0))
+
+    Enum.zip(references, get_revealed_tiles(%{state | revealed_tiles: references}))
+    |> Enum.filter(fn {_reference, face} -> known_wait_face?(face, false) end)
+  end
+
+  defp wait_visible_tiles(state, viewer, revealed) do
+    seats =
+      Enum.flat_map(state.players, fn {seat, player} ->
+        own? = seat == viewer
+        held = player.hand ++ player.draw ++ player.aside
+
+        held =
+          if own? or player.hand_revealed,
+            do: held,
+            else: Enum.filter(held, &Utils.has_attr?(&1, ["revealed"]))
+
+        (held ++ player.pond ++ Enum.flat_map(player.calls, &elem(&1, 1)))
+        |> Enum.filter(&known_wait_face?(&1, own?))
+      end)
+
+    scryed =
+      if viewer in state.available_seats do
+        named_scryed =
+          state.named_scryed_tiles |> Enum.uniq() |> Enum.reject(&(&1 in state.revealed_tiles))
+
+        if named_scryed == [] and state.named_scryed_tiles != [],
+          do: [],
+          else: get_scryed_tiles(%{state | named_scryed_tiles: named_scryed}, viewer)
+      else
+        []
+      end
+
+    Enum.sort(
+      seats ++
+        Enum.map(revealed, &elem(&1, 1)) ++ Enum.filter(scryed, &known_wait_face?(&1, false))
+    )
+  end
+
+  defp wait_inventory_tile?(tile),
+    do: Utils.is_tile(tile) and Utils.strip_attrs(tile) not in [:"1x", :"2x", :"3x", :"4x", :any]
+
+  defp known_wait_face?(tile, own?) do
+    wait_inventory_tile?(tile) and not Utils.has_attr?(tile, ["hidden"]) and
+      (own? or not (Utils.has_attr?(tile, ["facedown"]) or Utils.has_attr?(tile, ["concealed"])))
+  end
+
+  defp wait_label_context(state, seat, player, hand, tile, behavior, phase, revealed) do
+    # Only this hand and its own discard history enter the scoring copy.
+    tile =
+      if tile != nil and "discard_facedown" in player.status,
+        do: Utils.add_attr(tile, ["_facedown"]),
+        else: tile
+
+    ordinary_win? =
+      phase in [:discard, :current] and
+        not Enum.any?(~w(just_reached kan discard_facedown ippatsu), &(&1 in player.status)) and
+        (is_nil(tile) or not Utils.has_attr?(tile, ["facedown"])) and
+        length(state.wall) - state.wall_index > length(state.available_seats)
+
+    player = %Player{
+      hand: Utils.remove_attr(hand, ["_draw"]),
+      calls: player.calls,
+      discards: if(is_nil(tile), do: player.discards, else: player.discards ++ [tile]),
+      status:
+        MapSet.intersection(
+          player.status,
+          MapSet.new(~w(riichi double_riichi open_riichi furiten))
+        ),
+      tile_behavior: behavior
+    }
+
+    {revealed, dead_wall} =
+      Enum.reduce(revealed, {[], List.duplicate(:"1x", length(state.dead_wall))}, fn {spec, face},
+                                                                                     {revealed,
+                                                                                      wall} ->
+        if is_integer(spec) and spec >= -length(wall) and spec < length(wall),
+          do: {[spec | revealed], List.replace_at(wall, spec, face)},
+          else: {[face | revealed], wall}
+      end)
+
+    preview = %Game{
+      rules_ref: state.rules_ref,
+      ruleset: state.ruleset,
+      available_seats: state.available_seats,
+      turn: seat,
+      kyoku: state.kyoku,
+      honba: state.honba,
+      log_loading_mode: true,
+      log_seeking_mode: true,
+      players: Map.put(%Game{}.players, seat, player),
+      wall: [:"1x"],
+      dead_wall: dead_wall,
+      revealed_tiles: Enum.reverse(revealed)
+    }
+
+    {preview, ordinary_win?}
+  end
+
+  def get_visible_wait_labels(%{labels: nil}, waits), do: waits
+
+  def get_visible_wait_labels(%{labels: {state, ordinary_win?}, seat: seat}, waits) do
+    constants = Rules.get(state.rules_ref, "constants", %{})
+    min_han = constants["min_points"]
+    discard_furiten = constants["riichi_discard_furiten"]
+    mods = Rules.get(state.rules_ref, "enabled_mods", []) |> Enum.map(&ModLoader.get_mod_name/1)
+
+    cond do
+      "furiten" in state.players[seat].status or
+          (discard_furiten != nil and Conditions.check_cnf_condition(state, discard_furiten, %{seat: seat})) ->
+        Enum.map(waits, fn {tile, count, _} -> {tile, count, "Furiten"} end)
+
+      ordinary_win? and state.ruleset in ["riichi", "sanma"] and is_integer(min_han) and
+        min_han > 0 and
+        constants["min_han_check_discard"] != nil and constants["min_han_check_hand"] != nil and
+          scoreable_wait_tiles?(state.players[seat].tile_behavior) ->
+        payer = Utils.get_prev_player_turn(seat, state.available_seats)
+        state = %{state | turn: payer, actions: [%{action: :discard, seat: payer, tile: :"1x"}]}
+        state = update_player(state, payer, &%{&1 | pond: [:"1x"], discards: [:"1x"]})
+
+        if "atozuke_nashi" in mods and
+             Conditions.check_condition(state, "is_atozuke", %{seat: seat}, ["win"]) do
+          Enum.map(waits, fn {tile, count, _} -> {tile, count, "Atozuke"} end)
+        else
+          Enum.map(waits, fn {tile, count, _} ->
+            {tile, count, calculate_wait_label(state, seat, tile, constants, min_han)}
+          end)
+        end
+
+      true ->
+        waits
+    end
+  end
+
+  defp scoreable_wait_tiles?(behavior) do
+    Enum.all?(behavior.mappings, fn {_from, targets} ->
+      case MapSet.to_list(targets) do
+        [tile] -> Utils.strip_attrs(tile) != :any
+        _ -> false
+      end
+    end)
+  end
+
+  defp calculate_wait_label(state, seat, wait, constants, min_han) do
+    ron = %{state | actions: [%{hd(state.actions) | tile: wait}]}
+    ron = update_winning_tile(ron, seat, :discard, fn _ -> wait end)
+    tsumo = update_winning_tile(%{state | turn: seat}, seat, :draw, fn _ -> wait end)
+
+    cond do
+      Conditions.check_cnf_condition(ron, constants["min_han_check_discard"], %{seat: seat}) ->
+        nil
+
+      Conditions.check_cnf_condition(tsumo, constants["min_han_check_hand"], %{seat: seat}) ->
+        "Self-Draw"
+
+      min_han > 1 ->
+        {:min_han, min_han}
+
+      true ->
+        "No Yaku"
+    end
   end
 
   def get_open_riichi_hands(state) do
@@ -1270,9 +1574,6 @@ defmodule RiichiAdvanced.GameState do
       if state.calculate_playable_indices_pids[seat] do
         Process.exit(state.calculate_playable_indices_pids[seat], :kill)
       end
-    end
-    if state.get_visible_waits_pid do
-      Process.exit(state.get_visible_waits_pid, :kill)
     end
     if state.calculate_closest_american_hands_pid do
       Process.exit(state.calculate_closest_american_hands_pid, :kill)
@@ -1999,35 +2300,6 @@ defmodule RiichiAdvanced.GameState do
   def handle_cast({:show_error, message}, state) do
     state = show_error(state, message)
     {:noreply, state}
-  end
-
-  def handle_cast({:get_visible_waits, from, seat, index}, state) do
-    if Rules.has_key?(state.rules_ref, "show_waits") do
-      if state.get_visible_waits_pid do
-        Process.exit(state.get_visible_waits_pid, :kill)
-      end
-      {:ok, pid} = Task.start(fn ->
-        hand = state.players[seat].hand ++ state.players[seat].draw
-        tile = if index != nil do Enum.at(hand, index) else nil end
-        waits = cond do
-          index == nil -> get_visible_waits(state, seat, nil)
-          is_playable?(state, seat, tile) -> get_visible_waits(state, seat, index)
-          true -> %{}
-        end
-        # since this is called so often we don't want to broadcast_state_change
-        # so as an optimization we use send() to send it to the caller
-        # we will send %{tile => waits} but caller translates and saves %{index => waits}
-        send(from, {:set_visible_waits, seat, hand, tile, waits})
-        # then calculate labels for it
-        waits = get_visible_wait_labels(state, seat, index, waits)
-        send(from, {:set_visible_waits, seat, hand, tile, waits})
-      end)
-      state = state
-      |> Map.put(:get_visible_waits_pid, pid)
-      {:noreply, state}
-    else
-      {:noreply, state}
-    end
   end
 
   def handle_cast({:mark_tile, marking_player, seat, index, source}, state) do

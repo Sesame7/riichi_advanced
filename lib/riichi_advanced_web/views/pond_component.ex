@@ -5,63 +5,103 @@ defmodule RiichiAdvancedWeb.PondComponent do
 
   def mount(socket) do
     socket = assign(socket, :seat, nil)
+    socket = assign(socket, :direction, nil)
     socket = assign(socket, :viewer, nil)
     socket = assign(socket, :pond, [])
     socket = assign(socket, :highlight?, false)
     socket = assign(socket, :just_discarded?, false)
+    socket = assign(socket, :discard_animation, nil)
     socket = assign(socket, :seat_turn?, false)
     socket = assign(socket, :viewer_buttons?, false)
     socket = assign(socket, :riichi_index, nil)
+    socket = assign(socket, :felt_layout, false)
     socket = assign(socket, :four_rows?, false)
-    socket = assign(socket, :secondary_pond?, false)
+    socket = assign(socket, :response_index, nil)
     socket = assign(socket, :marking, %{})
     {:ok, socket}
   end
 
   def render(assigns) do
     ~H"""
-    <div class={[@four_rows? && "four-rows"]}>
-      <div class={[@id, @highlight? and not @secondary_pond? && "highlight"]}>
-        <%= if not Enum.empty?(@marking) do %>
-          <%= for {tile, i} <- prepare_pond(@pond, @marking) |> Enum.take(24) do %>
-            <%= if GenServer.call(@game_state, {:can_mark?, @viewer, @seat, i, :discard}) do %>
-              <div class={Utils.get_tile_class(tile, i, assigns, ["markable"])} phx-cancellable-click="mark_tile" phx-target={@myself} phx-value-index={i}><%= raw debug_tile(tile) %></div>
-            <% else %>
-              <%= if GenServer.call(@game_state, {:is_marked?, @viewer, @seat, i, :discard}) do %>
-                <div class={Utils.get_tile_class(tile, i, assigns, ["marked"])}><%= raw debug_tile(tile) %></div>
-              <% else %>
-                <div class={Utils.get_tile_class(tile, i, assigns)}><%= raw debug_tile(tile) %></div>
-              <% end %>
-            <% end %>
-          <% end %>
-        <% else %>
-          <div :for={{tile, i} <- Enum.take(Enum.with_index(@pond), 24)} class={Utils.get_tile_class(tile, i, assigns)}><%= raw debug_tile(tile) %></div>
-        <% end %>
+    <div class={["pond-region", @four_rows? && "four-rows"]} data-seat={@direction}>
+      <%
+        {main_pond, continuation} = layout_discards(Enum.with_index(@pond), assigns)
+      %>
+      <div class={[@id, @highlight? and continuation == [] && "highlight"]}>
+        <.discard_tiles entries={main_pond} pond={assigns} />
       </div>
-      <div class={[@id, "secondary-pond", @highlight? && "highlight"]} :if={@secondary_pond?}>
-        <%= if not Enum.empty?(@marking) do %>
-          <%= for {tile, i} <- prepare_pond(@pond, @marking) |> Enum.drop(24) do %>
-            <%= if GenServer.call(@game_state, {:can_mark?, @viewer, @seat, i, :discard}) do %>
-              <div class={Utils.get_tile_class(tile, i, assigns, ["markable"])} phx-cancellable-click="mark_tile" phx-target={@myself} phx-value-index={i}><%= raw debug_tile(tile) %></div>
-            <% else %>
-              <%= if GenServer.call(@game_state, {:is_marked?, @viewer, @seat, i, :discard}) do %>
-                <div class={Utils.get_tile_class(tile, i, assigns, ["marked"])}><%= raw debug_tile(tile) %></div>
-              <% else %>
-                <div class={Utils.get_tile_class(tile, i, assigns)}><%= raw debug_tile(tile) %></div>
-              <% end %>
-            <% end %>
-          <% end %>
-        <% else %>
-          <div :for={{tile, i} <- Enum.drop(Enum.with_index(@pond), 24)} class={Utils.get_tile_class(tile, i, assigns)}><%= raw debug_tile(tile) %></div>
-        <% end %>
+      <div class={[@id, "secondary-pond", @highlight? && "highlight"]} :if={continuation != []}>
+        <.discard_tiles entries={continuation} pond={assigns} />
       </div>
     </div>
     """
   end
 
-  def prepare_pond(pond, _marking) do
-    # need to pass in the marking arg, so the pond updates when marking updates
-    Enum.with_index(pond)
+  defp discard_tiles(assigns) do
+    ~H"""
+    <%= for {{tile, index}, position} <- @entries do %>
+      <% mark = marking_class(@pond, index) %>
+      <% markable? = mark == "markable" %>
+      <div
+        class={Utils.get_tile_class(tile, index, @pond, List.wrap(mark))}
+        style={position}
+        phx-cancellable-click={if markable?, do: "mark_tile"}
+        phx-target={if markable?, do: @pond.myself}
+        phx-value-index={if markable?, do: index}
+        data-response-target={@pond.response_index == index && "discard"}
+      ><%= raw debug_tile(tile) %></div>
+    <% end %>
+    """
+  end
+
+  defp layout_discards(tiles, %{felt_layout: false, four_rows?: four_rows?}) do
+    tiles |> Enum.map(&{&1, nil}) |> Enum.split(if four_rows?, do: 24, else: length(tiles))
+  end
+
+  defp layout_discards(tiles, %{four_rows?: four_rows?, direction: direction}) do
+    side? = direction in [:kamicha, :shimocha]
+    columns = if four_rows? or side?, do: 6, else: 8
+    extension = if four_rows?, do: 0, else: 2
+    tail_columns = 3
+    rows = div(24, columns)
+    limit = 24 + extension
+    {main, tail} = Enum.split(tiles, limit)
+    count = length(main)
+    partial = if side? and count < 24, do: rem(count, columns), else: 0
+
+    main = Enum.map(main, fn {_, index} = tile ->
+      {row, col} = if index < 24,
+        do: {div(index, columns) + 1, rem(index, columns) + 1},
+        else: {rows, columns + index - 23}
+
+      position = grid_position(row, col)
+      position = if index >= count - partial do
+        position <> "; --felt-side-column-offset: #{columns - partial}"
+      else
+        position
+      end
+      {tile, position}
+    end)
+
+    tail = Enum.map(tail, fn {_, index} = tile ->
+      slot = index - limit
+      # Leave space for the two extended cells in the last primary row.
+      slot = if slot >= (rows - 1) * tail_columns, do: slot + extension, else: slot
+      {tile, grid_position(div(slot, tail_columns) + 1, rem(slot, tail_columns) + 1)}
+    end)
+
+    {main, tail}
+  end
+
+  defp grid_position(row, col), do: "--felt-discard-row: #{row}; --felt-discard-column: #{col}"
+
+  defp marking_class(pond, index) do
+    cond do
+      Enum.empty?(pond.marking) -> nil
+      GenServer.call(pond.game_state, {:can_mark?, pond.viewer, pond.seat, index, :discard}) -> "markable"
+      GenServer.call(pond.game_state, {:is_marked?, pond.viewer, pond.seat, index, :discard}) -> "marked"
+      true -> nil
+    end
   end
 
   def handle_event("mark_tile", %{"index" => index}, socket) do
@@ -84,35 +124,52 @@ defmodule RiichiAdvancedWeb.PondComponent do
     else "" end
   end
 
+  def update(%{reset_discard_animation: ref}, socket) do
+    if socket.assigns.discard_animation == ref do
+      {:ok, assign(socket, discard_animation: nil, just_discarded?: false, highlight?: false)}
+    else
+      {:ok, socket}
+    end
+  end
+
   def update(assigns, socket) do
-    # check if we just declared riichi
-    socket = if Map.has_key?(assigns, :riichi) do
-      if socket.assigns.riichi_index == nil and assigns.riichi do
-        assign(socket, :riichi_index, length(socket.assigns.pond))
-      else
-        if socket.assigns.riichi_index != nil and not assigns.riichi do
-          assign(socket, :riichi_index, nil)
-        else socket end
-      end
-    else socket end
+    previous = socket.assigns
 
-    # animate incoming discards
-    socket = if Map.has_key?(assigns, :pond) and length(assigns.pond) > length(socket.assigns.pond) do
-      socket = assign(socket, :just_discarded?, true)
-      :timer.apply_after(750, Kernel, :send, [self(), {:reset_discard_anim, assigns.seat}])
+    socket = case assigns do
+      %{riichi: true} when is_nil(previous.riichi_index) ->
+        assign(socket, :riichi_index, length(previous.pond))
+
+      %{riichi: false} -> assign(socket, :riichi_index, nil)
+      _ -> socket
+    end
+
+    socket =
       socket
-    else socket end
+      |> assign(assigns)
+      |> update_discard_animation(previous)
 
-    # toggle secondary pond
-    socket = assign(socket, :secondary_pond?, socket.assigns.four_rows? and (socket.assigns.secondary_pond? or length(Map.get(assigns, :pond, [])) > 24))
+    current = socket.assigns
+    highlight? = current.viewer != current.seat and current.seat_turn? and
+      current.viewer_buttons? and current.just_discarded?
 
-    # toggle highlight
-    socket = assign(socket, :highlight?, socket.assigns.viewer != socket.assigns.seat and socket.assigns.seat_turn? and socket.assigns.viewer_buttons? and socket.assigns.just_discarded?)
+    {:ok, assign(socket, :highlight?, highlight?)}
+  end
 
-    socket = assigns
-    |> Map.drop([:flash])
-    |> Enum.reduce(socket, fn {key, value}, acc_socket -> assign(acc_socket, key, value) end)
+  defp update_discard_animation(socket, previous) do
+    pond = socket.assigns.pond
 
-    {:ok, socket}
+    cond do
+      pond == previous.pond ->
+        socket
+
+      previous.seat != nil and length(pond) == length(previous.pond) + 1 and
+          List.starts_with?(pond, previous.pond) ->
+        ref = make_ref()
+        send_update_after(__MODULE__, [id: socket.assigns.id, reset_discard_animation: ref], 750)
+        assign(socket, discard_animation: ref, just_discarded?: true)
+
+      true ->
+        assign(socket, discard_animation: nil, just_discarded?: false)
+    end
   end
 end

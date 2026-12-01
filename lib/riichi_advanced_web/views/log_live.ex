@@ -403,12 +403,6 @@ defmodule RiichiAdvancedWeb.LogLive do
     {:noreply, socket}
   end
 
-  def handle_info({:reset_discard_anim, seat}, socket) do
-    relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
-    send_update(RiichiAdvancedWeb.PondComponent, id: "pond #{relative_seat}", just_discarded: false)
-    {:noreply, socket}
-  end
-
   def handle_info({:play_tile, _index, _force?}, socket), do: {:noreply, socket}
   def handle_info({:mark_tile, _seat, _index, _source}, socket), do: {:noreply, socket}
   def handle_info({:unmark_tile, _seat, _index, _source}, socket), do: {:noreply, socket}
@@ -418,8 +412,6 @@ defmodule RiichiAdvancedWeb.LogLive do
   def handle_info({:play_scene, _next_scene}, socket), do: {:noreply, socket}
   def handle_info({:await_click, _next_scene}, socket), do: {:noreply, socket}
   def handle_info({:force_event, _next_scenes, _events, _blocking?}, socket), do: {:noreply, socket}
-  def handle_info({:set_visible_waits, _hand, _tile, _waits}, socket), do: {:noreply, socket}
-
   def handle_info(data, socket) do
     IO.puts("unhandled handle_info data:")
     IO.inspect(data)

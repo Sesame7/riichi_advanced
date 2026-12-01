@@ -2,10 +2,24 @@ defmodule RiichiAdvancedWeb.GameComponents do
   alias RiichiAdvanced.GameState
   alias RiichiAdvanced.GameState.Marking
   alias RiichiAdvanced.GameState.Rules
+  alias RiichiAdvanced.Riichi
   alias RiichiAdvanced.Utils
+  alias RiichiAdvancedWeb.GameActionTarget
+  alias RiichiAdvancedWeb.HandComponent
   use Phoenix.Component
   use Gettext, backend: RiichiAdvancedWeb.Gettext
+  import RiichiAdvancedWeb.GamePanelComponents
   import RiichiAdvancedWeb.Translations
+
+  @short_auto_labels %{
+    "Automatically sort your hand." => "Sort",
+    "Automatically declare wins." => "Auto win",
+    "Skip all calls except wins." => "Skip calls",
+    "Automatically discard your drawn tile." => "Tsumogiri",
+    "Automatically declare pei." => "Nuki",
+    "Automatically declare nukidora." => "Nukidora",
+    "Automatically declare all flowers." => "Auto flowers"
+  }
 
   attr :state, :any, required: true
   attr :ruleset, :any, required: true
@@ -23,15 +37,47 @@ defmodule RiichiAdvancedWeb.GameComponents do
   attr :messages_state, :any, required: true
   attr :interaction_state, :any, required: true
   attr :tutorial_state, :any, required: true
+  attr :mobile_layout, :boolean, default: false
+  attr :riichi_cut, :boolean, default: false
+  attr :riichi_marking, :boolean, default: false
+  attr :wait_preview, :map, default: nil
+  attr :wait_assist, :any, default: nil
+  attr :discard_hints, :map, default: %{}
   slot :inner_block
   slot :log_control
   def game_view(assigns) do
+    assigns = assign(assigns, :extraction_calls, extraction_calls(assigns.state.rules_ref))
+    tile_marking = if assigns.game_state, do: assigns.state.marking[assigns.seat], else: []
+    assigns = assign(assigns, :tile_marking, tile_marking)
+    assigns = assign(assigns, :action_target, action_target(assigns))
+    hands = Map.new(assigns.state.players, fn {seat, player} ->
+      {seat, hand_options(assigns, seat, player)}
+    end)
+
+    {layout_style, fixed_rack?} = mobile_layout_style(assigns)
+    assigns = assign(assigns, hands: hands, mobile_layout_style: layout_style, fixed_rack?: fixed_rack?)
+    assigns = assign(assigns, :display_wall, Rules.get(assigns.state.rules_ref, "display_wall", false))
+    assigns = assign(assigns, :tiles_left, length(assigns.state.wall) - assigns.state.wall_index)
+    riichi_value = Rules.get(assigns.state.rules_ref, "score_calculation", %{}) |> Map.get("riichi_value", 1)
+    assigns = assign(assigns, :riichi_sticks, Utils.try_integer(assigns.state.pot / max(1, riichi_value)))
+    assigns = assign(assigns, :rule_shortcuts, RiichiAdvancedWeb.RulesPopoverComponent.shortcuts(assigns.state.rules_text, assigns.state.rules_text_order))
+    assigns = assign(assigns, :auto_buttons, assigns.state.players[assigns.seat].auto_buttons)
+    assigns = assign(assigns, :auto_options, compact_auto_options(assigns.auto_buttons, assigns.ruleset, assigns.state.rules_ref, assigns.lang))
+    assigns = assign(assigns, :auto_enabled, Enum.count(assigns.auto_options, &elem(&1, 3)))
+
     ~H"""
-    <div id="container" class={[@ruleset == "minefield" && "minefield"]} phx-hook="ClickListener">
+    <div
+      id="container"
+      class={[@ruleset == "minefield" && "minefield", @mobile_layout && "mobile-game felt-game"]}
+      style={@mobile_layout_style}
+      data-fixed-rack={@fixed_rack?}
+      data-riichi-cut={@mobile_layout and @riichi_cut}
+      phx-hook="ClickListener"
+    >
       <%= if Rules.has_key?(@state.rules_ref, "custom_style") do %>
         <.live_component module={RiichiAdvancedWeb.CustomStyleComponent} id="custom-tiles" style={Rules.get(@state.rules_ref, "custom_style", %{})}/>
       <% end %>
-      <input id="mobile-zoom-checkbox" type="checkbox" class="mobile-zoom-checkbox" phx-update="ignore">
+      <input id="mobile-zoom-checkbox" type="checkbox" class="mobile-zoom-checkbox" phx-update="ignore" data-game-display-toggle>
       <label for="mobile-zoom-checkbox">
         <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" stroke="#f4f0eb" fill="#f4f0eb" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 4H4m0 0v4m0-4 5 5m7-5h4m0 0v4m0-4-5 5M8 20H4m0 0v-4m0 4 5-5m7 5h4m0 0v-4m0 4-5-5"/>
@@ -40,140 +86,342 @@ defmodule RiichiAdvancedWeb.GameComponents do
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 9h4m0 0V5m0 4L4 4m15 5h-4m0 0V5m0 4 5-5M5 15h4m0 0v4m0-4-5 5m15-5h-4m0 0v4m0-4 5 5"/>
         </svg>
       </label>
-      <input id="tile-numbers-checkbox" type="checkbox" class="tile-numbers-checkbox" phx-update="ignore">
-      <label for="tile-numbers-checkbox" class="game-bottom-element">123</label>
-      <.live_component module={RiichiAdvancedWeb.HandComponent}
-        id={"hand #{Utils.get_relative_seat(@seat, seat)}"}
-        game_state={@game_state}
-        revealed?={@viewer == seat or @state.players[seat].hand_revealed or @state.log_seeking_mode}
-        your_hand?={@viewer == seat}
-        your_turn?={@seat == @state.turn}
-        seat={seat}
-        viewer={@viewer}
-        hand={player.hand}
-        draw={player.draw}
-        calls={player.calls}
-        aside={player.aside}
-        status={player.status}
-        saki={if Map.has_key?(@state, :saki) do @state.saki else nil end}
-        marking={@state.marking[@seat]}
-        called_tile={@interaction_state.hovered_called_tile}
-        call_choice={@interaction_state.hovered_call_choice}
-        playable_indices={@interaction_state.playable_indices}
-        selected_index={@interaction_state.selected_index}
-        preplayed_index={@interaction_state.preplayed_index}
-        dead_hand_buttons={Rules.get(@state.rules_ref, "dead_hand_buttons", false)}
-        dead_hand?={"dead_hand" in @state.players[seat].status}
-        play_tile={&send(self(), {:play_tile, &1, false})}
-        force_play_tile={&send(self(), {:play_tile, &1, true})}
-        mark_tile={&send(self(), {:mark_tile, seat, &1, &2})}
-        unmark_tile={&send(self(), {:unmark_tile, seat, &1, &2})}
-        hover={&send(self(), {:hover, &1})}
-        hover_off={fn -> send(self(), :hover_off) end}
-        reindex_hand={&send(self(), {:reindex_hand, &1, &2})}
-        :for={{seat, player} <- @state.players} />
-      <.live_component module={RiichiAdvancedWeb.PondComponent}
-        id={"pond #{Utils.get_relative_seat(@seat, seat)}"}
-        game_state={@game_state}
-        seat_turn?={seat == @state.turn}
-        viewer_buttons?={not Enum.empty?(@state.players[@seat].buttons)}
-        seat={seat}
-        viewer={@viewer}
-        pond={player.pond}
-        riichi={"riichi" in player.status}
-        saki={if Map.has_key?(@state, :saki) do @state.saki else nil end}
-        marking={@state.marking[@seat]}
-        four_rows?={Rules.get(@state.rules_ref, "four_rows_discards", false)}
-        :for={{seat, player} <- @state.players} />
-      <.live_component module={RiichiAdvancedWeb.CornerInfoComponent}
-        id={"corner-info #{Utils.get_relative_seat(@seat, seat)}"}
-        game_state={@game_state}
-        seat={seat}
-        viewer={@viewer}
-        player={player}
-        kyoku={@state.kyoku}
-        saki={if Map.has_key?(@state, :saki) do @state.saki else nil end}
-        all_drafted={if Map.has_key?(@state, :saki) do RiichiAdvanced.GameState.Saki.check_if_all_drafted(@state) else nil end}
-        num_players={length(@state.available_seats)}
-        display_round_marker={Rules.get(@state.rules_ref, "display_round_marker", true)}
-        always_east_round={Rules.get(@state.rules_ref, "always_east_round", false)}
-        ai_thinking={@state.players[seat].ai_thinking}
-        :for={{seat, player} <- @state.players} />
-      <.live_component module={RiichiAdvancedWeb.BigTextComponent}
-        id={"big-text #{Utils.get_relative_seat(@seat, seat)}"}
-        game_state={@game_state}
-        seat={seat}
-        relative_seat={Utils.get_relative_seat(@seat, seat)}
+      <input id="tile-numbers-checkbox" type="checkbox" class="tile-numbers-checkbox" phx-update="ignore" data-game-display-toggle>
+      <div class="game-board-frame">
+        <div class="game-board">
+          <.live_component
+            :for={{seat, options} <- @hands}
+            :if={seat != @seat}
+            module={RiichiAdvancedWeb.HandComponent}
+            {options}
+          />
+          <.live_component module={RiichiAdvancedWeb.PondComponent}
+            id={"pond #{Utils.get_relative_seat(@seat, seat)}"}
+            game_state={@game_state}
+            direction={Utils.get_relative_seat(@seat, seat)}
+            seat_turn?={seat == @state.turn}
+            viewer_buttons?={not @mobile_layout and not Enum.empty?(@state.players[@seat].buttons)}
+            response_index={case @action_target do {^seat, {:discard, index}} -> index; _ -> nil end}
+            seat={seat}
+            viewer={@viewer}
+            pond={player.pond}
+            riichi={"riichi" in player.status}
+            saki={if Map.has_key?(@state, :saki) do @state.saki else nil end}
+            marking={@tile_marking}
+            felt_layout={@mobile_layout}
+            four_rows?={Rules.get(@state.rules_ref, "four_rows_discards", false)}
+            :for={{seat, player} <- @state.players} />
+          <.live_component module={RiichiAdvancedWeb.CornerInfoComponent}
+            id={"corner-info #{Utils.get_relative_seat(@seat, seat)}"}
+            game_state={@game_state}
+            seat={seat}
+            viewer={@viewer}
+            player={player}
+            display_nickname={not @mobile_layout}
+            kyoku={@state.kyoku}
+            saki={if Map.has_key?(@state, :saki) do @state.saki else nil end}
+            all_drafted={if Map.has_key?(@state, :saki) do RiichiAdvanced.GameState.Saki.check_if_all_drafted(@state) else nil end}
+            num_players={length(@state.available_seats)}
+            display_round_marker={Rules.get(@state.rules_ref, "display_round_marker", true)}
+            always_east_round={Rules.get(@state.rules_ref, "always_east_round", false)}
+            ai_thinking={@state.players[seat].ai_thinking}
+            :for={{seat, player} <- @state.players} />
+          <.live_component module={RiichiAdvancedWeb.BigTextComponent}
+            id={"big-text #{Utils.get_relative_seat(@seat, seat)}"}
+            game_state={@game_state}
+            seat={seat}
+            relative_seat={Utils.get_relative_seat(@seat, seat)}
+            lang={@lang}
+            big_text={player.big_text}
+            :if={player.big_text != ""}
+            :for={{seat, player} <- @state.players} />
+          <.live_component module={RiichiAdvancedWeb.CompassComponent}
+            id="compass"
+            game_state={@game_state}
+            seat={@seat}
+            viewer={@viewer}
+            turn={@state.turn}
+            tiles_left={@tiles_left}
+            kyoku={@state.kyoku}
+            honba={@state.honba}
+            riichi_sticks={@riichi_sticks}
+            riichi={Map.new(@state.players, fn {seat, player} -> {seat, player.riichi_stick} end)}
+            score={Map.new(@state.players, fn {seat, player} -> {seat, player.score} end)}
+            display_riichi_sticks={@display_riichi_sticks}
+            display_honba={@display_honba}
+            score_e_notation={Rules.get(@state.rules_ref, "score_e_notation", false)}
+            available_seats={@state.available_seats}
+            felt_layout={@mobile_layout}
+            display_round_marker={Rules.get(@state.rules_ref, "display_round_marker", true)}
+            always_east_round={Rules.get(@state.rules_ref, "always_east_round", false)}
+            lang={@lang}
+            is_bot={Map.new([:east, :south, :west, :north], fn seat -> {seat, is_pid(Map.get(@state, seat))} end)} />
+          <div class="game-results" :if={@state.visible_screen != nil or @state.error != nil}>
+            <%= if @state.visible_screen != nil do %>
+              <.live_component module={RiichiAdvancedWeb.WinWindowComponent} id="win-window" game_state={@game_state} seat={@seat} lang={@lang} winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)} timer={@state.timer} waiting_on_timer={@waiting_on_timer} visible_screen={@state.visible_screen}/>
+              <.live_component module={RiichiAdvancedWeb.ScoreWindowComponent} id="score-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} winners={@state.winners} delta_scores={@state.delta_scores} delta_scores_reason={@state.delta_scores_reason} timer={@state.timer} waiting_on_timer={@waiting_on_timer} visible_screen={@state.visible_screen} available_seats={@state.available_seats} txns={@state.txns} kyoku={@state.kyoku} next_dealer={@state.next_dealer} rules_ref={@state.rules_ref}/>
+              <.live_component module={RiichiAdvancedWeb.EndWindowComponent} id="end-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} visible_screen={@state.visible_screen}/>
+            <% end %>
+            <.live_component :if={@state.error != nil} module={RiichiAdvancedWeb.ErrorWindowComponent} id="error-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} error={@state.error}/>
+          </div>
+          <.live_component module={RiichiAdvancedWeb.ScryedTilesComponent}
+            id="scryed-tiles"
+            game_state={@game_state}
+            viewer={@viewer}
+            wall={@state.wall}
+            wall_index={@state.wall_index}
+            num_scryed_tiles={@state.players[@seat].num_scryed_tiles}
+            named_scryed_tiles={Enum.map(@state.named_scryed_tiles, &GameState.from_named_tile(@state, %{seat: @seat}, &1))}
+            marking={@tile_marking}
+            :if={@game_state && (@state.players[@seat].num_scryed_tiles > 0 or not Enum.empty?(@state.named_scryed_tiles))} />
+          <.live_component module={RiichiAdvancedWeb.DeclareYakuComponent}
+            id="declare-yaku"
+            game_state={@game_state}
+            viewer={@viewer}
+            yakus={Rules.get(@state.rules_ref, "declarable_yaku", [])}
+            :if={@state.players[@seat].declared_yaku == []} />
+          <div class="display-wall-hover game-bottom-element" :if={@display_wall and not @mobile_layout} phx-click="noop"><%= t(@lang, "Show wall") %></div>
+          <.live_component module={RiichiAdvancedWeb.DisplayWallComponent}
+            id="display-wall"
+            edge_layout={@mobile_layout}
+            lang={@lang}
+            game_state={@game_state}
+            viewer={@viewer}
+            seat={@seat}
+            kyoku={@state.kyoku}
+            wall={@state.wall}
+            dead_wall={@state.dead_wall}
+            atop_wall={@state.atop_wall}
+            wall_length={length(Rules.get(@state.rules_ref, "wall", []))}
+            dice={@state.dice}
+            dice_roll={Enum.sum(@state.dice)}
+            wall_index={@state.wall_index}
+            dead_wall_index={@state.dead_wall_index}
+            revealed_tiles={@state.revealed_tiles}
+            reserved_tiles={@state.reserved_tiles}
+            drawn_reserved_tiles={@state.drawn_reserved_tiles}
+            available_seats={@state.available_seats}
+            :if={@display_wall} />
+          <.auto_buttons
+            :if={not @mobile_layout}
+            buttons={@auto_buttons}
+            rules_ref={@state.rules_ref}
+            lang={@lang}
+          />
+          <div class="display-am-hand-hover game-bottom-element" phx-hover="hover_hand" phx-hover-off="hover_off_hand" phx-value-seat={@seat} :if={Rules.get(@state.rules_ref, "show_nearest_american_hand", false)}></div>
+          <div class="display-am-hand-container" :if={Rules.get(@state.rules_ref, "show_nearest_american_hand", false) and @interaction_state.hovered_hand != nil}>
+            <%= for %{am_match_definition: am_match_definition, arranged_hand: arranged_hand, difficulty: difficulty, yaku: yaku} <- @state.players[@interaction_state.hovered_hand].cache.closest_american_hands do %>
+              <div class="display-am-hand" :if={arranged_hand}>
+                <%= for tile <- arranged_hand do %>
+                  <div class={Utils.get_tile_class(tile)}></div>
+                <% end %>
+                <div class="display-am-hand-info">
+                  <%= yaku.display_name %>
+                  (<%= yaku.value %> <span class="display-am-hand-type"><%= if yaku.concealed do %>c<% else %>x<% end %></span>)
+                </div>
+                <div class="display-am-hand-difficulty" :if={RiichiAdvanced.GameState.Debug.debug_am_difficulty() or Rules.get(@state.rules_ref, "debug_am_difficulty", false)}>
+                  (difficulty <%= difficulty %>)
+                </div>
+              </div>
+            <% end %>
+          </div>
+          {render_slot(@log_control)}
+          <div class="big-text" :if={@loading}><%= t(@lang, "Loading...") %></div>
+          <%= if RiichiAdvanced.GameState.Debug.debug_status() or Rules.get(@state.rules_ref, "debug_status", false) do %>
+            <div class={["status-line", Utils.get_relative_seat(@seat, seat)]} :for={{seat, player} <- @state.players}>
+              <div class="status-text" :for={status <- player.status}><%= status %></div>
+              <div class="status-text" :for={{name, value} <- player.counters}><%= "#{name}: #{value}" %></div>
+              <div class="status-text" :for={button_name <- player.buttons}><%= "[#{button_name}]" %></div>
+              <div class="status-text" :if={not Enum.empty?(player.call_buttons)}><%= "{#{get_in(player.choice.name)}}" %></div>
+              <div class="status-text" :if={Map.get(@state.marking, seat, []) != []}>
+                <% [marked, needed] = Marking.num_marks_needed?(@state.marking[seat]) %>
+                {"<marking #{marked}/#{needed}" <> if(Marking.confirmed?(@state.marking[seat], false), do: " confirmed>", else: ">")}
+              </div>
+            </div>
+          <% else %>
+            <div class={["status-line", Utils.get_relative_seat(@seat, seat)]} :for={{seat, player} <- @state.players}>
+              <%= for status <- player.status, status in Rules.get(@state.rules_ref, "shown_statuses_public", []) or (seat == @viewer and status in Rules.get(@state.rules_ref, "shown_statuses", [])) do %>
+                <div class="status-text"><%= status %></div>
+              <% end %>
+              <%= for {name, value} <- player.counters, name in Rules.get(@state.rules_ref, "shown_statuses_public", []) or (seat == @viewer and name in Rules.get(@state.rules_ref, "shown_statuses", [])) do %>
+                <div class="status-text"><%= "#{name}: #{value}" %></div>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="tutorial-overlay" :if={@tutorial_state != nil}>
+            <.live_component module={RiichiAdvancedWeb.TutorialOverlayComponent}
+              id="tutorial-overlay"
+              game_state={@game_state}
+              ruleset={@ruleset}
+              lang={@lang}
+              waiting_for_click={@tutorial_state.waiting_for_click}
+              play_scene={&send(self(), {:play_scene, &1})}
+              await_click={&send(self(), {:await_click, &1})}
+              force_event={&send(self(), {:force_event, &1, &2, &3})} />
+          </div>
+          <.live_component :if={not @mobile_layout} module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
+        </div>
+      </div>
+      <.live_component
+        :if={Map.has_key?(@hands, @seat)}
+        module={RiichiAdvancedWeb.HandComponent}
+        {@hands[@seat]}
+      />
+      <.felt_player_list :if={@mobile_layout} state={@state} seat={@seat} lang={@lang} />
+      <div :if={not @mobile_layout and (not is_nil(@wait_assist) or @wait_preview != nil)} id="discard-wait-overlay" class="discard-wait-overlay" phx-hook="DiscardWaitOverlay">
+        <.discard_analysis_panel
+          :if={@wait_preview && match?([_ | _], @wait_preview.waits)}
+          analysis={@wait_preview}
+          lang={@lang}
+        />
+      </div>
+      <div class="game-header">
+        <div class="game-hud-left">
+          <button
+            :if={@mobile_layout and @display_wall}
+            type="button"
+            class="game-tool game-wall-button"
+            data-game-wall-toggle
+            aria-controls="game-wall-display"
+            aria-pressed="false"
+            aria-label={t(@lang, "Wall")}
+            title={t(@lang, "Wall")}
+          >
+            <.game_icon name={:wall} />
+          </button>
+          <.live_component module={RiichiAdvancedWeb.RevealedTilesComponent}
+            id="revealed-tiles"
+            game_state={@game_state}
+            viewer={@viewer}
+            revealed_tiles={@revealed_tiles}
+            label={@mobile_layout && t(@lang, "Revealed Tiles")}
+            max_revealed_tiles={@state.max_revealed_tiles}
+            marking={@tile_marking} />
+        </div>
+        <div class={["top-right-container", @mobile_layout && "game-hud-right"]}>
+          <div class="game-hud-round">
+            <.live_component module={RiichiAdvancedWeb.CenterpieceStatusBarComponent}
+              id="centerpiece-status-bar"
+              compact={@mobile_layout}
+              lang={@lang}
+              tiles_left={@tiles_left}
+              honba={@state.honba}
+              riichi_sticks={@riichi_sticks}
+              display_riichi_sticks={@display_riichi_sticks}
+              display_honba={@display_honba} />
+            <.game_dice :if={@mobile_layout and @display_wall} dice={@state.dice} label={t(@lang, "Dice")} />
+          </div>
+          <.live_component
+            module={RiichiAdvancedWeb.MenuButtonsComponent}
+            id="menu-buttons"
+            log_button={true}
+            lang={@lang}
+            compact_game={@mobile_layout}
+          >
+            <button
+              :if={@mobile_layout and not is_nil(@wait_assist)}
+              type="button"
+              class="game-option"
+              role="switch"
+              aria-label={t(@lang, "Wait preview")}
+              aria-checked={to_string(@wait_assist)}
+              phx-click="toggle_wait_assist"
+            >
+              <.game_icon name={:preview} /><span>{game_menu_label(@lang, "Wait preview")}</span>
+            </button>
+            <:secondary :if={@mobile_layout}>
+              <.game_panel_button controls="messages" label={t(@lang, "Game messages")} class="game-option" icon={:messages}>
+                <span>{game_menu_label(@lang, "Game messages")}</span>
+              </.game_panel_button>
+            </:secondary>
+          </.live_component>
+        </div>
+        <div :if={not @mobile_layout} class="game-display-options">
+          <label for="tile-numbers-checkbox" class="game-bottom-element">123</label>
+        </div>
+      </div>
+      <nav :if={@mobile_layout} class="game-side-tools">
+        <.game_panel_button
+          :for={category <- @rule_shortcuts}
+          controls="rules-popover"
+          label={dt(@lang, category)}
+          rule={category}
+          icon={if category == "Rules", do: :book}
+          icon_only={category == "Rules"}
+          class="game-rule-shortcut"
+        />
+        <div :if={@auto_options != []} class="game-auto-row">
+          <.game_panel_button controls="game-auto-panel" label={t(@lang, "Automatic actions")} icon={:sliders}>
+            <span :if={@auto_enabled > 0} class="game-auto-count" aria-hidden="true">{@auto_enabled}</span>
+          </.game_panel_button>
+          <div id="game-auto-panel" class="game-auto" data-game-surface hidden tabindex="-1" role="group" aria-label={t(@lang, "Automatic actions")}>
+            <div class="game-auto-options">
+              <button
+                :for={{name, label, description, enabled} <- @auto_options}
+                type="button"
+                class="game-tool game-auto-option"
+                role="switch"
+                aria-label={description}
+                aria-checked={to_string(enabled)}
+                title={description}
+                phx-click="auto_button_toggled"
+                phx-value-name={name}
+                phx-value-enabled={to_string(enabled)}
+              >
+                <span>{label}</span>
+              </button>
+            </div>
+            <details class="game-auto-info">
+              <summary class="game-tool" aria-label={t(@lang, "Automatic action descriptions")} title={t(@lang, "Automatic action descriptions")}>
+                <.game_icon name={:info} />
+              </summary>
+              <ul class="game-auto-descriptions">
+                <li :for={{_name, _label, description, _enabled} <- @auto_options}>{description}</li>
+              </ul>
+            </details>
+          </div>
+        </div>
+        <div id="discard-wait-slot" class="game-wait-slot" phx-hook="DiscardWaitOverlay">
+          <.discard_analysis_panel
+            :if={not is_nil(@wait_assist) and @wait_preview && match?([_ | _], @wait_preview.waits)}
+            analysis={@wait_preview}
+            lang={@lang}
+          />
+        </div>
+      </nav>
+      <.live_component
+        :if={@mobile_layout and @rule_shortcuts != []}
+        module={RiichiAdvancedWeb.RulesPopoverComponent}
+        id="rules-popover"
+        panel_mode={true}
+        rules_text={@state.rules_text}
+        rules_text_order={@state.rules_text_order}
         lang={@lang}
-        big_text={player.big_text}
-        :if={player.big_text != ""}
-        :for={{seat, player} <- @state.players} />
-      <.live_component module={RiichiAdvancedWeb.CompassComponent}
-        id="compass"
-        game_state={@game_state}
-        seat={@seat}
-        viewer={@viewer}
-        turn={@state.turn}
-        tiles_left={length(@state.wall) - @state.wall_index}
-        kyoku={@state.kyoku}
-        honba={@state.honba}
-        riichi_sticks={Utils.try_integer(@state.pot / max(1, Rules.get(@state.rules_ref, "score_calculation", %{}) |> Map.get("riichi_value", 1)))}
-        riichi={Map.new(@state.players, fn {seat, player} -> {seat, player.riichi_stick} end)}
-        score={Map.new(@state.players, fn {seat, player} -> {seat, player.score} end)}
-        display_riichi_sticks={@display_riichi_sticks}
-        display_honba={@display_honba}
-        score_e_notation={Rules.get(@state.rules_ref, "score_e_notation", false)}
-        available_seats={@state.available_seats}
-        is_bot={Map.new([:east, :south, :west, :north], fn seat -> {seat, is_pid(Map.get(@state, seat))} end)} />
-      <%= if @state.visible_screen != nil do %>
-        <.live_component module={RiichiAdvancedWeb.WinWindowComponent} id="win-window" game_state={@game_state} seat={@seat} lang={@lang} winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)} timer={@state.timer} waiting_on_timer={@waiting_on_timer} visible_screen={@state.visible_screen}/>
-        <.live_component module={RiichiAdvancedWeb.ScoreWindowComponent} id="score-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} winners={@state.winners} delta_scores={@state.delta_scores} delta_scores_reason={@state.delta_scores_reason} timer={@state.timer} waiting_on_timer={@waiting_on_timer} visible_screen={@state.visible_screen} available_seats={@state.available_seats} txns={@state.txns} kyoku={@state.kyoku} next_dealer={@state.next_dealer} rules_ref={@state.rules_ref}/>
-        <.live_component module={RiichiAdvancedWeb.EndWindowComponent} id="end-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} visible_screen={@state.visible_screen}/>
-      <% end %>
-      <%= if @state.error != nil do %>
-        <.live_component module={RiichiAdvancedWeb.ErrorWindowComponent} id="error-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} error={@state.error}/>
-      <% end %>
-      <%= if @viewer != :spectator do %>
+      />
+      <div class="game-actions" :if={@viewer != :spectator} aria-busy={to_string(@interaction_state.hide_buttons)}>
         <div class="buttons" :if={not @interaction_state.hide_buttons and @state.players[@seat].declared_yaku != []}>
-          <%= if @marking and not Enum.empty?(@state.marking[@seat]) do %>
-            <button phx-cancellable-click="confirm_marked_objects" :if={Keyword.has_key?(@state.marking[@seat], :needs_confirm)}><%= t(@lang, "Confirm") %></button>
-            <button phx-cancellable-click="clear_marked_objects" :if={Marking.num_objects_needed(@state.marking[@seat]) > 1}><%= t(@lang, "Clear") %></button>
-            <button phx-cancellable-click="cancel_marked_objects" :if={Keyword.get(@state.marking[@seat], :cancellable)}><%= t(@lang, "Cancel") %></button>
+          <%= if @marking and not Enum.empty?(@tile_marking) do %>
+            <button class="button" phx-cancellable-click="confirm_marked_objects" :if={Keyword.has_key?(@tile_marking, :needs_confirm)}><%= t(@lang, "Confirm") %></button>
+            <button class="button" phx-cancellable-click="clear_marked_objects" :if={Marking.num_objects_needed(@tile_marking) > 1}><%= t(@lang, "Clear") %></button>
+            <button class="button" phx-cancellable-click="cancel_marked_objects" :if={Keyword.get(@tile_marking, :cancellable)}><%= t(@lang, "Cancel") %></button>
           <% else %>
             <%= if not Enum.empty?(@state.players[@seat].call_buttons) do %>
               <%= if Enum.all?(@state.players[@seat].call_buttons, fn {called_tile, _choices} -> called_tile != "saki" end) do %>
-                <button phx-cancellable-click="cancel_call_buttons"><%= t(@lang, "Cancel") %></button>
+                <button class="button" phx-cancellable-click="cancel_call_buttons"><%= t(@lang, "Cancel") %></button>
               <% end %>
             <% else %>
               <%= for button <- @state.players[@seat].buttons, button_display_name <- [dt(@lang, get_button_name(@state.rules_ref, button))] do %>
-                <button class={[String.length(button_display_name) >= 40 && "small-text"]} phx-cancellable-click="button_clicked" phx-hover="hover_button" phx-hover-off="hover_off_button" phx-value-name={button}><%= button_display_name %></button>
+                <button class={["button", String.length(button_display_name) >= 40 && "small-text"]} phx-cancellable-click="button_clicked" phx-hover="hover_button" phx-hover-off="hover_off_button" phx-value-name={button}><%= button_display_name %></button>
               <% end %>
             <% end %>
           <% end %>
         </div>
-        <.live_component module={RiichiAdvancedWeb.HandPianoComponent}
-          id="hand-piano-component"
-          hand={@state.players[@seat].hand ++ @state.players[@seat].draw}
-          num_hand_keys={length(@state.players[@seat].hand)}
-          num_draw_keys={length(@state.players[@seat].draw)}
-          game_state={@game_state}
-          seat={@seat}
-          viewer={@viewer}
-          marking={@state.marking[@seat]}
-          your_turn?={@seat == @state.turn}
-          playable_indices={@interaction_state.playable_indices}
-          play_tile={&send(self(), {:play_tile, &1, false})}
-          mark_tile={&send(self(), {:mark_tile, @seat, &1, &2})}
-          unmark_tile={&send(self(), {:unmark_tile, @seat, &1, &2})}
-          hover={&send(self(), {:hover, &1})}
-          hover_off={fn -> send(self(), :hover_off) end}
-          selected_index={@interaction_state.selected_index} />
         <div class="call-buttons-container">
           <%= for {called_tile, choices} <- @state.players[@seat].call_buttons do %>
             <%= if not Enum.empty?(choices) do %>
               <div class="call-buttons">
                 <%= if called_tile != "saki" do %>
-                  <%= if called_tile != nil do %>
+                  <%= if called_tile != nil and not match?({_, {:discard, _}}, @action_target) do %>
                     <div class={["tile", Utils.strip_attrs(called_tile)]}></div>
                     <div class="call-button-separator"></div>
                   <% end %>
@@ -197,153 +445,27 @@ defmodule RiichiAdvancedWeb.GameComponents do
             <% end %>
           <% end %>
         </div>
-      <% end %>
-      <.live_component module={RiichiAdvancedWeb.RevealedTilesComponent}
-        id="revealed-tiles"
-        game_state={@game_state}
-        viewer={@viewer}
-        revealed_tiles={@revealed_tiles}
-        max_revealed_tiles={@state.max_revealed_tiles}
-        marking={@state.marking[@seat]} />
-      <.live_component module={RiichiAdvancedWeb.ScryedTilesComponent}
-        id="scryed-tiles"
-        game_state={@game_state}
-        viewer={@viewer}
-        wall={@state.wall}
-        wall_index={@state.wall_index}
-        num_scryed_tiles={@state.players[@seat].num_scryed_tiles}
-        named_scryed_tiles={Enum.map(@state.named_scryed_tiles, &GameState.from_named_tile(@state, %{seat: @seat}, &1))}
-        marking={@state.marking[@seat]}
-        :if={@state.players[@seat].num_scryed_tiles > 0 or not Enum.empty?(@state.named_scryed_tiles)} />
-      <.live_component module={RiichiAdvancedWeb.DeclareYakuComponent}
-        id="declare-yaku"
-        game_state={@game_state}
-        viewer={@viewer}
-        yakus={Rules.get(@state.rules_ref, "declarable_yaku", [])}
-        :if={@state.players[@seat].declared_yaku == []} />
-      <div class="display-wall-hover game-bottom-element" :if={Rules.get(@state.rules_ref, "display_wall", false)} phx-click="noop"><%= t(@lang, "Show wall") %></div>
-      <.live_component module={RiichiAdvancedWeb.DisplayWallComponent}
-        id="display-wall"
-        game_state={@game_state}
-        viewer={@viewer}
-        seat={@seat}
-        kyoku={@state.kyoku}
-        wall={@state.wall}
-        dead_wall={@state.dead_wall}
-        atop_wall={@state.atop_wall}
-        wall_length={length(Rules.get(@state.rules_ref, "wall", []))}
-        dice={@state.dice}
-        dice_roll={Enum.sum(@state.dice)}
-        wall_index={@state.wall_index}
-        dead_wall_index={@state.dead_wall_index}
-        revealed_tiles={@state.revealed_tiles}
-        reserved_tiles={@state.reserved_tiles}
-        drawn_reserved_tiles={@state.drawn_reserved_tiles}
-        available_seats={@state.available_seats}
-        :if={Rules.get(@state.rules_ref, "display_wall", false)} />
-      <div class="big-text" :if={@loading}><%= t(@lang, "Loading...") %></div>
-      <div class="auto-buttons game-bottom-element">
-        <%= for {{name, desc, checked, _}, i} <- Enum.with_index(@state.players[@seat].auto_buttons) do %>
-          <input id={"auto-button-" <> name} type="checkbox" class="auto-button" phx-click="auto_button_toggled" phx-value-name={name} phx-value-enabled={if checked do "true" else "false" end} checked={checked}>
-          <label for={"auto-button-" <> name} title={desc} data-name={t(@lang, get_auto_button_name(@state.rules_ref, name))} tabindex={i}><%= Rules.get(@state.rules_ref, "auto_buttons", %{})[name]["display_name"] %></label>
-        <% end %>
       </div>
-      <div class="display-am-hand-hover game-bottom-element" phx-hover="hover_hand" phx-hover-off="hover_off_hand" phx-value-seat={@seat} :if={Rules.get(@state.rules_ref, "show_nearest_american_hand", false)}></div>
-      <div class="display-am-hand-container" :if={Rules.get(@state.rules_ref, "show_nearest_american_hand", false) and @interaction_state.hovered_hand != nil}>
-        <%= for %{am_match_definition: am_match_definition, arranged_hand: arranged_hand, difficulty: difficulty, yaku: yaku} <- @state.players[@interaction_state.hovered_hand].cache.closest_american_hands do %>
-          <div class="display-am-hand" :if={arranged_hand}>
-            <%= for tile <- arranged_hand do %>
-              <div class={Utils.get_tile_class(tile)}></div>
-            <% end %>
-            <div class="display-am-hand-info">
-              <%= dt(@lang, yaku.display_name) %>
-              (<%= yaku.value %> <span class="display-am-hand-type"><%= if yaku.concealed do %>c<% else %>x<% end %></span>)
-            </div>
-            <div class="display-am-hand-difficulty" :if={RiichiAdvanced.GameState.Debug.debug_am_difficulty() or Rules.get(@state.rules_ref, "debug_am_difficulty", false)}>
-              (difficulty <%= difficulty %>)
-            </div>
-          </div>
-        <% end %>
-      </div>
-      {render_slot(@log_control)}
-      <div class={["big-text"]} :if={@loading}><%= t(@lang, "Loading...") %></div>
-      <%= if RiichiAdvanced.GameState.Debug.debug_status() or Rules.get(@state.rules_ref, "debug_status", false) do %>
-        <div class={["status-line", Utils.get_relative_seat(@seat, seat)]} :for={{seat, player} <- @state.players}>
-          <div class="status-text" :for={status <- player.status}><%= status %></div>
-          <div class="status-text" :for={{name, value} <- player.counters}><%= "#{name}: #{value}" %></div>
-          <div class="status-text" :for={button_name <- player.buttons}><%= "[#{button_name}]" %></div>
-          <div class="status-text" :if={not Enum.empty?(player.call_buttons)}><%= "{#{get_in(player.choice.name)}}" %></div>
-          <div class="status-text" :if={@state.marking[@seat] != []}>
-            <%= [marked, needed] = Marking.num_marks_needed?(@state.marking[@seat]) %>
-            <%= cond do %>
-            <%    Marking.confirmed?(@state.marking[@seat], false) -> %><%= "<marking #{marked}/#{needed} confirmed>" %>
-            <%    true -> %><%= "<marking #{marked}/#{needed}>" %>
-            <% end %>
-          </div>
-        </div>
-      <% else %>
-        <div class={["status-line", Utils.get_relative_seat(@seat, seat)]} :for={{seat, player} <- @state.players}>
-          <%= for status <- player.status, status in Rules.get(@state.rules_ref, "shown_statuses_public", []) or (seat == @viewer and status in Rules.get(@state.rules_ref, "shown_statuses", [])) do %>
-            <div class="status-text"><%= status %></div>
-          <% end %>
-          <%= for {name, value} <- player.counters, name in Rules.get(@state.rules_ref, "shown_statuses_public", []) or (seat == @viewer and name in Rules.get(@state.rules_ref, "shown_statuses", [])) do %>
-            <div class="status-text"><%= "#{name}: #{value}" %></div>
-          <% end %>
-        </div>
-      <% end %>
-      <%= if Rules.has_key?(@state.rules_ref, "show_waits") do %>
-        <% waits = if @interaction_state.hovered_hand != nil and @interaction_state.hovered_hand != @seat and is_map(@interaction_state.visible_opponent_waits) do
-             Map.get(@interaction_state.visible_opponent_waits, @interaction_state.hovered_hand, :loading)
-           else
-             if @interaction_state.show_waits_index != nil and is_map(@interaction_state.visible_waits) do
-               Map.get(@interaction_state.visible_waits, @interaction_state.show_waits_index, :loading)
-             else [] end
-           end %>
-        <%= if waits == :loading do %>
-          <div class="visible-waits-container">
-            <div class="visible-waits visible-waits-loading">
-              <%= t(@lang, "Calculating waits...") %>
-            </div>
-          </div>
-        <% else %>
-          <div class="visible-waits-container" :if={not Enum.empty?(waits)}>
-            <% has_label = Enum.any?(waits, fn {_wait, _num, label} -> label != nil end) %>
-            <div class={["visible-waits"] ++ if has_label do ["spaced"] else [] end}>
-              <%= for {wait, num, label} <- waits do %>
-                <div class="visible-wait">
-                  <div class="visible-wait-num"><%= num %></div>
-                  <div class="visible-wait-label" :if={label != nil}><%= label %></div>
-                  <div class={Utils.get_tile_class(wait, 0, %{}, if num == 0 do ["inactive"] else [] end)}><%= Phoenix.HTML.raw RiichiAdvancedWeb.HandComponent.debug_tile(wait) %></div>
-                </div>
-              <% end %>
-              &nbsp;=&nbsp;<%= waits |> Enum.map(fn {_wait, num, _label} -> num end) |> Enum.sum() %>
-            </div>
-          </div>
-        <% end %>
-      <% end %>
-      <div class="tutorial-overlay" :if={@tutorial_state != nil}>
-        <.live_component module={RiichiAdvancedWeb.TutorialOverlayComponent}
-          id="tutorial-overlay"
+      <%= if @viewer != :spectator do %>
+        <.live_component module={RiichiAdvancedWeb.HandPianoComponent}
+          id="hand-piano-component"
+          hand={@state.players[@seat].hand ++ @state.players[@seat].draw}
+          num_hand_keys={length(@state.players[@seat].hand)}
+          num_draw_keys={length(@state.players[@seat].draw)}
           game_state={@game_state}
-          ruleset={@ruleset}
-          lang={@lang}
-          waiting_for_click={@tutorial_state.waiting_for_click}
-          play_scene={&send(self(), {:play_scene, &1})}
-          await_click={&send(self(), {:await_click, &1})}
-          force_event={&send(self(), {:force_event, &1, &2, &3})} />
-      </div>
-      <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.CenterpieceStatusBarComponent}
-          id="centerpiece-status-bar"
-          tiles_left={length(@state.wall) - @state.wall_index}
-          honba={@state.honba}
-          riichi_sticks={Utils.try_integer(@state.pot / max(1, Rules.get(@state.rules_ref, "score_calculation", %{}) |> Map.get("riichi_value", 1)))}
-          display_riichi_sticks={@display_riichi_sticks}
-          display_honba={@display_honba} />
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" log_button={true} lang={@lang} />
-      </div>
-      <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
-      <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
+          seat={@seat}
+          viewer={@viewer}
+          marking={@tile_marking}
+          your_turn?={@seat == @state.turn}
+          playable_indices={@interaction_state.playable_indices}
+          play_tile={&send(self(), {:play_tile, &1, false})}
+          mark_tile={&send(self(), {:mark_tile, @seat, &1, &2})}
+          unmark_tile={&send(self(), {:unmark_tile, @seat, &1, &2})}
+          hover={&send(self(), {:hover, &1})}
+          hover_off={fn -> send(self(), :hover_off) end}
+          selected_index={@interaction_state.selected_index} />
+      <% end %>
+      <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} panel_mode={@mobile_layout} />
       <div class="ruleset game-bottom-element">
         <div class="ruleset-text"><%= t(@lang, "Ruleset:") %></div>
         <textarea readonly><%= Rules.get(@state.rules_ref, :ruleset_json) %></textarea>
@@ -351,6 +473,216 @@ defmodule RiichiAdvancedWeb.GameComponents do
     </div>
     """
   end
+
+  attr :analysis, :map, required: true
+  attr :lang, :string, required: true
+  defp discard_analysis_panel(assigns) do
+    common_label = case Enum.uniq_by(assigns.analysis.waits, &elem(&1, 2)) do
+      [{_, _, label}] -> label
+      _ -> nil
+    end
+
+    {icon, description} = case assigns.analysis.kind do
+      :effective_draws -> {:arrow_up_right, t(assigns.lang, "Effective draws")}
+      :waits -> {:target, t(assigns.lang, "Ready Hand")}
+    end
+
+    assigns = assign(assigns, common_label: common_label, analysis_icon: icon, analysis_description: description)
+
+    ~H"""
+    <div
+      id="discard-wait-preview"
+      class="discard-wait-preview"
+      data-analysis-kind={@analysis.kind}
+      data-wait-index={@analysis.index}
+      data-wait-source={@analysis.source}
+      role="status"
+      aria-label={t(@lang, "Estimated unseen")}
+    >
+      <div class="discard-wait-tiles">
+        <span class="discard-wait-icon" data-wait-icon={@analysis_icon} title={@analysis_description} role="img" aria-label={@analysis_description}>
+          <.game_icon name={@analysis_icon} />
+        </span>
+        <span :if={@common_label} class="discard-wait-label">{wait_label(@lang, @common_label)}</span>
+        <div
+          :for={{tile, count, label} <- @analysis.waits}
+          class={["discard-wait-tile", count == 0 && "discard-wait-exhausted"]}
+          data-wait-tile={Utils.tile_to_string(tile)}
+          data-wait-count={count}
+        >
+          <div class={Utils.get_tile_class(tile)} role="img" aria-label={Utils.tile_to_string(tile)}></div>
+          <span>{count}</span>
+          <span :if={label && !@common_label} class="discard-wait-label">{wait_label(@lang, label)}</span>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  defp wait_label(lang, "Atozuke"), do: t(lang, "Atozuke Nashi")
+  defp wait_label(lang, {:min_han, minimum}), do: "≥#{minimum} #{t(lang, "Han")}"
+  defp wait_label(lang, label), do: t(lang, label)
+
+  defp auto_buttons(assigns) do
+    ~H"""
+    <div class="auto-buttons game-bottom-element">
+      <%= for {{name, desc, checked, _}, i} <- Enum.with_index(@buttons) do %>
+        <% id = "auto-button-" <> name %>
+        <input id={id} type="checkbox" class="auto-button" phx-click="auto_button_toggled" phx-value-name={name} phx-value-enabled={if checked do "true" else "false" end} checked={checked}>
+        <label for={id} title={desc} data-name={t(@lang, get_auto_button_name(@rules_ref, name))} tabindex={i}><%= Rules.get(@rules_ref, "auto_buttons", %{})[name]["display_name"] %></label>
+      <% end %>
+    </div>
+    """
+  end
+
+  attr :state, :any, required: true
+  attr :seat, :atom, required: true
+  attr :lang, :string, required: true
+  defp felt_player_list(assigns) do
+    seats = for direction <- [:self, :shimocha, :toimen, :kamicha],
+                seat = Utils.get_seat(assigns.seat, direction),
+                seat in assigns.state.available_seats,
+                do: {direction, seat}
+    assigns = assign(assigns, :seats, seats)
+
+    ~H"""
+    <ul :if={@seats != []} class="felt-player-list" role="list" aria-label={t(@lang, "Player")}>
+      <li :for={{direction, seat} <- @seats} data-seat={direction} aria-current={@state.turn == seat && "true"}>
+        <% player = @state.players[seat] %>
+        <% wind = Utils.get_wind_name(Riichi.get_seat_wind(@state.kyoku, seat, @state.available_seats)) %>
+        <% bot? = is_pid(Map.get(@state, seat)) %>
+        <% nickname = player.nickname || "" %>
+        <% nickname = if bot?, do: String.replace_suffix(nickname, " (AI)", ""), else: nickname %>
+        <span class="felt-player-wind">{wind}</span>
+        <span class="felt-player-name">
+          <span class="felt-player-nickname" title={nickname}>
+            {if nickname == "", do: "—", else: nickname}
+          </span>
+          <span :if={bot?} class="felt-player-bot">AI</span>
+        </span>
+        <span class="felt-player-score">{player.score}</span>
+      </li>
+    </ul>
+    """
+  end
+
+  defp hand_options(assigns, seat, player) do
+    state = assigns.state
+
+    %{
+      id: "hand #{Utils.get_relative_seat(assigns.seat, seat)}",
+      game_state: assigns.game_state,
+      revealed?: assigns.viewer == seat or player.hand_revealed or state.log_seeking_mode,
+      your_hand?: assigns.viewer == seat,
+      your_turn?: assigns.seat == state.turn,
+      seat: seat,
+      viewer: assigns.viewer,
+      lang: assigns.lang,
+      reserve_draw_slot?: seat != assigns.seat and player.draw == [] and (state.turn != seat or not state.awaiting_discard),
+      response_target: case assigns.action_target do {^seat, target} -> target; _ -> nil end,
+      extraction_calls: assigns.extraction_calls,
+      felt_layout?: assigns.mobile_layout,
+      hand: player.hand,
+      draw: player.draw,
+      calls: player.calls,
+      aside: player.aside,
+      status: player.status,
+      saki: Map.get(state, :saki),
+      marking: assigns.tile_marking,
+      riichi_marking: assigns.riichi_marking and seat == assigns.seat,
+      called_tile: assigns.interaction_state.hovered_called_tile,
+      call_choice: assigns.interaction_state.hovered_call_choice,
+      playable_indices: assigns.interaction_state.playable_indices,
+      discard_hints: if(assigns.viewer == seat, do: assigns.discard_hints, else: %{}),
+      selected_index: assigns.interaction_state.selected_index,
+      preplayed_index: assigns.interaction_state.preplayed_index,
+      dead_hand_buttons: Rules.get(state.rules_ref, "dead_hand_buttons", false),
+      dead_hand?: "dead_hand" in player.status,
+      force_play_tile: &send(self(), {:play_tile, &1, true}),
+      mark_tile: &send(self(), {:mark_tile, seat, &1, &2}),
+      unmark_tile: &send(self(), {:unmark_tile, seat, &1, &2}),
+      hover: &send(self(), {:hover, &1}),
+      hover_off: fn -> send(self(), :hover_off) end,
+      reindex_hand: &send(self(), {:reindex_hand, &1, &2})
+    }
+  end
+
+  defp mobile_layout_style(%{
+         mobile_layout: true,
+         seat: seat,
+         state: state,
+         extraction_calls: extraction_calls
+       }) do
+    player = state.players[seat]
+    starting_capacity = Rules.get(state.rules_ref, "starting_tiles", 13) + 1
+    drawn = length(player.draw)
+    # A full hand awaiting a discard (including after a call) already occupies its draw slot.
+    draw_slots =
+      if state.turn == seat and state.awaiting_discard, do: drawn, else: max(1, drawn)
+
+    rack_tiles = max(1, length(player.hand) + draw_slots)
+    melds = Enum.reject(player.calls, fn {name, _tiles} -> name in Riichi.flower_names() end)
+
+    exposures =
+      HandComponent.exposed_tile_groups(%{
+        calls: player.calls,
+        extraction_calls: extraction_calls
+      })
+
+    bonus_tiles = Enum.sum(for {kind, tiles} <- exposures, kind != "north", do: length(tiles))
+
+    # Express the horizontal space occupied by a call in upright tile widths.
+    # Consecutive sideways tiles stack above the first sideways tile.
+    meld_width = Enum.sum(Enum.map(melds, fn {_name, tiles} ->
+      tiles
+      |> Enum.chunk_by(&Utils.has_attr?(&1, ["sideways"]))
+      |> Enum.map(fn [tile | _] = run ->
+        if Utils.has_attr?(tile, ["sideways"]), do: 4 / 3, else: length(run)
+      end)
+      |> Enum.sum()
+    end))
+
+    hand_capacity = max(starting_capacity, rack_tiles)
+    meld_units = 0.65 * (meld_width + length(player.aside))
+    meld_groups = length(melds) + if(player.aside == [], do: 0, else: 1)
+    meld_spacing = 5 * max(0, meld_groups - 1) + if(player.aside == [], do: 0, else: 5)
+    meld_slots = hand_capacity - rack_tiles
+    # Some variants can keep extra public tiles alongside a full rack. Use the
+    # wrapping layout when their melds don't fit the reserved track at 22px.
+    fixed_rack? = meld_slots >= meld_units and (meld_slots - meld_units) * 22 + meld_slots >= meld_spacing
+
+    units = rack_tiles + meld_units + 0.53 * bonus_tiles
+    groups = Enum.count([melds != [] || player.aside != [], bonus_tiles > 0], & &1)
+    # Include tray padding and the drawn-tile gap as well as the gaps within each row.
+    spacing = 24 + rack_tiles + 10 * groups + 5 * length(melds) + 3 * bonus_tiles
+    style = "--hand-capacity: #{hand_capacity}; --felt-rack-tiles: #{rack_tiles}; " <>
+      "--felt-hand-units: #{units}; --felt-hand-spacing: #{spacing}px; " <>
+      "--felt-seat-count: #{length(state.available_seats)}"
+
+    {style, fixed_rack?}
+  end
+
+  defp mobile_layout_style(_assigns), do: {nil, false}
+
+  defp extraction_calls(rules_ref) do
+    for {name, button} <- Rules.get(rules_ref, "buttons", %{}),
+        role = Map.get(button, "msg_name", name),
+        role in ["pei", "nukidora"],
+        reduce: %{} do
+      calls -> Map.update(calls, Map.get(button, "call_name", name), [role], &[role | &1])
+    end
+  end
+
+  defp action_target(%{mobile_layout: true, viewer: seat, seat: seat, marking: false} = assigns) do
+    state = assigns.state
+    player = state.players[seat]
+    if player.declared_yaku != [] and
+         (not assigns.interaction_state.hide_buttons or not Enum.empty?(player.call_buttons)) do
+      GameActionTarget.for_player(state, seat)
+    end
+  end
+
+  defp action_target(_assigns), do: nil
 
   defp get_button_name(_rules_ref, "skip"), do: "Skip"
   defp get_button_name(rules_ref, name) do
@@ -360,6 +692,16 @@ defmodule RiichiAdvancedWeb.GameComponents do
   defp get_auto_button_name(rules_ref, name) do
     auto_buttons = Rules.get(rules_ref, "auto_buttons", %{})
     get_in(auto_buttons[name]["display_name"]) || ""
+  end
+
+  defp compact_auto_options(buttons, ruleset, rules_ref, lang) do
+    sort = Rules.get(rules_ref, "auto_buttons", %{})["_1_auto_sort"]
+    hide_sort? = ruleset in ["riichi", "sanma"] and match?(%{"enabled_at_start" => true, "actions" => [["sort_hand"]]}, sort)
+
+    for {name, desc, enabled, _default} <- buttons, not (hide_sort? and name == "_1_auto_sort") do
+      description = desc || get_auto_button_name(rules_ref, name)
+      {name, dt(lang, Map.get(@short_auto_labels, description, description)), dt(lang, description), enabled}
+    end
   end
 
 end

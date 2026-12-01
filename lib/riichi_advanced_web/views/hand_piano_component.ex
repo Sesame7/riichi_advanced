@@ -17,7 +17,7 @@ defmodule RiichiAdvancedWeb.HandPianoComponent do
 
   def render(assigns) do
     ~H"""
-    <div class="hand-piano-container">
+    <div id={@id} class="hand-piano-container">
       <%= if not Enum.empty?(@marking) do %>
         <%= for {i, can_mark, is_marked} <- prepare_mark_keys(assigns) do %>
           <%= cond do %>

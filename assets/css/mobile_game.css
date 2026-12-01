@@ -1,0 +1,540 @@
+/* Shared game components retain their original containing block in replay and tutorial views. */
+.game-board-frame,
+.game-board,
+.game-header,
+.game-hud-left,
+.game-hud-round,
+.game-display-options,
+.game-actions,
+.menu-items,
+.exposed-tiles-group,
+.exposed-tiles-pile {
+  display: contents;
+}
+
+/* Match the original flex order for the shared desktop menu. */
+.menu-buttons > .back {
+  order: 1;
+}
+
+.menu-buttons .log {
+  order: 2;
+}
+
+.rules-region { display: contents; }
+
+.exposed-tiles-marker {
+  display: none;
+}
+
+@supports selector(:has(*)) {
+  @supports (width: 1cqw) {
+    body:has(#container.mobile-game) {
+      margin: 0;
+    }
+
+    body:has(#container.mobile-game)::after,
+    main:has(#container.mobile-game)::before {
+      display: none;
+    }
+
+    body > div:has(#container.mobile-game) {
+      margin: 0;
+    }
+
+    main:has(#container.mobile-game) {
+      width: min(100%, 1680px);
+      height: 100svh;
+      margin: 0 auto;
+      aspect-ratio: auto;
+    }
+
+    main #container.mobile-game {
+      --draw-gap: 6px;
+      --game-tool-size: 44px;
+      --hand-tile-size: calc(var(--hand-tile-width) / 0.75);
+      position: absolute;
+      inset: max(8px, env(safe-area-inset-top, 0px))
+             max(8px, env(safe-area-inset-right, 0px))
+             max(10px, env(safe-area-inset-bottom, 0px))
+             max(8px, env(safe-area-inset-left, 0px));
+      width: auto;
+      height: auto;
+      display: grid;
+      grid-template:
+        "header" auto
+        "board" minmax(0, 1fr)
+        "actions" auto
+        "keys" auto
+        "hand" auto / minmax(0, 1fr);
+      gap: 4px 8px;
+      container-type: size;
+    }
+
+    #container.mobile-game > input.mobile-zoom-checkbox + label {
+      display: none;
+    }
+
+    #container.mobile-game > .game-board-frame {
+      grid-area: board;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      min-width: 0;
+      container-type: size;
+    }
+
+    #container.mobile-game .game-board {
+      /* The table and its overlays still use the original 16-tile coordinate space. */
+      --tile-size: min(calc(100cqw / 18.5), calc(100cqh / 17));
+      display: flex;
+      flex-flow: column nowrap;
+      position: relative;
+      width: calc(16 * var(--tile-size));
+      height: calc(16 * var(--tile-size));
+      contain: layout;
+      font-size: calc(0.5 * var(--tile-size));
+    }
+
+    #container.mobile-game .game-board > .display-am-hand-hover {
+      transform: none;
+    }
+
+    #container.mobile-game .compass .score-counter:not(.scientific) {
+      font-size: max(10px, 0.5 * var(--tile-size));
+    }
+
+    #container.mobile-game > .hand.self {
+      grid-area: hand;
+      position: relative;
+      inset: auto;
+      width: 100%;
+      flex-flow: row wrap-reverse;
+      align-items: end;
+      justify-content: center;
+      transform-style: flat;
+      gap: 4px 8px;
+      --meld-tile-size: clamp(15px, 5cqh, 25px);
+    }
+
+    #container.mobile-game > .hand.self > .tiles {
+      --tile-size: var(--hand-tile-size);
+      flex: 0 0 auto;
+      width: fit-content;
+      max-width: 100%;
+      /* The clearance also separates wrapped calls from raised hand tiles. */
+      margin: calc(0.5 * var(--tile-size)) 0 0;
+      flex-flow: row wrap;
+      justify-content: center;
+      row-gap: calc(0.5 * var(--tile-size) + 4px);
+    }
+
+    #container.mobile-game > .hand.self > .tiles::before,
+    #container.mobile-game > .hand.self > .tiles::after {
+      content: none;
+    }
+
+    #container.mobile-game > .hand.self > .tiles > .tile {
+      --tile-scale-factor: 1;
+      order: 0;
+    }
+
+    #container.mobile-game > .hand.self > .tiles > div:not(.draw) + .draw:not(.drag-item) {
+      margin-left: var(--draw-gap);
+    }
+
+    #container.mobile-game > .hand.self > .calls {
+      --tile-size: var(--meld-tile-size);
+      position: relative;
+      inset: auto;
+      width: auto;
+      flex: 0 0 auto;
+      max-width: 100%;
+      box-sizing: border-box;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      z-index: 0;
+      gap: calc(0.4 * var(--tile-size)) 0;
+      margin: 0;
+      padding: calc(0.25 * var(--tile-size) + 2px) 4px 3px;
+      border-radius: 5px;
+      background: #19231c;
+      transform: none;
+    }
+
+    #container.mobile-game > .hand.self > .calls:has(.tile.sideways + .tile.sideways) {
+      padding-top: calc(1.75 * var(--tile-size));
+    }
+
+    #container.mobile-game > .hand.self > .calls:not(:has(.tile)),
+    #container.mobile-game > .hand.self > .calls > .call.aside:not(:has(.tile)),
+    #container.mobile-game .game-board .hand > .flowers:not(:has(.tile)) {
+      display: none;
+    }
+
+    #container.mobile-game > .hand.self > .calls .tile {
+      --tile-scale-factor: 1;
+    }
+
+    #container.mobile-game > .hand.self > .calls .call.aside {
+      max-width: 100%;
+      height: auto;
+      padding-inline-start: 4px;
+      border-inline-start: 1px solid #718479;
+      transform: none;
+    }
+
+    #container.mobile-game > .hand.self > .flowers {
+      --tile-size: clamp(12px, 0.8 * var(--meld-tile-size), 20px);
+      gap: 3px;
+      background: #203728;
+    }
+
+    #container.mobile-game .game-board .hand {
+      transform-style: flat;
+    }
+
+    #container.mobile-game .game-board .hand > .calls {
+      z-index: 0;
+    }
+
+    #container.mobile-game .game-board .hand > .calls:not(.flowers) {
+      bottom: 0;
+    }
+
+    #container.mobile-game .game-board .hand > .flowers {
+      /* Anchor the pile beside the start of the seat's tiles in its rotated coordinates. */
+      left: calc(2 * var(--tile-size));
+      right: auto;
+      bottom: calc(100% + 0.15 * var(--tile-size));
+      width: max-content;
+      max-width: calc(7 * var(--tile-size));
+      flex-wrap: wrap;
+      gap: 3px;
+      align-items: flex-end;
+    }
+
+    #container.mobile-game .exposed-tiles-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 3px;
+      background: #284434;
+    }
+
+    #container.mobile-game .exposed-tiles-marker {
+      display: inline-grid;
+      place-items: center;
+      width: 14px;
+      height: calc(0.9 * var(--tile-size));
+      font-size: 10px;
+      font-weight: 700;
+      color: #f2edcc;
+    }
+
+    #container.mobile-game .exposed-tiles-pile {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    #container.mobile-game .game-board .exposed-tiles-pile > .tile {
+      --tile-scale-factor: 0.8;
+    }
+
+    #container.mobile-game > .game-header {
+      grid-area: header;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      height: var(--game-tool-size);
+      box-sizing: border-box;
+      gap: 8px;
+      padding: 0 calc(var(--game-tool-size) + 10px) 0 var(--felt-edge);
+      --tile-size: clamp(16px, 5cqh, 24px);
+    }
+
+    #container.mobile-game .game-header :is(.revealed-tiles, .top-right-container) {
+      position: static;
+      width: auto;
+      height: auto;
+      z-index: auto;
+    }
+
+    #container.mobile-game .game-header .revealed-tiles {
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-block: calc(0.3 * var(--tile-size));
+    }
+
+    #container.mobile-game .game-header .top-right-container {
+      flex: 0 0 auto;
+      align-items: center;
+    }
+
+    #container.mobile-game .game-header .centerpiece-status-bar {
+      display: block;
+      flex-shrink: 0;
+      transform: scale(1.35);
+      transform-origin: left center;
+      margin-inline: 0 calc(1.3 * var(--tile-size));
+      height: var(--tile-size);
+    }
+
+    #container.mobile-game .game-toolbar {
+      position: absolute;
+      inset: 0 0 auto auto;
+      display: flex;
+      flex-direction: row;
+      column-gap: 4px;
+      z-index: 90;
+    }
+
+    #container.mobile-game > .game-actions {
+      grid-area: actions;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      min-height: 0;
+      max-height: 32cqh;
+      --tile-size: clamp(16px, 5cqh, 24px);
+    }
+
+    #container.mobile-game > .game-actions:not(:has(button)),
+    #container.mobile-game > .game-actions > :is(.buttons, .call-buttons-container):not(:has(button)) {
+      display: none;
+    }
+
+    #container.mobile-game > .game-actions > :is(.buttons, .call-buttons-container) {
+      position: static;
+      z-index: auto;
+      padding-block-start: 4px;
+    }
+
+    #container.mobile-game > .game-actions > .buttons {
+      flex: 0 0 auto;
+      flex-flow: row wrap;
+      justify-content: center;
+      gap: 6px;
+      overflow: auto;
+      max-height: 24cqh;
+    }
+
+    #container.mobile-game > .game-actions > .call-buttons-container {
+      min-height: 0;
+      flex-flow: column nowrap;
+      overflow: auto;
+      align-items: center;
+    }
+
+    #container.mobile-game .game-actions .call-buttons {
+      flex-flow: row wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    #container.mobile-game .game-actions :is(.button, .call-button) {
+      min-width: 44px;
+      min-height: 44px;
+      height: auto;
+      max-width: 100%;
+      font-size: 14px;
+      line-height: 1.2;
+      padding: 4px 8px;
+      justify-content: center;
+      align-items: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      transform: none;
+    }
+
+    #container.mobile-game > .hand-piano-container {
+      grid-area: keys;
+      position: relative;
+      inset: auto;
+      height: auto;
+      padding: 0;
+      display: none;
+      flex-flow: row wrap;
+      justify-content: center;
+      overflow: auto;
+      max-height: 22cqh;
+      z-index: 32;
+    }
+
+    #container.mobile-game:has([data-game-panel="hand-piano-component"][aria-expanded="true"]) > .hand-piano-container {
+      display: flex;
+    }
+
+    #container.mobile-game > .hand-piano-container > .hand-piano-key {
+      inset: auto;
+      height: 44px;
+      box-sizing: border-box;
+      flex: 0 0 var(--hand-tile-width);
+      transform: none;
+      border: 1px solid #161616;
+      border-radius: 5px;
+      background: var(--odd-color);
+    }
+
+    #container.mobile-game > .hand-piano-container > .hand-piano-key::before,
+    #container.mobile-game > .hand-piano-container > .hand-piano-key::after {
+      display: none;
+    }
+
+    #container.mobile-game > .hand-piano-container > .hand-piano-key:nth-child(even) {
+      background: var(--even-color);
+    }
+
+    #container.mobile-game > .hand-piano-container > .hand-piano-key.selected {
+      background: var(--tile-back);
+    }
+
+    #container.mobile-game > .hand-piano-container > .hand-piano-key.draw:not(.draw + .draw) {
+      margin-left: var(--draw-gap);
+    }
+
+    #container.mobile-game .win-result {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 7px;
+      background: #0d1b13ed;
+    }
+
+    #container.mobile-game .win-result > .game-modal {
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      height: auto;
+      bottom: 48px;
+      padding: 8px;
+      overflow: hidden auto;
+      gap: 8px;
+    }
+
+    #container.mobile-game .win-result > .game-modal:active,
+    #container.mobile-game .win-result > .game-modal:active + .timer {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #container.mobile-game .win-result > .game-modal::before,
+    #container.mobile-game .win-result :is(.yakus, .score-display)::before,
+    #container.mobile-game .win-result .yakus::after {
+      display: none;
+    }
+
+    #container.mobile-game .win-result .winning-hand {
+      position: relative;
+      flex-wrap: wrap;
+      row-gap: calc(0.4 * var(--tile-size));
+    }
+
+    #container.mobile-game .win-result .yakus {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+      height: auto;
+      margin: 0;
+      padding-inline: 4px;
+      box-sizing: border-box;
+      gap: 6px 8px;
+    }
+
+    #container.mobile-game .win-result .yaku {
+      gap: 4px;
+      align-items: center;
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      white-space: normal;
+      font-size: 12px;
+    }
+
+    #container.mobile-game .win-result .yaku-text {
+      padding: 3px 5px;
+      border-radius: 3px;
+      background: var(--tile-front);
+      overflow-wrap: anywhere;
+      font-size: inherit;
+    }
+
+    #container.mobile-game .win-result .yaku-text::before,
+    #container.mobile-game .win-result .han-counter::before,
+    #container.mobile-game .win-result .score-display > div::before {
+      display: none;
+    }
+
+    #container.mobile-game .win-result .han-counter {
+      height: auto;
+      padding: 3px 5px;
+      background: var(--tile-back);
+      transform: none;
+    }
+
+    #container.mobile-game .win-result .score-display {
+      position: static;
+      margin-top: auto;
+      justify-content: center;
+      align-items: center;
+      gap: 6px 12px;
+      padding-block: 4px;
+    }
+
+    #container.mobile-game .win-result .score-display > div {
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: var(--tile-front);
+    }
+
+    #container.mobile-game .win-result .total-score-name-display {
+      position: static;
+      align-self: center;
+      background: var(--tile-back);
+      transform: none;
+    }
+
+    #container.mobile-game .win-result > .timer {
+      inset: auto 4px 4px auto;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      min-width: 44px;
+      height: 44px;
+      padding-inline: 10px;
+      border-radius: 6px;
+      background: var(--tile-front);
+      color: #1d281e;
+      font-size: 14px;
+    }
+
+    #container.mobile-game > .ruleset {
+      top: calc(100% + 12px);
+      left: 0;
+      width: 100%;
+      transform: none;
+    }
+
+    @media (max-aspect-ratio: 6/5) {
+      #container.mobile-game > .game-actions:has(button) {
+        height: 52px;
+      }
+
+      #container.mobile-game > .game-actions:has(.call-buttons-container button) {
+        height: min(28cqh, 150px);
+      }
+
+      #container.mobile-game > .game-actions > .buttons {
+        max-height: 48px;
+      }
+
+      #container.mobile-game > .game-board-frame {
+        background: color-mix(in srgb, var(--bg-color) 24%, black);
+        border-radius: 8px;
+      }
+    }
+  }
+}

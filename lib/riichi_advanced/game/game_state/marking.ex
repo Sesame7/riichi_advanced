@@ -223,6 +223,11 @@ defmodule RiichiAdvanced.GameState.Marking do
     end)
   end
 
+  def can_mark_discard?(state, seat, index) do
+    can_mark?(state, seat, seat, index, :hand) and
+      is_playable?(state, seat, get_object(state, seat, index, :hand), true)
+  end
+
   def can_mark?(state, marking_player, seat, index, source) do
     mark_infos = get_mark_infos(state.marking[marking_player], source)
     Enum.any?(mark_infos, fn {_src, mark_info} ->

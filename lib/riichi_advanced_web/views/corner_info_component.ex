@@ -6,6 +6,7 @@ defmodule RiichiAdvancedWeb.CornerInfoComponent do
 
   def mount(socket) do
     socket = assign(socket, :display_round_marker, false)
+    socket = assign(socket, :display_nickname, true)
     socket = assign(socket, :always_east_round, false)
     socket = assign(socket, :ai_thinking, false)
     socket = assign(socket, :chips, %{})
@@ -15,7 +16,7 @@ defmodule RiichiAdvancedWeb.CornerInfoComponent do
   def render(assigns) do
     ~H"""
     <div class={@id}>
-      <%= if @player.nickname != nil do %>
+      <%= if @display_nickname and @player.nickname != nil do %>
         <% nickname_length = String.length(@player.nickname) %>
         <%= cond do %>
           <% nickname_length <= 4 -> %><span class="nickname huge"><%= @player.nickname %></span>
