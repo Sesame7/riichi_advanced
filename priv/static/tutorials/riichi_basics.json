@@ -53,7 +53,7 @@
       ["clear_objects"],
       ["add_object", "focus", {"width": 0.75, "draw_index": 13}],
       ["add_object", "text", {"size": 0.4, "width": 5, "x": 10.25, "y": 9.25,
-        "text": "Go ahead and discard the 1 of characters. Note that you can also double click (mobile: double tap) to discard the drawn tile. You can also right click (mobile: hold down) to discard the drawn tile."
+        "text": "Discard the 1 of characters by tapping or clicking the same tile twice."
       }],
       ["force_event", ["play_tile", "east", 13]],
       ["clear_objects"],

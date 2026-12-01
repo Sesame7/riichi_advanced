@@ -9,7 +9,7 @@ defmodule RiichiAdvancedWeb.TipsComponent do
     "Public rooms show up in the lobby screen. The lobby screen only exists if there is at least one public room, otherwise the Play button just drops you directly in a new room.",
     "To join a private room, press \"Join private room\" in the main menu and enter the room code of the room you want to join. Then hit Play.",
     "If you scroll down now, or during a game, you can see the JSON representation of the ruleset you're playing. Which you can modify and play in the Custom ruleset.",
-    "You can double click or right click to discard your drawn tile or skip a call. (On mobile: double tap or long tap.)",
+    "Double-click or right-click the table with a mouse to discard your drawn tile or skip a call. On touch screens, tap the same tile twice to discard it, or use Skip.",
     "When you start a game, it will send a message saying \"Log ID:\" followed by a code. You can use this code at (main menu) > Logs to view a replay of this game afterwards.",
     "A game's log ID can also be found via the Copy Log button on the upper right.",
     "After a win, you can hover over (or tap) players and arrows in the point exchange screen to view a detailed breakdown of each point transferred.",

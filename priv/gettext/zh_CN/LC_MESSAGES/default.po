@@ -67,26 +67,26 @@ msgstr "%{hand}，分属两种不同花色。"
 msgid "%{is} if you win off the first tile someone dropped before your first draw. Calls invalidate."
 msgstr "若你在首次摸牌前胡他人打出的第一张牌，即为%{is}。途中鸣牌则不成立。"
 
-msgid "%{man}x %{1m}, %{pin}x %{1p}, and %{sou}x %{1s} are replaced with red \\\"aka dora\\\" ones %{akadora_ones} that are worth one extra han each."
-msgstr "各一张%{1m}、%{1p}、%{1s}会替换为红色「赤宝牌」%{akadora_ones}，每张价值额外一番。"
+msgid "%{man}x %{1m}, %{pin}x %{1p}, and %{sou}x %{1s} are replaced with red \"aka dora\" ones %{akadora_ones} that are worth one extra han each."
+msgstr "%{man} 张 %{1m}、%{pin} 张 %{1p} 以及 %{sou} 张 %{1s} 会被替换成红色的「赤宝牌」幺 %{akadora_ones}，每张各值额外一番。"
 
-msgid "%{man}x %{3m}, %{pin}x %{3p}, and %{sou}x %{3s} are replaced with red \\\"aka dora\\\" threes %{akadora_threes} that are worth one extra han each."
-msgstr "各一张%{3m}、%{3p}、%{3s}会替换为红色「赤宝牌」三%{akadora_threes}，每张价值额外一番。"
+msgid "%{man}x %{3m}, %{pin}x %{3p}, and %{sou}x %{3s} are replaced with red \"aka dora\" threes %{akadora_threes} that are worth one extra han each."
+msgstr "%{man} 张 %{3m}、%{pin} 张 %{3p} 以及 %{sou} 张 %{3s} 会被替换成红色的「赤宝牌」三 %{akadora_threes}，每张各值额外一番。"
 
-msgid "%{man}x %{5m}, %{pin}x %{5p}, and %{sou}x %{5s} are replaced with blue \\\"ao dora\\\" fives %{aodora_fives} that are worth one extra han each."
-msgstr "各一张%{5m}、%{5p}、%{5s}会替换为蓝色「青宝牌」五%{aodora_fives}，每张价值额外一番。"
+msgid "%{man}x %{5m}, %{pin}x %{5p}, and %{sou}x %{5s} are replaced with blue \"ao dora\" fives %{aodora_fives} that are worth one extra han each."
+msgstr "%{man} 张 %{5m}、%{pin} 张 %{5p} 以及 %{sou} 张 %{5s} 会被替换成蓝色的「青宝牌」五 %{aodora_fives}，每张各值额外一番。"
 
-msgid "%{man}x %{5m}, %{pin}x %{5p}, and %{sou}x %{5s} are replaced with gold \\\"kin dora\\\" fives %{kindora_fives} that are worth one extra han each."
-msgstr "各一张%{5m}、%{5p}、%{5s}会替换为金色「金宝牌」五%{kindora_fives}，每张价值额外一番。"
+msgid "%{man}x %{5m}, %{pin}x %{5p}, and %{sou}x %{5s} are replaced with gold \"kin dora\" fives %{kindora_fives} that are worth one extra han each."
+msgstr "%{man} 张 %{5m}、%{pin} 张 %{5p} 以及 %{sou} 张 %{5s} 会被替换成金色的「金宝牌」五 %{kindora_fives}，每张各值额外一番。"
 
-msgid "%{man}x %{5m}, %{pin}x %{5p}, and %{sou}x %{5s} are replaced with red \\\"aka dora\\\" fives %{akadora_fives} that are worth one extra han each."
-msgstr "各一张%{5m}、%{5p}、%{5s}会替换为红色「赤宝牌」五%{akadora_fives}，每张价值额外一番。"
+msgid "%{man}x %{5m}, %{pin}x %{5p}, and %{sou}x %{5s} are replaced with red \"aka dora\" fives %{akadora_fives} that are worth one extra han each."
+msgstr "%{man} 张 %{5m}、%{pin} 张 %{5p} 以及 %{sou} 张 %{5s} 会被替换成红色的「赤宝牌」五 %{akadora_fives}，每张各值额外一番。"
 
-msgid "%{man}x %{7m}, %{pin}x %{7p}, and %{sou}x %{7s} are replaced with red \\\"aka dora\\\" sevens %{akadora_sevens} that are worth one extra han each."
-msgstr "各一张%{7m}、%{7p}、%{7s}会替换为红色「赤宝牌」七%{akadora_sevens}，每张价值额外一番。"
+msgid "%{man}x %{7m}, %{pin}x %{7p}, and %{sou}x %{7s} are replaced with red \"aka dora\" sevens %{akadora_sevens} that are worth one extra han each."
+msgstr "%{man} 张 %{7m}、%{pin} 张 %{7p} 以及 %{sou} 张 %{7s} 会被替换成红色的「赤宝牌」七 %{akadora_sevens}，每张各值额外一番。"
 
-msgid "%{man}x %{9m}, %{pin}x %{9p}, and %{sou}x %{9s} are replaced with red \\\"aka dora\\\" nines %{akadora_nines} that are worth one extra han each."
-msgstr "各一张%{9m}、%{9p}、%{9s}会替换为红色「赤宝牌」九%{akadora_nines}，每张价值额外一番。"
+msgid "%{man}x %{9m}, %{pin}x %{9p}, and %{sou}x %{9s} are replaced with red \"aka dora\" nines %{akadora_nines} that are worth one extra han each."
+msgstr "%{man} 张 %{9m}、%{pin} 张 %{9p} 以及 %{sou} 张 %{9s} 会被替换成红色的「赤宝牌」九 %{akadora_nines}，每张各值额外一番。"
 
 msgid "%{mixed_triplet}"
 msgstr "%{mixed_triplet}"
@@ -580,14 +580,14 @@ msgstr "（白ポッチ）立直中以白ポッチ和牌价值1枚筹码。"
 msgid "(Space Mahjong) Open kokushi musou is worth 3 han."
 msgstr "（宇宙麻将）副露国士无双价值3番。"
 
-msgid "(Speed Tonpuu) 1x %{5m}, 1x %{5p}, and 1x %{5s} are replaced with red \\\"aka dora\\\" fives %{aka} worth 1 han and one chip each."
-msgstr "（竞速东风）各一张%{5m}、%{5p}、%{5s}会替换为红色「赤宝牌」五%{aka}，每张价值1番及1枚筹码。"
+msgid "(Speed Tonpuu) 1x %{5m}, 1x %{5p}, and 1x %{5s} are replaced with red \"aka dora\" fives %{aka} worth 1 han and one chip each."
+msgstr "（速东风）1 张 %{5m}、1 张 %{5p} 及 1 张 %{5s} 会被替换成红色的「赤宝牌」五 %{aka}，每张值 1 番及一个筹码。"
 
 msgid "(Speed Tonpuu) 1x %{5p} is replaced with a gold five %{kin} worth 1 han and one chip. This 1 han counts as yaku."
 msgstr "（竞速东风）一张%{5p}会替换为金色五%{kin}，价值1番及1枚筹码。此1番计为役。"
 
-msgid "(Speed Tonpuu) 1x %{7m}, 1x %{7p}, and 1x %{7s} are replaced with blue \\\"ao dora\\\" sevens %{ao} worth 1 han and 2 chips each."
-msgstr "（竞速东风）各一张%{7m}、%{7p}、%{7s}会替换为蓝色「青宝牌」七%{ao}，每张价值1番及2枚筹码。"
+msgid "(Speed Tonpuu) 1x %{7m}, 1x %{7p}, and 1x %{7s} are replaced with blue \"ao dora\" sevens %{ao} worth 1 han and 2 chips each."
+msgstr "（速东风）1 张 %{7m}、1 张 %{7p} 及 1 张 %{7s} 会被替换成蓝色的「青宝牌」七 %{ao}，每张值 1 番及 2 个筹码。"
 
 msgid "(Stackable Limit) You may stack multiple instances of 10 Fan by achieving more than one of these. This is the only way to exceed the 10 Fan limit."
 msgstr "（可叠上限）达成多项下述条件即可叠加多个10番。这是唯一能突破10番上限的方法。"
@@ -2629,8 +2629,8 @@ msgstr "每局结束后，若有人分数高于%{above}点，游戏结束。"
 msgid "After a win, you can hover over (or tap) players and arrows in the point exchange screen to view a detailed breakdown of each point transferred."
 msgstr "和牌后，你可在点数交换画面将游标移至（或点击）玩家与箭头上，查看每笔点数转移的详细明细。"
 
-msgid "After all flowers have been declared, the \\\"gold tile\\\" is revealed (top left)."
-msgstr "所有花牌宣告完毕后，会揭晓「金牌」（左上角）。"
+msgid "After all flowers have been declared, the \"gold tile\" is revealed (top left)."
+msgstr "在所有花牌皆宣告完毕后，会揭开「金牌」（左上方）。"
 
 msgid "After issuing a challenge (or passing), you can see your hand and the game begins."
 msgstr "发出挑战（或跳过）后，即可看到手牌，游戏开始。"
@@ -5026,8 +5026,8 @@ msgstr "若有人加杠升级明刻，而你正听该牌，你可特别对加杠
 msgid "If someone kans your discard and tsumos off the replacement tile (rinshan), you pay the full amount."
 msgstr "若有人对你的打牌宣告杠并以补牌自摸（岭上开花），你须支付全额。"
 
-msgid "If someone's exposed melds indicate that they have no possible winning hand (e.g. they can only win if they have a pair of %{tile}%{tile} in hand, but three %{tile} are publicly visible), you can press the skull button for that player to declare their hand dead. If the declaration is correct, then the target player has a \\\"dead hand\\\" and can no longer draw or discard, and must sit out of the rest of the round. If the declaration is incorrect, then your own hand is declared dead."
-msgstr "若某人的副露显示其无法组成任何和牌型（例如仅能在手中有%{tile}%{tile}对子时和牌，但已有三张%{tile}公开可见），你可按下该玩家的骷髅按钮宣告其手牌死手。若宣告正确，则目标玩家成为「死手」，不得再摸牌或打牌，且须退出本局余下部分。若宣告错误，则你自己的手牌被宣告为死手。"
+msgid "If someone's exposed melds indicate that they have no possible winning hand (e.g. they can only win if they have a pair of %{tile}%{tile} in hand, but three %{tile} are publicly visible), you can press the skull button for that player to declare their hand dead. If the declaration is correct, then the target player has a \"dead hand\" and can no longer draw or discard, and must sit out of the rest of the round. If the declaration is incorrect, then your own hand is declared dead."
+msgstr "若某人的副露显示其不可能和牌（例如其只能以手中一对 %{tile}%{tile} 和了，但已有三张 %{tile} 公开可见），你可以按下该玩家的骷髅按钮来宣告其手牌死手。若宣告正确，目标玩家即为「死手」，无法再摸牌或打牌，且必须退出该局剩余部分。若宣告错误，则你自己的手牌被宣告死手。"
 
 msgid "If the AI is stuck or missing, clicking the center compass will try to unstuck them."
 msgstr "若AI卡住或消失，点击中央罗盘将尝试使其恢复。"
@@ -8455,8 +8455,8 @@ msgstr "要宣告北风，请按拔北按钮。"
 msgid "To join a private room, press \"Join private room\" in the main menu and enter the room code of the room you want to join. Then hit Play."
 msgstr "要加入私人房间，请在主选单按「加入私人房间」，并输入欲加入房间的房间代码。然后按开始。"
 
-msgid "To win, one must exactly match one of the hands on the preselected rules card. The 'nearest hands' button at the bottom can show all nearest hands, which is the easiest way to achieve a win as a beginner. You can also scroll down to see the ruleset's win definitions. The encoding for these definitions is described in the \\\"American hand match specifications\\\" section of 'documentation/documentation.json' on the Riichi Advanced GitHub page."
-msgstr "和牌须与预选规则卡上的其中一种手牌完全相符。底部的「最接近手牌」按钮可显示所有最接近的手牌，是初学者最容易达成和牌的方式。你亦可向下卷动查看该规则集的和牌定义。这些定义的编码说明于Riichi Advanced GitHub页面上'documentation/documentation.json'的「American hand match specifications」章节。"
+msgid "To win, one must exactly match one of the hands on the preselected rules card. The 'nearest hands' button at the bottom can show all nearest hands, which is the easiest way to achieve a win as a beginner. You can also scroll down to see the ruleset's win definitions. The encoding for these definitions is described in the \"American hand match specifications\" section of 'documentation/documentation.json' on the Riichi Advanced GitHub page."
+msgstr "要和牌，必须完全符合预选规则卡上的其中一种手牌。底部的「最接近的手牌」按钮可显示所有最接近的手牌，这是初学者最容易达成和牌的方式。你也可以向下卷动以查看该规则集的和牌定义。这些定义的编码方式描述于 Riichi Advanced GitHub 页面上 'documentation/documentation.json' 的「American hand match specifications」章节。"
 
 msgid "Tobi"
 msgstr "击飞"
@@ -9715,74 +9715,74 @@ msgstr "Zoroba"
 msgid "Zung Jung"
 msgstr "中庸"
 
-msgid "\\\"Bamboo Forest\\\". Your closed winning hand is 22334455667788 of bamboo."
-msgstr "「竹林」。你的门前清和牌为索子的22334455667788。"
+msgid "\"Bamboo Forest\". Your closed winning hand is 22334455667788 of bamboo."
+msgstr "「竹林」。你的门清和牌为索子的 22334455667788。"
 
-msgid "\\\"Big Wheels\\\". Your closed winning hand is 22334455667788 of circles."
-msgstr "「大车轮」。你的门前清和牌为筒子的22334455667788。"
+msgid "\"Big Wheels\". Your closed winning hand is 22334455667788 of circles."
+msgstr "「大车轮」。你的门清和牌为筒子的 22334455667788。"
 
-msgid "\\\"Consecutive Blossom\\\". You called kan off on a kan replacement tile and tsumoed _that_ rinshan tile. Does not stack with rinshan."
-msgstr "「连续开花」。你以杠后补牌宣告杠，并自摸该岭上牌。不与岭上开花叠加。"
+msgid "\"Consecutive Blossom\". You called kan off on a kan replacement tile and tsumoed _that_ rinshan tile. Does not stack with rinshan."
+msgstr "「连续开花」。你在杠的补牌上再鸣杠，并以「那张」岭上牌自摸。不与岭上开花叠加。"
 
-msgid "\\\"Five Suits Collected\\\". Your standard hand (4 sets and a pair) includes all five suits (character, circle, bamboo, wind, dragon). Mixed triplets (kontsu) of winds and dragons can be used, but not mixed triplets of suited tiles."
-msgstr "「五星聚会」。你的标准手牌（四面子一雀头）包含全部五种花色（万、筒、索、风、三元）。可使用风与三元的组合刻子，但不得使用数牌的组合刻子。"
+msgid "\"Five Suits Collected\". Your standard hand (4 sets and a pair) includes all five suits (character, circle, bamboo, wind, dragon). Mixed triplets (kontsu) of winds and dragons can be used, but not mixed triplets of suited tiles."
+msgstr "「五门齐」。你的标准手牌（四组面子及一对雀头）包含全部五种花色（万子、筒子、索子、风牌、三元牌）。风牌与三元牌的混刻可使用，但数牌的混刻则不可。"
 
-msgid "\\\"Five-Heart Straight\\\". %{value} %{han} on top of ittsuu if the winning tile is the five needed for ittsuu."
-msgstr "「五心通贯」。若和牌为一气通贯所需的五，则于一气通贯之上再加%{value}%{han}。"
+msgid "\"Five-Heart Straight\". %{value} %{han} on top of ittsuu if the winning tile is the five needed for ittsuu."
+msgstr "「五心通贯」。若和牌为一气通贯所需的五，则在一气通贯之外额外得 %{value} %{han}。"
 
-msgid "\\\"Four Consecutive Triplets\\\". You have four triplets of the same suit of increasing number, like 111 222 333 444."
-msgstr "「四连刻」。你在同花色拥有数字递增的四组刻子（如111 222 333 444）。"
+msgid "\"Four Consecutive Triplets\". You have four triplets of the same suit of increasing number, like 111 222 333 444."
+msgstr "「四连刻」。你有同一花色递增数字的四组刻子（如 111 222 333 444）。"
 
-msgid "\\\"Gathering a Plum Blossom from the Roof\\\". %{value} %{han} if you win with rinshan on %{tile}."
-msgstr "「屋上摘梅」。以岭上开花胡%{tile}可得%{value}%{han}。"
+msgid "\"Gathering a Plum Blossom from the Roof\". %{value} %{han} if you win with rinshan on %{tile}."
+msgstr "「屋上摘梅」。若你以岭上开花和了 %{tile}，得 %{value} %{han}。"
 
-msgid "\\\"Gathering a Plum Blossom from the Roof\\\". Mangan if you win with rinshan on %{tile}."
-msgstr "「屋上摘梅」。以岭上开花胡%{tile}时为满贯。"
+msgid "\"Gathering a Plum Blossom from the Roof\". Mangan if you win with rinshan on %{tile}."
+msgstr "「屋上摘梅」。若你以岭上开花和了 %{tile}，得满贯。"
 
-msgid "\\\"Golden Rooster Steals Food\\\". 4 han instead of the usual 2 han if you win ketsupaihou by chankan -- that is, you robbed a kan with an edge or middle wait."
-msgstr "「金鸡夺食」。以抢杠胡缺一门（即边张或坎张听牌抢杠）时，改为4番而非通常的2番。"
+msgid "\"Golden Rooster Steals Food\". 4 han instead of the usual 2 han if you win ketsupaihou by chankan -- that is, you robbed a kan with an edge or middle wait."
+msgstr "「金鸡夺食」。若你以抢杠和了阙牌和（即以边张或中洞听抢杠），得 4 番而非通常的 2 番。"
 
-msgid "\\\"Missing Tile\\\". Win with an edge or middle wait on a tile for which three copies are already publicly visible in discards. (Tiles in hand don't count.)"
-msgstr "「缺一门张」。以边张或坎张听牌，且该牌已有三张公开可见于河中。（手牌中之牌不计。）"
+msgid "\"Missing Tile\". Win with an edge or middle wait on a tile for which three copies are already publicly visible in discards. (Tiles in hand don't count.)"
+msgstr "「阙牌」。以边张或中洞听某张牌，而该牌已有三张公开可见于舍牌中。（手中的牌不计。）"
 
-msgid "\\\"Numerous Numbers\\\". Your closed winning hand is 22334455667788 of characters."
-msgstr "「诸数」。你的门前清和牌为万子的22334455667788。"
+msgid "\"Numerous Numbers\". Your closed winning hand is 22334455667788 of characters."
+msgstr "「万数」。你的门清和牌为万子的 22334455667788。"
 
-msgid "\\\"Plucking the Moon from the Bottom of the Sea\\\". %{value} %{han} if you win with haitei (not houtei) on %{tile}."
-msgstr "「海底捞月」。以海底（非河底）胡%{tile}可得%{value}%{han}。"
+msgid "\"Plucking the Moon from the Bottom of the Sea\". %{value} %{han} if you win with haitei (not houtei) on %{tile}."
+msgstr "「海底捞月」。若你以海底（非河底）和了 %{tile}，得 %{value} %{han}。"
 
-msgid "\\\"Plucking the Moon from the Bottom of the Sea\\\". Mangan if you win with haitei (not houtei) on %{tile}."
-msgstr "「海底捞月」。以海底（非河底）胡%{tile}时为满贯。"
+msgid "\"Plucking the Moon from the Bottom of the Sea\". Mangan if you win with haitei (not houtei) on %{tile}."
+msgstr "「海底捞月」。若你以海底（非河底）和了 %{tile}，得满贯。"
 
-msgid "\\\"Pure Quadruple Sequences\\\". You have four of the exact same sequence in one suit, like 123m 123m 123m 123m. Like iipeikou but four."
-msgstr "「纯四连顺」。你在同花色拥有四组完全相同的顺子（如123m 123m 123m 123m）。如一杯口但为四组。"
+msgid "\"Pure Quadruple Sequences\". You have four of the exact same sequence in one suit, like 123m 123m 123m 123m. Like iipeikou but four."
+msgstr "「清四连顺」。你在同一花色中有四副完全相同的顺子（如 123m 123m 123m 123m）。如同一杯口但是四副。"
 
-msgid "\\\"Pure Triple Sequences\\\". %{value} %{han} if you have three of the exact same sequence in one suit, like 123 123 123. Like iipeikou but three. +%{bonus} %{han} if closed. Does not stack with iipeikou (123 123) or sanrenkou (111 222 333)."
-msgstr "「纯三连顺」。在同花色拥有三组完全相同的顺子（如123 123 123）可得%{value}%{han}。如一杯口但为三组。门前清时+%{bonus}%{han}。不与一杯口（123 123）或三连刻（111 222 333）叠加。"
+msgid "\"Pure Triple Sequences\". %{value} %{han} if you have three of the exact same sequence in one suit, like 123 123 123. Like iipeikou but three. +%{bonus} %{han} if closed. Does not stack with iipeikou (123 123) or sanrenkou (111 222 333)."
+msgstr "「清三连顺」。若你在同一花色中有三副完全相同的顺子（如 123 123 123），得 %{value} %{han}。如同一杯口但是三副。门清时 +%{bonus} %{han}。不与一杯口（123 123）或三连刻（111 222 333）叠加。"
 
-msgid "\\\"Scratching a Carrying Pole\\\". %{value} %{han} if you win with chankan on %{tile}."
-msgstr "「搓扁担」。以抢杠胡%{tile}可得%{value}%{han}。"
+msgid "\"Scratching a Carrying Pole\". %{value} %{han} if you win with chankan on %{tile}."
+msgstr "「杠上开花」。若你以抢杠和了 %{tile}，得 %{value} %{han}。"
 
-msgid "\\\"Scratching a Carrying Pole\\\". Mangan if you win with chankan on %{tile}."
-msgstr "「搓扁担」。以抢杠胡%{tile}时为满贯。"
+msgid "\"Scratching a Carrying Pole\". Mangan if you win with chankan on %{tile}."
+msgstr "「杠上开花」。若你以抢杠和了 %{tile}，得满贯。"
 
-msgid "\\\"Thirteen Independent\\\". Yakuman if you start with 14 disconnected tiles. Calls invalidate."
-msgstr "「十三无靠」。起手14张互不相连时为役满。鸣牌则不成立。"
+msgid "\"Thirteen Independent\". Yakuman if you start with 14 disconnected tiles. Calls invalidate."
+msgstr "「十三不搭」。若你起始手牌为十四张不相连的牌，即为役满。鸣牌会使其失效。"
 
-msgid "\\\"Thirteen Unconnected\\\". Your starting hand is made of 13 disconnected tiles, plus one forming a pair. Calls invalidate."
-msgstr "「十三不搭」。你的起手由13张互不相连之牌，外加一张成对组成。鸣牌则不成立。"
+msgid "\"Thirteen Unconnected\". Your starting hand is made of 13 disconnected tiles, plus one forming a pair. Calls invalidate."
+msgstr "「十三不靠」。你的起始手牌由十三张不相连的牌组成，其中一张再添一张成对。鸣牌会使其失效。"
 
-msgid "\\\"Three Guest Wind Triplets\\\". You have triplets of three guest winds. This requires the round wind to match your seat wind."
-msgstr "「三客风刻」。你拥有三种客风的刻子。这需要局风与自风相符。"
+msgid "\"Three Guest Wind Triplets\". You have triplets of three guest winds. This requires the round wind to match your seat wind."
+msgstr "「三客风刻」。你有三种客风的刻子。此需要场风与你的自风相符。"
 
-msgid "\\\"Twelve Tiles Down\\\". Win with four calls (so your hand is just one tile waiting for a pair). Ankans are allowed."
-msgstr "「十二张落地」。以四次鸣牌和牌（故手牌仅剩一张等待雀头）。允许暗杠。"
+msgid "\"Twelve Tiles Down\". Win with four calls (so your hand is just one tile waiting for a pair). Ankans are allowed."
+msgstr "「十二落牌」。以四组鸣牌和了（因此手牌仅剩一张牌等成对）。允许暗杠。"
 
-msgid "\\\"Twice Double Triplets\\\". The four sets in your hand form two pairs of double triplets. A double triplet is when you have two triplets of the same number in different suits, like 333m 333p."
-msgstr "「二连双刻」。你手中的四组面子构成两组双刻。双刻为拥有两种不同花色的同数字刻子（如333m 333p）。"
+msgid "\"Twice Double Triplets\". The four sets in your hand form two pairs of double triplets. A double triplet is when you have two triplets of the same number in different suits, like 333m 333p."
+msgstr "「双同刻」。你手中的四组面子形成两对双同刻。双同刻是指你在不同花色中拥有两组相同数字的刻子（如 333m 333p）。"
 
-msgid "\\\"Twice Double Triplets\\\". The four sets in your hand form two pairs of double triplets. A double triplet is when you have two triplets of the same number in different suits, like 333m 333p. Stacks with toitoi."
-msgstr "「二连双刻」。你手中的四组面子构成两组双刻。双刻为拥有两种不同花色的同数字刻子（如333m 333p）。与对对和叠加。"
+msgid "\"Twice Double Triplets\". The four sets in your hand form two pairs of double triplets. A double triplet is when you have two triplets of the same number in different suits, like 333m 333p. Stacks with toitoi."
+msgstr "「双同刻」。你手中的四组面子形成两对双同刻。双同刻是指你在不同花色中拥有两组相同数字的刻子（如 333m 333p）。可与对对和叠加。"
 
 msgid "_1st"
 msgstr "_1st"
@@ -10560,3 +10560,99 @@ msgstr ""
 "- 三元牌刻子%{dragons}\n"
 "- 与局风标记相符的风牌刻子%{round_wind_triplet}\n"
 "- 与自身座位相符的风牌刻子%{seat_wind_triplet}\n"
+
+msgid "%{count} left"
+msgstr "余%{count}"
+
+msgid "Auto flowers"
+msgstr "补花"
+
+msgid "Auto win"
+msgstr "自和"
+
+msgid "Automatic action descriptions"
+msgstr "自动操作说明"
+
+msgid "Automatic actions"
+msgstr "自动操作"
+
+msgid "Automatically declare all flowers."
+msgstr "自动补花"
+
+msgid "Automatically declare nukidora."
+msgstr "自动拔宝牌"
+
+msgid "Automatically declare pei."
+msgstr "自动拔北"
+
+msgid "Automatically declare wins."
+msgstr "自动和牌"
+
+msgid "Automatically discard your drawn tile."
+msgstr "自动摸切"
+
+msgid "Automatically sort your hand."
+msgstr "自动整理手牌"
+
+msgid "Copy replay"
+msgstr "复制牌谱"
+
+msgid "Dice"
+msgstr "骰子"
+
+msgid "Discard the 1 of characters by tapping or clicking the same tile twice."
+msgstr "请连续点一万两次，将它打出。"
+
+msgid "Double-click or right-click the table with a mouse to discard your drawn tile or skip a call. On touch screens, tap the same tile twice to discard it, or use Skip."
+msgstr "用鼠标双击或右击桌面可摸切或跳过鸣牌。触屏上连续点同一张牌两次即可出牌，跳过鸣牌请点「跳过」。"
+
+msgid "Effective draws"
+msgstr "有效进张"
+
+msgid "Estimated unseen"
+msgstr "估算未见"
+
+msgid "Exposed tiles"
+msgstr "公开牌"
+
+msgid "Game messages"
+msgstr "对局消息"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Leave game"
+msgstr "离开对局"
+
+msgid "More"
+msgstr "更多"
+
+msgid "North extractions"
+msgstr "拔北"
+
+msgid "Nuki"
+msgstr "拔北"
+
+msgid "Return to the room?"
+msgstr "要返回房间吗？"
+
+msgid "Rules and scoring"
+msgstr "规则与役种"
+
+msgid "Skip all calls except wins."
+msgstr "跳过和牌以外的鸣牌"
+
+msgid "Skip calls"
+msgstr "跳鸣"
+
+msgid "Sort"
+msgstr "理牌"
+
+msgid "Tiles remaining"
+msgstr "剩余牌数"
+
+msgid "Tsumogiri"
+msgstr "摸切"
+
+msgid "Wait preview"
+msgstr "听牌辅助"

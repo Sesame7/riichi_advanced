@@ -7,6 +7,6 @@ defmodule Mix.Tasks.GenerateGettextHints do
     ai_names = RiichiAdvanced.Constants.ai_names()
     tips = RiichiAdvancedWeb.TipsComponent.tips()
     out = List.flatten([rulesets, tutorials, ai_names, tips]) |> Enum.join("\n")
-    File.write!("priv/gettext/strings.txt", out)
+    File.write!("priv/gettext/strings.txt", out <> "\n")
   end
 end
