@@ -7,11 +7,13 @@ on after_initialization do
   add_rule("$value $han", "$name", "%{value} %{han} if you win off a player adding a drawn tile to an existing %{pung} to form a %{kong}.", %{value: !value, han: !han, name: !name, pung: !pon_name, kong: !kan_name})
 end
 
+apply initialize, "constants.riichi_chankan_allowed", true
 define_button chankan,
   display_name: !chankan_name,
   show_when: not_our_turn
     and someone_else_just_called
     and status("can_chankan", as: "caller")
+    and +@riichi_chankan_allowed
     and status_missing("initial_flowers") # for default_flowers mod
     and not_is_winner # for bloody end mod
     and match(["hand", "calls", "last_called_tile"], ["win"]),

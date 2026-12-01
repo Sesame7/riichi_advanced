@@ -1,6 +1,9 @@
 require "furiten"
 require "tenpai_check"
 
+define_const riichi_discard_furiten, match(["hand", "calls", "any_faceup_discard"], ["win"])
+define_const riichi_chankan_allowed, status_missing("furiten") and not +@riichi_discard_furiten
+
 on after_initialization do
   add_rule("Rules", "Furiten", "(Discard Furiten) If you are waiting for a tile to win, but one of your winning tiles is among your discards (including tiles called by other players), then you are 'in furiten' and cannot win off a discard. You can still win by self-drawing your winning tile.")
   add_rule("Rules", "Furiten", "(Temporary Furiten) If you discard your winning tile, or skip winning on someone else's discard, you cannot win off ANY discard until your next draw. You can still win by self-drawing your winning tile.")
@@ -9,17 +12,33 @@ end
 on before_turn_change do
   # add furiten due to discards
   # since tenpai wait may change, need to check furiten after every tenpai check
-  if status("tenpai") and match(["hand", "calls", "any_faceup_discard"], ["win"]) do
+  if status("tenpai") and +@riichi_discard_furiten do
     set_status("furiten")
   end
 end
 
+on after_draw, prepend: true do unset_furiten end
+on after_call, prepend: true do
+  as caller do
+    if our_turn do unset_furiten end
+  end
+end
+
 def discard_passed, prepend: true do
-  # anyone who can win off this tile and didn't is now in furiten
-  # can't check tenpai status here, since that is set before turn change
-  as everyone do
-    if status("tenpai") and match(["hand", "calls", "last_discard"], ["win"]) do
-      set_status("furiten")
+  if anyone_just_called do
+    as not_last_caller do
+      if (last_call_is("kakan")
+          or (last_call_is("ankan") and match(["hand", "calls"], ["kokushi_tenpai"]))
+          or (last_call_is("flower") and status("pei", as: "last_caller")))
+         and match(["hand", "calls", "last_called_tile"], ["win"]) do
+        set_status("furiten")
+      end
+    end
+  else
+    as not_last_discarder do
+      if match(["hand", "calls", "last_discard"], ["win"]) do
+        set_status("furiten")
+      end
     end
   end
 end

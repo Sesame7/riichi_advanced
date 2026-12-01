@@ -100,12 +100,14 @@ define_button kakan,
   end
 
 define_const can_chankan, status("can_chankan", as: "caller")
+apply initialize, "constants.riichi_chankan_allowed", true
 define_button chankan,
   display_name: "Ron",
   show_when: not_our_turn
     and someone_else_just_called
     and status_missing("furiten", "just_reached")
     and +@can_chankan
+    and +@riichi_chankan_allowed
     and not_is_winner # for bloody end mod
     and match(["hand", "calls"], ["tenpai"])
     and match(["hand", "calls", "last_called_tile"], ["win"]),
