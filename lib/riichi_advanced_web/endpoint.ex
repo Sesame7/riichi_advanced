@@ -6,17 +6,14 @@ defmodule RiichiAdvancedWeb.Endpoint do
   # Set :encryption_salt if you would also like to encrypt it.
   @session_options [
     store: :cookie,
-    key: "_riichi_advanced_key",
-    # TODO store signing_salt as a secret
-    # not a big deal though, it's not like we care about impersonation rn
     signing_salt: "sHBZn5OF",
     same_site: "Lax",
     max_age: 2592000, # 30 days
-    secure: true,
+    secure: false,
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]]
+    websocket: [connect_info: [session: {__MODULE__, :session_options, []}]]
 
   # Serve at "/" the static files from "priv/static" directory.
   #
@@ -56,9 +53,18 @@ defmodule RiichiAdvancedWeb.Endpoint do
 
   plug Plug.MethodOverride
   plug Plug.Head
-  plug Plug.Session, @session_options
+  plug :init_browser_session
   # plug :introspect
   plug RiichiAdvancedWeb.Router
+
+  def session_options do
+    key = config(:session_cookie_key) || "_riichi_advanced_key"
+    Keyword.put(@session_options, :key, key)
+  end
+
+  defp init_browser_session(conn, _opts) do
+    Plug.Session.call(conn, Plug.Session.init(session_options()))
+  end
 
   # def introspect(conn, _opts) do
   #   IO.puts """

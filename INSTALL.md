@@ -57,25 +57,22 @@ Then run:
     # Install Rust toolchain
     rustup default stable
 
-    # Get Elixir dependencies
-    mix deps.get
+    # Get locked dependencies
+    mix deps.get --check-locked
 
-    # Generate self-signed certs for local https
-    mix phx.gen.cert
-
-    # Get Node dependencies (there aren't many)
-    (cd assets; npm i)
+    # Get Node dependencies
+    (cd assets && npm ci)
 
     # Run epmd (Erlang Port Mapper Daemon) in the background 
     epmd -daemon
 
-This should set it up so that the following command starts the server on <https://localhost:4000>.
+This should set it up so that the following command starts the server on <http://localhost:4001>.
 
-    HTTPS_PORT=4000 iex -S mix phx.server
+    HTTP_PORT=4001 iex -S mix phx.server
 
 If it asks if it can install Mix or rebar3, say yes. (These are build managers for Elixir.)
 
-This should start the server while dropping you into an `iex` (Interactive Elixir) shell. The server should now be available at <https://localhost:4000>.
+This should start the server while dropping you into an `iex` (Interactive Elixir) shell. The server should now be available at <http://localhost:4001>.
 
 To exit the shell and stop the server, press `ctrl-c` twice in the `iex` shell. If you're messing with the code, there should be no need to stop the server, it should be able to live-reload all changes (except changes to `config/` files).
 
@@ -102,19 +99,17 @@ The following file should be manually patched to deal with Windows line endings.
  
 Then set everything up
 
-    # Get Elixir dependencies
-    mix deps.get
+    # Get locked dependencies
+    mix deps.get --check-locked
 
-    # Generate self-signed certs for local https
-    mix phx.gen.cert
-
-    # Get Node dependencies (there aren't many)
+    # Get Node dependencies
     cd assets
-    npm i
+    npm ci
     cd ..
 
     # Start the server
-    $env:HTTPS_PORT=4000; & iex.bat -S mix phx.server
+    $env:HTTP_PORT = "4001"
+    & iex.bat -S mix phx.server
 
 ### Troubleshooting
 
@@ -134,7 +129,7 @@ This seems like an old Elixir version problem (check with `elixir --version`).
 Could not start Hex. Try fetching a new version with "mix local.hex" or uninstalling it with "mix archive.uninstall hex.ez"
 ```
 
-Most likely due to build artifacts if you switched Elixir versions, or mismatched build tooling. Like it says, reinstall Hex with `mix local.hex`, then clean build artifacts with `mix clean`, then try running the server again (`HTTPS_PORT=4000 iex -S mix phx.server`)
+Most likely due to build artifacts if you switched Elixir versions, or mismatched build tooling. Like it says, reinstall Hex with `mix local.hex`, then clean build artifacts with `mix clean`, then try running the server again (`HTTP_PORT=4001 iex -S mix phx.server`)
 
 ---
 
@@ -152,37 +147,12 @@ That shouldn't happen, please open an [issue](https://github.com/EpicOrange/riic
 ** (EXIT) :eacces
 ```
 
-EACCES is Linux speak for 'you lack permissions'. Here, most likely it is due to the server trying to open port 80 (HTTP port) and failing since only permissioned programs can open port 80. Fix this by first finding where `beam.smp` is, and then running something like:
+The listener may lack permission to bind a privileged port. Set `HTTP_PORT` to an available unprivileged port.
 
-    sudo setcap 'cap_net_bind_service=+ep' ~/.asdf/installs/erlang/27.2.4/erts-15.2.2/bin/beam.smp
-
-If that doesn't work, you can make 4001 the HTTP port instead:
-
-    HTTP_PORT=4001 HTTPS_PORT=4000 iex -S mix phx.server
-
-Alternatively, simply don't serve HTTP, by going to `config/dev.exs` and commenting out these lines like so:
-
-```elixir
-    # http: [
-    #   ip: {0, 0, 0, 0},
-    #   port: System.get_env("HTTP_PORT") || 80,
-    #   thousand_island_options: [transport_options: [reuseport: true]],
-    # ],
-```
+    HTTP_PORT=4001 iex -S mix phx.server
 
 ---
 
-**My browser just displays a white background with some garbled text**
+**The browser cannot reach the server**
 
-<img width="367" height="212" alt="http_error" src="https://github.com/user-attachments/assets/c0c5b0f5-8c6f-4410-b767-491ed96cd72d" />
-
-**and the console prints:**
-
-```
-[notice] TLS :server: In state :hello at tls_record.erl:532 generated SERVER ALERT: Fatal - Unexpected Message
- - {:unsupported_record_type, 71}
-```
-
-This happens when trying to connect to the HTTPS endpoint (port 4000) with `http` instead of `https`. Use `https://`. If you're already using `https://localhost:4000` to connect with HTTPS, then unfortunately it's not clear why this is happening?, but hopefully this information helps?
-
-Bottom line is that HTTPS requests start with a TLS handshake byte (`0x16`), and instead the server is getting `71` (the letter 'G') which is the first byte of every HTTP GET request.
+Use `http://` and the configured `HTTP_PORT`. From another device, use the server's LAN address. For a second instance on the same host, configure its own `HTTP_PORT`, `SESSION_COOKIE_KEY`, and `SECRET_KEY`.

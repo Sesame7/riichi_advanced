@@ -37,12 +37,33 @@ npm-debug.log
 
 # NOTE: Logs (in /priv/static/logs) and error logs (in /log) are handled with their own .gitignore files in those folders.
 
-# my stuff
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.envrc
+.npmrc
+.netrc
+.erlang.cookie
+/config/*.local.exs
+/config/*.secret.exs
+/config/local.exs
+/config/secrets.exs
+/priv/cert/
+/priv/certs/
+*.pem
+*.key
+*.crt
+*.cer
+*.pfx
+*.p12
 
-/priv/cert
-*.sh
+# Logs outside the dedicated log directories
+*.log
+*.log.*
 
 # Rust binary artifacts
 /target/
-/priv/native/*.so
+/native/**/target/
+/priv/native/
 *.so

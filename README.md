@@ -106,19 +106,20 @@ Then run:
     git clone "https://github.com/EpicOrange/riichi_advanced.git"
     cd riichi_advanced
 
-    # Get Elixir dependencies
-    mix deps.get
-
-    # Generate self-signed certs for local https
-    mix phx.gen.cert
-
-    # Get Node dependencies (there aren't many)
-    (cd assets; npm i)
+    # Get locked dependencies
+    mix deps.get --check-locked
+    (cd assets && npm ci)
 
     # Start the server
-    HTTPS_PORT=4000 iex -S mix phx.server
+    HTTP_PORT=4001 iex -S mix phx.server
 
-This should start the server up at `https://localhost:4000`. (Make sure to use `https`! `http` doesn't work locally for some reason.) Phoenix should live-reload all your changes to Elixir/JS/CSS files while the server is running.
+Open http://localhost:4001 on the host or use the host's LAN address and port 4001 from another device. Phoenix live-reloads changes to Elixir, JavaScript, and CSS during development.
+
+To run a second checkout, use a different port and Cookie name.
+
+    HTTP_PORT=4002 SESSION_COOKIE_KEY=_riichi_advanced_4002 iex -S mix phx.server
+
+Set a separate `SECRET_KEY` in the environment for each instance if sessions should survive a restart. Development generates a key at startup when the variable is absent. Production requires the variable.
 
 If it complains about a daemon not running, open a separate terminal and run `epmd` (Erlang Port Mapper Daemon), and try again.
 

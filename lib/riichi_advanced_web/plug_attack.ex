@@ -6,7 +6,7 @@ defmodule RiichiAdvancedWeb.PlugAttack do
   end
   rule "throttle by ip", conn do
     throttle conn.remote_ip,
-      period: 60_000, limit: 12,
+      period: 60_000, limit: 120,
       storage: {PlugAttack.Storage.Ets, RiichiAdvancedWeb.PlugAttack.Storage}
   end
 
