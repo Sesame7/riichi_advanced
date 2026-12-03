@@ -10656,3 +10656,9 @@ msgstr "ツモ切り"
 
 msgid "Wait preview"
 msgstr "待ち牌プレビュー"
+
+msgid "Copy invite link"
+msgstr "招待リンクをコピー"
+
+msgid "Link copied"
+msgstr "コピー済み"

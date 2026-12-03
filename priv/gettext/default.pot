@@ -10639,3 +10639,9 @@ msgstr ""
 
 msgid "Wait preview"
 msgstr ""
+
+msgid "Copy invite link"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""

@@ -10694,3 +10694,9 @@ msgstr "Tsumogiri"
 
 msgid "Wait preview"
 msgstr ""
+
+msgid "Copy invite link"
+msgstr "Copy invite link"
+
+msgid "Link copied"
+msgstr "Link copied"

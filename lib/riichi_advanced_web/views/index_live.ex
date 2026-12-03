@@ -3,10 +3,12 @@ defmodule RiichiAdvancedWeb.IndexLive do
   alias RiichiAdvanced.LobbyState, as: LobbyState
   alias RiichiAdvanced.LobbyState.Lobby, as: Lobby
   alias RiichiAdvanced.Utils, as: Utils
+  alias RiichiAdvancedWeb.LanPreferences
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
+    params = LanPreferences.with_defaults(params, socket)
     socket = socket
     |> assign(:session_id, session["session_id"])
     |> assign(:nickname, Map.get(params, "nickname", ""))
@@ -42,17 +44,17 @@ defmodule RiichiAdvancedWeb.IndexLive do
       </div>
       <input type="checkbox" id="expand-checkbox" class="expand-checkbox for-rulesets" phx-update="ignore"/>
       <label for="expand-checkbox"/>
-      <form class="ruleset-selection-form" phx-submit="redirect">
+      <form class="ruleset-selection-form" phx-change="edit_preferences" phx-submit="redirect">
         <div class="ruleset-selection">
           <div class="ruleset-box riichi-ruleset-selection">
             <%= for {{ruleset, name, desc}, i} <- Enum.with_index(@riichi_rulesets) do %>
-              <input type="radio" id={ruleset} name="ruleset" value={ruleset} checked={ruleset == @ruleset} phx-change="change_ruleset">
+              <input type="radio" id={ruleset} name="ruleset" value={ruleset} checked={ruleset == @ruleset} data-remember-preference>
               <label for={ruleset} title={dt(@lang, desc)} data-name={dt(@lang, name)} tabindex={i}><%= dt(@lang, name) %></label>
             <% end %>
           </div>
           <div class="ruleset-box other-ruleset-selection">
             <%= for {{ruleset, name, desc}, i} <- Enum.with_index(@other_rulesets) do %>
-              <input type="radio" id={ruleset} name="ruleset" value={ruleset} checked={ruleset == @ruleset} phx-change="change_ruleset">
+              <input type="radio" id={ruleset} name="ruleset" value={ruleset} checked={ruleset == @ruleset} data-remember-preference>
               <label for={ruleset} title={dt(@lang, desc)} data-name={dt(@lang, name)} tabindex={i}><%= dt(@lang, name) %></label>
             <% end %>
           </div>
@@ -64,7 +66,7 @@ defmodule RiichiAdvancedWeb.IndexLive do
             <% end %>
           </div>
         </div>
-        <input class="nickname-input" type="text" name="nickname" placeholder={t(@lang, "Nickname (optional)")} value={@nickname || ""} />
+        <input class="nickname-input" type="text" name="nickname" placeholder={t(@lang, "Nickname (optional)")} value={@nickname || ""} phx-debounce="blur" data-remember-preference />
         <div class="enter-buttons">
           <button name="play" type="submit"><%= t(@lang, "Play") %></button>
           <button name="tutorial" type="submit" :if={not @show_room_code_buttons}><%= t(@lang, "Tutorial") %></button>
@@ -105,10 +107,15 @@ defmodule RiichiAdvancedWeb.IndexLive do
   def handle_event("right_clicked", _assigns, socket), do: {:noreply, socket}
   def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
 
-  def handle_event("change_ruleset", %{"ruleset" => ruleset}, socket) do
-    socket = assign(socket, :ruleset, ruleset)
-    socket = push_patch(socket, to: ~p"/?nickname=#{socket.assigns.nickname}&lang=#{socket.assigns.lang}&ruleset=#{ruleset}")
+  def handle_event("edit_preferences", %{"_target" => ["ruleset"], "ruleset" => ruleset, "nickname" => nickname}, socket) do
+    params = Map.put(socket.assigns.url_params, "ruleset", ruleset)
+    socket = assign(socket, ruleset: ruleset, nickname: nickname)
+    socket = push_patch(socket, to: ~p"/?#{params}")
     {:noreply, socket}
+  end
+
+  def handle_event("edit_preferences", %{"nickname" => nickname}, socket) do
+    {:noreply, assign(socket, :nickname, nickname)}
   end
 
   def handle_event("toggle_show_room_code", _assigns, socket) do
@@ -123,7 +130,7 @@ defmodule RiichiAdvancedWeb.IndexLive do
           # enter private room, or create a new room
           room_code = Enum.join(socket.assigns.room_code, ",")
           case Registry.lookup(:game_registry, Utils.to_registry_name("room", ruleset, room_code)) do
-            [_ | _] -> push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{nickname}&from=home")
+            [_ | _] -> push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{nickname}&lang=#{socket.assigns.lang}&from=home")
             _ ->
               # try every ruleset
               ruleset = Constants.available_rulesets()
@@ -131,7 +138,7 @@ defmodule RiichiAdvancedWeb.IndexLive do
               |> Enum.find(&not Enum.empty?(Registry.lookup(:game_registry, Utils.to_registry_name("room", &1, room_code))))
               if ruleset != nil do
                 send_update(RiichiAdvancedWeb.RoomCodeComponent, id: "room-code", room_code_error: :room_loading)
-                push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{nickname}&from=home")
+                push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{nickname}&lang=#{socket.assigns.lang}&from=home")
               else
                 send_update(RiichiAdvancedWeb.RoomCodeComponent, id: "room-code", room_code_error: :room_not_found)
                 socket
@@ -206,8 +213,8 @@ defmodule RiichiAdvancedWeb.IndexLive do
     {:noreply, socket}
   end
 
-  def handle_params(_params, _uri, socket) do
-    {:noreply, socket}
+  def handle_params(params, _uri, socket) do
+    {:noreply, assign(socket, :url_params, params)}
   end
 
 end

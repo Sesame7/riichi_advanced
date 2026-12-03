@@ -16,8 +16,9 @@
 //
 
 import {DiscardWaitOverlay} from "./discard_wait_overlay";
+import {CopyRoomInvite, liveViewStorage, readLanPreferences} from "./lan_preferences";
 
-let Hooks = {DiscardWaitOverlay};
+let Hooks = {DiscardWaitOverlay, CopyRoomInvite};
 
 function getSortableHoverTarget(elem) {
   if (!elem) return null;
@@ -616,7 +617,9 @@ import {LiveSocket} from "phoenix_live_view"
 let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 let liveSocket = new LiveSocket("/live", Socket, {
   // longPollFallbackMs: 2500,
-  params: {_csrf_token: csrfToken},
+  params: () => ({_csrf_token: csrfToken, preferences: readLanPreferences()}),
+  localStorage: liveViewStorage("localStorage"),
+  sessionStorage: liveViewStorage("sessionStorage"),
   hooks: Hooks
 })
 

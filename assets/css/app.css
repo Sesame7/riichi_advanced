@@ -4070,22 +4070,56 @@ div.room > header > div.room-header-bottom {
   font-size: calc(1 * var(--tile-size));
   margin-top: calc(0.25 * var(--tile-size));
   & > div.session {
-    display: flex;
-    flex-flow: row nowrap;
+    display: grid;
+    justify-items: center;
     border: calc(0.05 * var(--tile-size)) solid white;
-    padding: calc(0.25 * var(--tile-size));
-    margin-bottom: calc(0.5 * var(--tile-size));
+    padding: calc(0.15 * var(--tile-size)) calc(0.25 * var(--tile-size));
     border-radius: calc(0.5 * var(--tile-size));
     position: relative;
-    & > div.room-code-text {
-      position: absolute;
-      white-space: nowrap;
-      font-size: calc(0.5 * var(--tile-size));
-      inset: calc(1.5 * var(--tile-size)) 0 0 0;
-      text-align: center;
+    & > .room-invite-tiles {
+      display: flex;
     }
-    & > div.tile {
-      transform: translateY(calc(0.125 * var(--tile-size)));
+    & > button {
+      display: grid;
+      justify-items: center;
+      padding: 0;
+      background: none;
+      color: inherit;
+      filter: none;
+      transform: none;
+      font-size: max(12px, calc(0.5 * var(--tile-size)));
+      white-space: nowrap;
+      text-decoration: underline;
+    }
+    & > button > span {
+      grid-area: 1 / 1;
+    }
+    & > button:has([role="status"]:not(:empty)) > span:first-child {
+      visibility: hidden;
+    }
+    & > button::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: calc(0.5 * var(--tile-size));
+    }
+    & > button:focus-visible::after {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+    & > input {
+      position: absolute;
+      top: calc(100% + 0.25em);
+      left: 0;
+      z-index: 1;
+      width: min(20rem, 64vw);
+      font-size: max(12px, calc(0.5 * var(--tile-size)));
+      padding: 0.25em 0.5em;
+      border-radius: 0.25em;
+      background: #242424;
+      color: white;
+      user-select: text;
+      -webkit-user-select: text;
     }
   }
   & > label.private-toggle-label {

@@ -10656,3 +10656,9 @@ msgstr "摸切"
 
 msgid "Wait preview"
 msgstr "听牌辅助"
+
+msgid "Copy invite link"
+msgstr "复制邀请链接"
+
+msgid "Link copied"
+msgstr "链接已复制"

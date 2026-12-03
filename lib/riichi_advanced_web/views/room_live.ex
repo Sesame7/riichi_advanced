@@ -2,10 +2,12 @@ defmodule RiichiAdvancedWeb.RoomLive do
   alias RiichiAdvanced.RoomState.Room, as: Room
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.Utils, as: Utils
+  alias RiichiAdvancedWeb.LanPreferences
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
+    params = LanPreferences.with_defaults(params, socket)
     socket = socket
     |> assign(:session_id, session["session_id"])
     |> assign(:room_code, params["room_code"])
@@ -94,11 +96,17 @@ defmodule RiichiAdvancedWeb.RoomLive do
       <header>
         <div class="room-header-title"><%= dt(@lang, @state.display_name) %></div>
         <div class="room-header-bottom">
-          <div class="session">
-            <%= for tile <- String.split(@room_code, ",") do %>
-              <div class={["tile", tile]}></div>
-            <% end %>
-            <div class="room-code-text"><%= dt(@lang, "Room code") %></div>
+          <div class="session" id="room-invite" phx-hook="CopyRoomInvite"
+            data-invite-path={~p"/room/#{@ruleset}/#{@room_code}"}
+            data-copied-label={t(@lang, "Link copied")}>
+            <div class="room-invite-tiles" aria-label={dt(@lang, "Room code") <> ": " <> @room_code} role="img">
+              <div :for={tile <- String.split(@room_code, ",")} class={["tile", tile]}></div>
+            </div>
+            <button id="copy-room-invite" type="button" aria-label={t(@lang, "Copy invite link")}>
+              <span>{t(@lang, "Copy invite link")}</span>
+              <span id="room-invite-status" phx-update="ignore" role="status"></span>
+            </button>
+            <input id="room-invite-url" phx-update="ignore" type="url" aria-labelledby="copy-room-invite" readonly hidden />
           </div>
           <input id="private-toggle" type="checkbox" phx-click="private_toggled" phx-value-enabled={if @state.private do "true" else "false" end} checked={not @state.private}>
           <label for="private-toggle" class="private-toggle-label">

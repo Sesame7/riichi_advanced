@@ -1,10 +1,12 @@
 defmodule RiichiAdvancedWeb.LobbyLive do
   alias RiichiAdvanced.LobbyState.Lobby, as: Lobby
   alias RiichiAdvanced.Utils, as: Utils
+  alias RiichiAdvancedWeb.LanPreferences
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
+    params = LanPreferences.with_defaults(params, socket)
     socket = socket
     |> assign(:session_id, session["session_id"])
     |> assign(:ruleset, params["ruleset"])

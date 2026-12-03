@@ -65,7 +65,7 @@ defmodule RiichiAdvancedWeb.MenuButtonsComponent do
         <label :if={@labelled} for="language-dropdown">
           <.game_icon name={:language} /><span>{t(@lang, "Language")}</span>
         </label>
-        <select id="language-dropdown" name="lang" aria-label={t(@lang, "Language")}>
+        <select id="language-dropdown" name="lang" aria-label={t(@lang, "Language")} data-remember-preference>
           <option :for={{name, code} <- Constants.langs()} value={code} selected={code == @lang}>{name}</option>
         </select>
       </form>
