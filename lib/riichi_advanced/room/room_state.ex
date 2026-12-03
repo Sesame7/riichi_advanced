@@ -133,13 +133,7 @@ defmodule RiichiAdvanced.RoomState do
     {mods, categories} = Rules.parse_available_mods(Rules.get(rules_ref, "available_mods", []), starting_mods)
     presets = Rules.get(rules_ref, "available_presets", [])
 
-    # calculate available_seats
-    available_seats = case Rules.get(rules_ref, "num_players", 4) do
-      1 -> [:east]
-      2 -> [:east, :west]
-      3 -> [:east, :south, :west]
-      4 -> [:east, :south, :west, :north]
-    end
+    available_seats = Rules.available_seats(rules_ref)
 
     # replace ruleset_json with default if ruleset doesn't exist
     # because modloader gives "{}" if ruleset doesn't exist
@@ -453,7 +447,13 @@ defmodule RiichiAdvanced.RoomState do
     case Rules.load_rules(ruleset_json, state.ruleset) do
       {:ok, rules_ref} ->
         :ets.setopts(rules_ref, {:heir, self, :no_extra_info})
-        game_state = %Game{rules_ref: rules_ref, rules_text: %{}, rules_text_order: [], game_active: true}
+        game_state = %Game{
+          rules_ref: rules_ref,
+          available_seats: Rules.available_seats(rules_ref),
+          rules_text: %{},
+          rules_text_order: [],
+          game_active: true
+        }
         |> Actions.trigger_event("after_initialization", %{seat: :east})
         # the return value will be handled in handle_info for :load_rules below
         # scoringtest will ignore this, instead doing everything after inheriting the ets table instead

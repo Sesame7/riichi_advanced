@@ -619,12 +619,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       Map.has_key?(assigns, "ron") or Map.has_key?(assigns, "tsumo") ->
         # silent 4MB limit
         if byte_size(socket.assigns.config) <= 4 * 1024 * 1024 do
-          state = Map.put(socket.assigns.state, :available_seats, case Rules.get(socket.assigns.state.rules_ref, "num_players", 4) do
-            1 -> [:east]
-            2 -> [:east, :west]
-            3 -> [:east, :south, :west]
-            4 -> [:east, :south, :west, :north]
-          end)
+          state = Map.put(socket.assigns.state, :available_seats, Rules.available_seats(socket.assigns.state.rules_ref))
           seat = if socket.assigns.seat not in state.available_seats do :east else socket.assigns.seat end
           state = state
           |> Map.put(:ruleset, socket.assigns.ruleset)
@@ -741,6 +736,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
 
       state = socket.assigns.state
       |> Map.put(:rules_ref, rules_ref)
+      |> Map.put(:available_seats, Rules.available_seats(rules_ref))
       |> Map.put(:rules_text, %{})
       |> Map.put(:rules_text_order, [])
       |> Map.put(:players, Map.new([:east, :south, :west, :north], fn seat -> {seat, %Player{}} end))

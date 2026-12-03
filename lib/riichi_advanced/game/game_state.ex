@@ -432,12 +432,7 @@ defmodule RiichiAdvanced.GameState do
       _ -> state
     end
 
-    state = Map.put(state, :available_seats, case Rules.get(state.rules_ref, "num_players", 4) do
-      1 -> [:east]
-      2 -> [:east, :west]
-      3 -> [:east, :south, :west]
-      4 -> [:east, :south, :west, :north]
-    end)
+    state = Map.put(state, :available_seats, Rules.available_seats(state.rules_ref))
     state = Map.put(state, :players, Map.new(state.available_seats, fn seat -> {seat, %Player{}} end))
     state = Log.init_log(state)
 

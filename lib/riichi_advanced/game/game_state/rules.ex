@@ -300,6 +300,15 @@ defmodule RiichiAdvanced.GameState.Rules do
       default
   end
 
+  def available_seats(rules_ref) do
+    case get(rules_ref, "num_players", 4) do
+      1 -> [:east]
+      2 -> [:east, :west]
+      3 -> [:east, :south, :west]
+      4 -> [:east, :south, :west, :north]
+    end
+  end
+
   def has_key?(nil, _key), do: false
   def has_key?(rules_ref, key) do
     case :ets.lookup(rules_ref, key) do

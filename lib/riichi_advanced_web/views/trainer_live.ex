@@ -719,6 +719,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
       state = socket.assigns.state
       |> Map.put(:ruleset, ruleset)
       |> Map.put(:rules_ref, rules_ref)
+      |> Map.put(:available_seats, Rules.available_seats(rules_ref))
       |> Map.put(:rules_text, %{})
       |> Map.put(:rules_text_order, [])
       |> Map.put(:players, Map.new([:east, :south, :west, :north], fn seat -> {seat, %Player{}} end))
