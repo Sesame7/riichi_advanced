@@ -4036,7 +4036,7 @@ msgstr "各プレイヤーは決められた量の点数からスタートしま
 msgid "Each quad (Coong) of any type awards you 1 Phán each. If you have four Quads, you are instead awarded Four Quads (4 Mủn!)."
 msgstr "あらゆる種類の各槓（Coong）はそれぞれ1 Phánを与えます。4つの槓を持っている場合、代わりに四槓（4 Mủn！）が与えられます。"
 
-msgid "Each round always starts with a flower declaration round. Starting from the East seat, each player replaces flowers in hand, or declares \\\"No Flowers\\\"."
+msgid "Each round always starts with a flower declaration round. Starting from the East seat, each player replaces flowers in hand, or declares \"No Flowers\"."
 msgstr "各局は常に花牌宣言ラウンドから始まります。東家から始めて、各プレイヤーは手牌の花牌を置き換えるか、\\\"花牌なし\\\"を宣言します。"
 
 msgid "Each suit now runs from one to ten: %{tens}"
@@ -5188,7 +5188,7 @@ msgstr "池田華菜"
 msgid "Import mods from clipboard"
 msgstr "クリップボードからMODをインポート"
 
-msgid "In MCR, the goal is to obtain 8 Fan, and this is usually done by going for a high-scoring \\\"main\\\" Fan (6+ Fan) and adding some minor Fan (1-2 Fan) to make up the difference."
+msgid "In MCR, the goal is to obtain 8 Fan, and this is usually done by going for a high-scoring \"main\" Fan (6+ Fan) and adding some minor Fan (1-2 Fan) to make up the difference."
 msgstr "MCRでは、目標は8番を獲得することで、通常は高得点の\\\"メイン\\\"番（6番以上）を狙い、いくつかのマイナーな番（1〜2番）を加えて差を埋めることによって達成されます。"
 
 msgid "In addition, all yakuman now award 13 or 26 han, and having 18+ han awards haneyakuman (12000-24000). By the way, if you were wondering what score you get for having 1.5 han, guess you'll just have to play to find out!"
@@ -6466,10 +6466,10 @@ msgstr "加ポンを鳴いても置換牌は与えられないことに注意し
 msgid "Note that you cannot win on an opponent's discard or Kong."
 msgstr "対戦相手の捨て牌や槓で和了することはできないことに注意してください。"
 
-msgid "Note that you were not prompted to call ton on this white dragon. Since there's no way to orient the called tile to indicate \\\"across\\\", you can only call ton from your left or your right, not across."
+msgid "Note that you were not prompted to call ton on this white dragon. Since there's no way to orient the called tile to indicate \"across\", you can only call ton from your left or your right, not across."
 msgstr "この白でトンを鳴くように促されなかったことに注意してください。鳴いた牌を\\\"対面\\\"を示すように向ける方法がないため、トンは左隣または右隣からのみ鳴くことができ、対面からは鳴けません。"
 
-msgid "Note that your existing 3 of circles is grayed out -- it cannot be discarded. This is because we are playing with a rule called \\\"kuikae nashi\\\", i.e. no swap-calling. You cannot call with 45 of circles and subsequently discard 3 or 6 of circles."
+msgid "Note that your existing 3 of circles is grayed out -- it cannot be discarded. This is because we are playing with a rule called \"kuikae nashi\", i.e. no swap-calling. You cannot call with 45 of circles and subsequently discard 3 or 6 of circles."
 msgstr "既存の3筒がグレー表示されていることに注意してください -- 捨てることはできません。これは私たちが\\\"喰い替えなし\\\"というルールでプレイしているためです。つまり、筒子の45で鳴いてから筒子の3や6を捨てることはできません。"
 
 msgid "Noten (AI)"
@@ -6484,7 +6484,7 @@ msgstr "未聴連荘"
 msgid "Now that it's your turn, try issuing a challenge now with the leftmost button."
 msgstr "あなたの番になったので、一番左のボタンでチャレンジを発行してみてください。"
 
-msgid "Now that you are out of flowers, press No Flowers to pass the turn. (IRL you would say \\\"Pass\\\")."
+msgid "Now that you are out of flowers, press No Flowers to pass the turn. (IRL you would say \"Pass\")."
 msgstr "花牌がなくなったので、「花牌なし」を押してターンをパスしてください。（現実では\\\"パス\\\"と言います。）"
 
 msgid "Now you have four sets and a pair! Click Tsumo to declare a win!"
@@ -6661,7 +6661,7 @@ msgstr "客風三刻"
 msgid "Other"
 msgstr "その他"
 
-msgid "Other players might make inferences about your hand based on your calls. In addition, you may no longer discard these tiles -- they are \\\"locked in\\\" for your hand."
+msgid "Other players might make inferences about your hand based on your calls. In addition, you may no longer discard these tiles -- they are \"locked in\" for your hand."
 msgstr "他のプレイヤーはあなたの鳴きに基づいて手牌を推測するかもしれません。さらに、これらの牌はもはや捨てられません -- あなたの手牌に\\\"ロックされ\\\"ます。"
 
 msgid "Otherwise, the gold tile is a joker for any tile, but it cannot be used in calls."
@@ -8815,7 +8815,7 @@ msgstr "温牌"
 msgid "Washizu"
 msgstr "鷲津"
 
-msgid "We are now in \\\"tenpai\\\": our hand is waiting for the 2 or 5 of characters in order to complete our remaining set and win. We could either self draw the tile..."
+msgid "We are now in \"tenpai\": our hand is waiting for the 2 or 5 of characters in order to complete our remaining set and win. We could either self draw the tile..."
 msgstr "私たちは今\\\"聴牌\\\"です：手牌は残りの面子を完成させて和了するために2萬または5萬を待っています。その牌を自分でツモるか..."
 
 msgid "We are very close to winning: we just need one more tile. Go ahead and discard a 4 of characters."
@@ -9178,7 +9178,7 @@ msgstr "4枚の飛びジョーカーを花牌として宣言しました。こ�
 msgid "You drew a flower! When you draw a flower in the middle of a game, you can either declare them (like at the start of the round) or discard them (to avoid dealing a dangerous tile)."
 msgstr "花牌を引きました！ゲーム中に花牌を引いた場合、（局の開始時のように）宣言するか、（危険な牌を出さないように）捨てるかのいずれかができます。"
 
-msgid "You drew a north wind! In sanma, north winds are akin to flower tiles in other variants -- you may declare them and draw a replacement tile. Each north wind (called \\\"pei\\\" or \\\"nukidora\\\") is worth one extra han, and is otherwise not counted as part of your hand."
+msgid "You drew a north wind! In sanma, north winds are akin to flower tiles in other variants -- you may declare them and draw a replacement tile. Each north wind (called \"pei\" or \"nukidora\") is worth one extra han, and is otherwise not counted as part of your hand."
 msgstr "北風を引きました！三麻では、北風は他の変種の花牌に似ています -- 宣言して置換牌を引くことができます。各北風（\\\"ペイ\\\"または\\\"抜きドラ\\\"と呼ばれます）は1翻加算され、それ以外は手牌の一部としてカウントされません。"
 
 msgid "You drew the winning tile yourself."
