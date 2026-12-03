@@ -224,11 +224,6 @@ defmodule RiichiAdvanced.GameState.Conditions do
     |> Enum.count(&not Utils.has_attr?(&1, ["skip_draw"]))
   end
 
-  def get_yaku_lists(state) do
-    score_rules = Rules.get(state.rules_ref, "score_calculation", %{})
-    (get_in(score_rules["yaku_lists"]) || []) -- (get_in(score_rules["extra_yaku_lists"]) || [])
-  end
-
   # actual booleans can be passed in if we're using a @constant as a condition
   def check_condition(state, cond_spec, context \\ %{}, opts \\ [])
   def check_condition(_state, true, _context, _opts), do: true
@@ -590,7 +585,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
         Utils.has_attr?(targets, Enum.drop(opts, 1))
       "has_hell_wait" ->
         wait_definitions = Rules.translate_match_definitions(state.rules_ref, opts)
-        ukeire = Match.get_waits_and_ukeire(cxt_player.hand, cxt_player.calls, wait_definitions, get_visible_tiles(state), cxt_player.tile_behavior)
+        ukeire = Match.get_waits_and_ukeire(cxt_player.hand, cxt_player.calls, wait_definitions, get_visible_tiles(state, context.seat), cxt_player.tile_behavior)
         ukeire = if Map.has_key?(context, :winning_tile) do
           Map.update(ukeire, :winning_tile, 1, & &1 + 1)
         else ukeire end

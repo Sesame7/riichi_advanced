@@ -17,7 +17,6 @@ defmodule RiichiAdvancedWeb.HandSelectionComponent do
     ~H"""
     <div class={["hand-selection-container", "yaku-#{@ruleset}"]}>
       <div class="hand-selection-inner-container">
-        Hand:
         <div class="hand-selection-hand" phx-hook="Sortable" id="scoringtest-hand-sortable">
           <%= for {tile, i} <- Enum.with_index(@hand) |> Enum.take(@hand_length) do %>
             <%= if @selected_call_button != nil do %>
@@ -31,7 +30,7 @@ defmodule RiichiAdvancedWeb.HandSelectionComponent do
             <% end %>
           <% end %>
           <%= if length(@hand) < @hand_length do %>
-            <%= for _i <- length(@hand)..(@hand_length - 1) do %>
+            <%= for _i <- length(@hand)..(@hand_length - 1)//1 do %>
               <button type="button"><div class={"tile flat 1x"}></div></button>
             <% end %>
           <% end %>

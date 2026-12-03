@@ -2924,6 +2924,7 @@ div.hand.winning-hand > div.call.winning-flowers > div.tile:not(:last-child) {
 }
 div.hand.winning-hand > div.call.winning-flowers > div.flower-count {
   background: var(--tile-front);
+  color: black;
   padding: calc(0.05 * var(--tile-size));
   border-radius: calc(0.2 * var(--tile-size));
   filter: drop-shadow(calc(var(--tile-size) / -16) calc(var(--tile-size) / -16) 0 var(--tile-back-side));
@@ -3487,10 +3488,12 @@ div.saki-card::before, div.saki-card::after, label.mod::before, label.mod::after
   z-index: 10;
   content: none;
 }
-label.mod:hover::before { left: 0; }
-label.mod:hover::after { left: calc(1 * var(--card-width)); }
-label.mod:hover::before, label.mod:hover::after { top: calc(-1 * var(--card-height)); }
-div.saki-card:hover::before, label.mod:hover::before { content: ""; }
+label.mod:hover::before, label.mod:active::before { left: 0; }
+label.mod:hover::after, label.mod:active::after { left: calc(1 * var(--card-width)); }
+label.mod:hover::before, label.mod:hover::after,
+label.mod:active::before, label.mod:active::after { top: calc(-1 * var(--card-height)); }
+div.saki-card:hover::before, label.mod:hover::before,
+div.saki-card:active::before, label.mod:active::before { content: ""; }
 div.saki-card.v12, label.mod.v12::before, label.mod.v12::after {
   --card-width: calc(0.89 * var(--tile-size));
   --card-height: calc(1.25 * var(--tile-size));
@@ -3650,10 +3653,10 @@ div.saki-card.tsuruta-himeko::after {
   left: calc(-350% + 0.5 * var(--card-width));
   z-index: 10;
 }
-div.saki-card.v12.shirouzu-mairu:hover::after, label.mod.v12.shirouzu-mairu::after { content: ""; background-position-x: calc(-5 * var(--card-width)); background-position-y: calc(-5 * var(--card-height)); }
-div.saki-card.v12.tsuruta-himeko:hover::after { content: ""; background-position-x: calc(-7 * var(--card-width)); background-position-y: calc(-4 * var(--card-height)); }
-div.saki-card.v13.shirouzu-mairu:hover::after, label.mod.v13.shirouzu-mairu::after { content: ""; background-position-x: calc(-2 * var(--card-width)); background-position-y: calc(-6 * var(--card-height)); }
-div.saki-card.v13.tsuruta-himeko:hover::after { content: ""; background-position-x: calc(-2 * var(--card-width)); background-position-y: calc(-5 * var(--card-height)); }
+div.saki-card.v12.shirouzu-mairu:hover::after, div.saki-card.v12.shirouzu-mairu:active::after, label.mod.v12.shirouzu-mairu::after { content: ""; background-position-x: calc(-5 * var(--card-width)); background-position-y: calc(-5 * var(--card-height)); }
+div.saki-card.v12.tsuruta-himeko:hover::after, div.saki-card.v12.tsuruta-himeko:active::after { content: ""; background-position-x: calc(-7 * var(--card-width)); background-position-y: calc(-4 * var(--card-height)); }
+div.saki-card.v13.shirouzu-mairu:hover::after, div.saki-card.v13.shirouzu-mairu:active::after, label.mod.v13.shirouzu-mairu::after { content: ""; background-position-x: calc(-2 * var(--card-width)); background-position-y: calc(-6 * var(--card-height)); }
+div.saki-card.v13.tsuruta-himeko:hover::after, div.saki-card.v13.tsuruta-himeko:active::after { content: ""; background-position-x: calc(-2 * var(--card-width)); background-position-y: calc(-5 * var(--card-height)); }
 div.saki-card.shirouzu-mairu::before,
 div.saki-card.tsuruta-himeko::before {
   transform: translateX(calc(-0.5 * var(--card-width)));
@@ -4369,23 +4372,23 @@ div.mods > div.mods-inner-container span.mod-config-name {
   margin: 0 calc(0.0625 * var(--tile-size));
 }
 /* dropdown */
+select {
+  appearance: none;
+  font-size: 67%;
+  background-color: var(--tile-front);
+  background-clip: padding-box;
+  border-color: transparent;
+  border-width: calc(0.125 * var(--tile-size));
+  border-radius: calc(0.1875 * var(--tile-size));
+  margin: calc(-0.125 * var(--tile-size));
+  padding: calc(0.0625 * var(--tile-size));
+  min-width: calc(1 * var(--tile-size));
+  text-align: center;
+}
 div.mods > div.mods-inner-container form.mod-config-dropdown,
 div.presets form.preset-dropdown {
   margin-left: calc(0.125 * var(--tile-size));
   display: flex;
-  & > select {
-    appearance: none;
-    font-size: 67%;
-    background-color: var(--tile-front);
-    background-clip: padding-box;
-    border-color: transparent;
-    border-width: calc(0.125 * var(--tile-size));
-    border-radius: calc(0.1875 * var(--tile-size));
-    margin: calc(-0.125 * var(--tile-size));
-    padding: calc(0.0625 * var(--tile-size));
-    min-width: calc(1 * var(--tile-size));
-    text-align: center;
-  }
 }
 /* slider -- do not use, since safari does not display datalist values */
 div.mods > div.mods-inner-container form.mod-config-slider {
@@ -4881,7 +4884,7 @@ div.scoringtest-container input#show-mods:checked ~ div.mods-container { display
 div.scoringtest-container input#show-config:checked ~ div.config-container { display: block; }
 
 /* bottom buttons */
-div.scoringtest-container > form.scoring-test-bottom-buttons {
+form.scoring-test-bottom-buttons {
   display: flex;
   order: 2;
   flex-flow: row wrap;
@@ -4892,25 +4895,165 @@ div.scoringtest-container > form.scoring-test-bottom-buttons {
   flex-grow: 1;
   & button { font-size: 150%; flex-grow: 1; }
   & button.shrink { flex-grow: 0; }
-  & input[type="text"] { flex-grow: 1 0 100%; font-size: 150%; width: 100%; }
+  & input[type="text"] { flex-grow: 1; font-size: 150%; width: 100%; }
 }
-div.scoringtest-container div.yaku-outer-container {
+div.yaku-outer-container {
   & span.yaku-bottom-minipoint-name {
-    text-align: right;
     font-size: 150%;
   }
-  & input {
+  & input[name="minipoints-value"] {
     --width: 8;
+    font-size: 150%;
     text-align: right;
     font-family: monospace;
-    width: calc(var(--width) * 0.6em);
+    width: calc(var(--width) * 0.8em);
     background: lightgray;
     border: none;
+    margin-top: calc(0.5 * var(--tile-size));
   }
 }
+
+
+
+/* trainer */
+div.trainer-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  row-gap: calc(0.25 * var(--tile-size));
+}
+div.trainer-container > header {
+  display: flex;
+  flex-direction: row;
+  column-gap: calc(0.25 * var(--tile-size));
+}
+div.trainer-container > header > select {
+  flex-grow: 1;
+}
+div.trainer-container > header > label {
+  width: calc(1.5 * var(--tile-size));
+  height: calc(0.75 * var(--tile-size));
+}
+div.trainer-container label[for="show-yaku"] { order: 1; }
+div.trainer-container label[for="show-mods"] { order: 2; }
+div.trainer-container label[for="show-config"] { order: 3; }
+div.trainer-container label[for="show-none"] {
+  display: none;
+  opacity: 0;
+  position: absolute;
+}
+div.trainer-container input#show-yaku:checked ~ header > label[for="show-yaku"],
+div.trainer-container input#show-mods:checked ~ header > label[for="show-mods"],
+div.trainer-container input#show-config:checked ~ header > label[for="show-config"] {
+  background: var(--tile-back);
+}
+div.trainer-container input#show-yaku:checked ~ header > label[for="show-none"] {
+  display: block;
+  right: calc(4 * var(--tile-size));
+}
+div.trainer-container input#show-mods:checked ~ header > label[for="show-none"] {
+  display: block;
+  right: calc(2 * var(--tile-size));
+}
+div.trainer-container input#show-config:checked ~ header > label[for="show-none"] {
+  display: block;
+  right: 0;
+}
+div.trainer-container > header > form {
+  order: 0;
+  flex-grow: 1;
+}
+div.trainer-container > header > form > select {
+  width: 100%;
+  font-size: calc(0.6 * var(--tile-size));
+  background-color: var(--tile-front);
+  border: none;
+  border-radius: calc(0.25 * var(--tile-size));
+}
+div.trainer-container textarea {
+  height: calc(14.25 * var(--tile-size));
+  font-size: calc(0.25 * var(--tile-size));
+  border-width: calc(0.05 * var(--tile-size));
+}
+div.trainer-container div.trainer-hand-outer-container,
+div.trainer-container div.yaku-outer-container,
+div.trainer-container div.mods-container,
+div.trainer-container div.config-container {
+  width: 100%;
+  height: calc(100% - 3.5 * var(--tile-size));
+  border-radius: calc(0.25 * var(--tile-size));
+  padding: calc(0.5 * var(--tile-size));
+  background: #609060;
+  box-sizing: border-box;
+  overflow-y: scroll;
+  scrollbar-width: none; /* Firefox */
+  &::-webkit-scrollbar { display: none; } /* Safari/Chrome */
+}
+div.trainer-container div.mods-container,
+div.trainer-container div.config-container {
+  display: none;
+  position: absolute;
+  top: calc(1 * var(--tile-size));
+  left: 0;
+  z-index: 2;
+}
+div.trainer-container input#show-yaku:checked ~ div.yaku-outer-container { display: block; }
+div.trainer-container input#show-mods:checked ~ div.mods-container { display: block; }
+div.trainer-container input#show-config:checked ~ div.config-container { display: block; }
+
+/* bottom buttons */
+div.trainer-container > form.scoring-test-bottom-buttons {
+  display: flex;
+  order: 2;
+  flex-flow: row wrap;
+  width: 100%;
+  text-align: right;
+  justify-content: center;
+  gap: calc(0.25 * var(--tile-size));
+  flex-grow: 1;
+  & button { font-size: 150%; flex-grow: 1; }
+  & button.shrink { flex-grow: 0; }
+  & input[type="text"] { flex-grow: 1; font-size: 150%; width: 100%; }
+}
+div.trainer-container div.trainer-hand-outer-container,
+div.trainer-container div.trainer-hand-container {
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: center;
+  height: calc(2 * var(--tile-size));
+  white-space: nowrap;
+  position: static;
+  z-index: 0;
+}
+div.trainer-container div.trainer-hand-outer-container {
+  column-gap: calc(0.25 * var(--tile-size));
+}
+div.trainer-hand-container > :last-of-type {
+  margin-left: calc(0.25 * var(--tile-size)); /* gap to left of winning tile */
+}
+
 
 
 /* hand-selection-container */
+form.yaku-options-container,
+div.yaku-header-container {
+  display: flex;
+  flex-direction: row-nowrap;
+  justify-content: center;
+  column-gap: calc(0.125 * var(--tile-size));
+  font-size: 125%;
+  white-space: nowrap;
+  & select, & input[type="text"] {
+    font-size: 100%;
+    width: 100%;
+  }
+}
+div.yaku-header-container {
+  font-size: 100%;
+  text-align: center;
+  margin: calc(0.5 * var(--tile-size)) 0;
+}
 div.hand-selection-inner-container {
   display: flex;
   flex-direction: column;
@@ -4966,7 +5109,7 @@ div.hand-selection-inner-container > div.hand-selection-calls {
 }
 
 /* individual yaku inside yaku-container */
-div.scoringtest-container div.yaku-container > div.yaku-inner-container {
+div.yaku-container > div.yaku-inner-container {
   display: flex;
   flex-flow: row wrap;
   row-gap: calc(0.0625 * var(--tile-size));
