@@ -1059,6 +1059,7 @@ div.tile {
   --tile-scale-factor: 1;
   --tile-width: calc(var(--tile-scale-factor) * 0.75 * var(--tile-size));
   --tile-height: calc(var(--tile-scale-factor) * 1 * var(--tile-size));
+  --tile-side-depth: calc(var(--tile-height) / 4);
   --tile-color: transparent;
   --number-color: black;
   --aka-color: #d71e1e;
@@ -1738,12 +1739,12 @@ div.self :is(div.flowers, .north-exposures) div.tile:not(.flat) {
               0 calc(var(--tile-height) / 4) 0 0 var(--tile-back-side);
 }
 div.shimocha div.tile:not(.flat) {
-  box-shadow: calc(var(--tile-height) / -8) 0 0 0 var(--tile-front-side),
-              calc(var(--tile-height) / -4) 0 0 0 var(--tile-back-side);
+  box-shadow: calc(var(--tile-side-depth) / -2) 0 0 0 var(--tile-front-side),
+              calc(-1 * var(--tile-side-depth)) 0 0 0 var(--tile-back-side);
 }
 div.kamicha div.tile:not(.flat) {
-  box-shadow: calc(var(--tile-height) / 8) 0 0 0 var(--tile-front-side),
-              calc(var(--tile-height) / 4) 0 0 0 var(--tile-back-side);
+  box-shadow: calc(var(--tile-side-depth) / 2) 0 0 0 var(--tile-front-side),
+              var(--tile-side-depth) 0 0 0 var(--tile-back-side);
 }
 div.tile.reversed:not(.flat) {
   transform: scaleX(-100%) translateY(calc(var(--tile-height) / -4)) translateZ(0);
@@ -1754,10 +1755,10 @@ div.pond.self div.tile.reversed:not(.flat) {
   transform: scaleX(-100%) translateY(calc(var(--tile-height) / -4)) translateZ(0);
 }
 div.shimocha div.tile.reversed:not(.flat) {
-  transform: scaleX(-100%) translateX(calc(var(--tile-height) / 4)) translateZ(0);
+  transform: scaleX(-100%) translateX(var(--tile-side-depth)) translateZ(0);
 }
 div.kamicha div.tile.reversed:not(.flat) {
-  transform: scaleX(-100%) translateX(calc(var(--tile-height) / -4)) translateZ(0);
+  transform: scaleX(-100%) translateX(calc(-1 * var(--tile-side-depth))) translateZ(0);
 }
 /* shimocha's tiles need to overlap in the reverse order */
 div.shimocha div.tile:nth-child(2) { z-index: -1; }
@@ -1841,12 +1842,12 @@ div.hand.self div.tile.facedown:not(.flat) {
               0 calc(var(--tile-height) / -4) 0 0 var(--tile-front-side);
 }
 div.shimocha div.tile.\31 x:not(.flat) {
-  box-shadow: calc(var(--tile-height) / -8) 0 0 0 var(--tile-back-side),
-              calc(var(--tile-height) / -4) 0 0 0 var(--tile-front-side);
+  box-shadow: calc(var(--tile-side-depth) / -2) 0 0 0 var(--tile-back-side),
+              calc(-1 * var(--tile-side-depth)) 0 0 0 var(--tile-front-side);
 }
 div.kamicha div.tile.\31 x:not(.flat) {
-  box-shadow: calc(var(--tile-height) / 8) 0 0 0 var(--tile-back-side),
-              calc(var(--tile-height) / 4) 0 0 0 var(--tile-front-side);
+  box-shadow: calc(var(--tile-side-depth) / 2) 0 0 0 var(--tile-back-side),
+              var(--tile-side-depth) 0 0 0 var(--tile-front-side);
 }
 /* facedown tiles in hand should look facedown */
 div.tiles div.tile.facedown:not(.flat) {

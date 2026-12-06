@@ -669,8 +669,9 @@
         --felt-side-river-space: calc(2 * var(--felt-board-unit) + clamp(48px, 8.7cqw, 175px) + clamp(14px, 2.3cqw, 40px)
           - 0.65 * var(--felt-seat-unit) - var(--felt-roster-clearance, 0px) - 1px);
         --felt-side-river-unit: min(var(--felt-board-unit), max(1px, calc((var(--felt-side-river-space) - var(--felt-wall-reserve)) / var(--felt-side-river-rows))));
-        --felt-side-discard-depth: calc(var(--felt-side-river-unit) / 4);
+        --felt-side-discard-depth: calc(var(--felt-side-river-unit) / 8);
         --felt-side-discard-gap: calc(var(--felt-discard-gap) + var(--felt-side-discard-depth));
+        --felt-side-continuation-gap: max(var(--felt-river-gap), var(--felt-side-discard-gap));
         --felt-side-river-face-width: calc((0.75 * var(--felt-side-river-columns) + 0.25) * var(--felt-side-river-unit) + (var(--felt-side-river-columns) - 1) * var(--felt-discard-gap));
         --felt-side-river-width: calc(var(--felt-side-river-face-width) + (var(--felt-side-river-columns) - 1) * var(--felt-side-discard-depth));
         --felt-end-inline-budget: clamp(190px, 22.5cqw, 340px);
@@ -840,9 +841,8 @@
         transform: none;
       }
 
-      #container.felt-game .pond-region:is([data-seat="kamicha"], [data-seat="shimocha"]) > .pond:not(.secondary-pond) > .tile {
-        /* Translate along the seat's inline axis, leaving its indexed grid cells intact. */
-        translate: calc(var(--felt-side-column-offset) * (var(--felt-discard-width) + var(--felt-discard-gap)) / 2) 0;
+      #container.felt-game .pond-region:is([data-seat="kamicha"], [data-seat="shimocha"]) > .pond > .tile {
+        --tile-side-depth: var(--felt-side-discard-depth);
       }
 
       #container.felt-game .pond-region > .pond.toimen > .tile {
@@ -852,13 +852,14 @@
       #container.felt-game .pond-region > .secondary-pond {
         position: absolute;
         top: 0;
-        left: calc(100% + max(var(--felt-river-gap), var(--felt-side-discard-gap)));
+        left: calc(100% + var(--felt-side-continuation-gap));
         grid-template-columns: repeat(3, minmax(var(--felt-discard-width), max-content));
         margin: 0;
       }
 
       #container.felt-game .pond-region:is([data-seat="self"], [data-seat="toimen"]) > .secondary-pond {
-        top: max(0px, calc(var(--felt-side-river-width) / 2 - var(--felt-end-river-inset) + max(var(--felt-river-gap), var(--felt-side-discard-gap))));
+        --felt-end-continuation-gap: max(var(--felt-side-continuation-gap), calc(var(--tile-size) / 4 + var(--felt-discard-gap)));
+        top: max(0px, calc(var(--felt-side-river-width) / 2 - var(--felt-end-river-inset) + var(--felt-end-continuation-gap)));
         left: calc(100% + var(--felt-end-overflow-advance) * (var(--felt-discard-width) + var(--felt-discard-gap)) + var(--felt-river-gap));
       }
 

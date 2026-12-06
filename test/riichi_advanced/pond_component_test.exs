@@ -30,28 +30,6 @@ defmodule RiichiAdvanced.PondComponentTest do
     end
   end
 
-  test "only an unfinished side column has a centering offset" do
-    {:ok, socket} = PondComponent.mount(%Socket{assigns: %{__changed__: %{}}})
-
-    for {direction, count, shifted} <- [
-      {:kamicha, 1, [1]}, {:kamicha, 15, [13, 14, 15]}, {:shimocha, 15, [13, 14, 15]},
-      {:shimocha, 18, []}, {:shimocha, 25, []}, {:shimocha, 27, []}, {:self, 15, []}
-    ] do
-      pond = Enum.take(@pond_faces, count) |> Enum.map(&Utils.to_tile/1)
-      assigns = Map.merge(socket.assigns, %{id: "pond #{direction}", pond: pond,
-        direction: direction, felt_layout: true})
-      html = assigns |> PondComponent.render() |> Phoenix.HTML.Safe.to_iodata() |> IO.iodata_to_binary()
-
-      actual = Regex.scan(~r/style="(--felt-discard-row:[^"]+)"/, html, capture: :all_but_first)
-        |> Enum.with_index(1)
-        |> Enum.flat_map(fn {[position], index} ->
-          if String.contains?(position, "--felt-side-column-offset"), do: [index], else: []
-        end)
-
-      assert actual == shifted
-    end
-  end
-
   test "historical and claimed discards do not replay the latest discard animation" do
     {:ok, socket} = PondComponent.mount(%Socket{assigns: %{__changed__: %{}}})
     assigns = %{id: "pond self", seat: :east, viewer: :east, pond: [:"2z"], riichi: false}

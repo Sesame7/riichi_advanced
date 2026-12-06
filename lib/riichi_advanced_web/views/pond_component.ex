@@ -59,28 +59,19 @@ defmodule RiichiAdvancedWeb.PondComponent do
   end
 
   defp layout_discards(tiles, %{four_rows?: four_rows?, direction: direction}) do
-    side? = direction in [:kamicha, :shimocha]
-    columns = if four_rows? or side?, do: 6, else: 8
+    columns = if four_rows? or direction in [:kamicha, :shimocha], do: 6, else: 8
     extension = if four_rows?, do: 0, else: 2
     tail_columns = 3
     rows = div(24, columns)
     limit = 24 + extension
     {main, tail} = Enum.split(tiles, limit)
-    count = length(main)
-    partial = if side? and count < 24, do: rem(count, columns), else: 0
 
     main = Enum.map(main, fn {_, index} = tile ->
       {row, col} = if index < 24,
         do: {div(index, columns) + 1, rem(index, columns) + 1},
         else: {rows, columns + index - 23}
 
-      position = grid_position(row, col)
-      position = if index >= count - partial do
-        position <> "; --felt-side-column-offset: #{columns - partial}"
-      else
-        position
-      end
-      {tile, position}
+      {tile, grid_position(row, col)}
     end)
 
     tail = Enum.map(tail, fn {_, index} = tile ->
