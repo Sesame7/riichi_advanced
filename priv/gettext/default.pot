@@ -10645,3 +10645,27 @@ msgstr ""
 
 msgid "Link copied"
 msgstr ""
+
+msgid "Save mod settings"
+msgstr ""
+
+msgid "Load saved mods"
+msgstr ""
+
+msgid "Clear saved mods"
+msgstr ""
+
+msgid "Mod settings saved"
+msgstr ""
+
+msgid "Saved mods cleared"
+msgstr ""
+
+msgid "No saved mods"
+msgstr ""
+
+msgid "Browser storage is unavailable"
+msgstr ""
+
+msgid "Could not load saved mods"
+msgstr ""

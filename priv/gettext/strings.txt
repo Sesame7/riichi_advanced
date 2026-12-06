@@ -163,6 +163,14 @@ Import mods from clipboard
 Export mods to clipboard
 Reset mods to default
 Randomize mods
+Save mod settings
+Load saved mods
+Clear saved mods
+Mod settings saved
+Saved mods cleared
+No saved mods
+Browser storage is unavailable
+Could not load saved mods
 Loading...
 Play
 To be implemented:

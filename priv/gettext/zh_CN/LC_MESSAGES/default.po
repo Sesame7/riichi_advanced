@@ -10662,3 +10662,27 @@ msgstr "复制邀请链接"
 
 msgid "Link copied"
 msgstr "链接已复制"
+
+msgid "Save mod settings"
+msgstr "保存常用 Mod"
+
+msgid "Load saved mods"
+msgstr "加载常用 Mod"
+
+msgid "Clear saved mods"
+msgstr "清除本机记录"
+
+msgid "Mod settings saved"
+msgstr "已保存常用 Mod"
+
+msgid "Saved mods cleared"
+msgstr "已清除本机记录"
+
+msgid "No saved mods"
+msgstr "本机尚未保存 Mod 配置"
+
+msgid "Browser storage is unavailable"
+msgstr "浏览器存储不可用"
+
+msgid "Could not load saved mods"
+msgstr "无法加载已保存的 Mod 配置"

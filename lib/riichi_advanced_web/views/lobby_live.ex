@@ -106,7 +106,8 @@ defmodule RiichiAdvancedWeb.LobbyLive do
         <.live_component module={RiichiAdvancedWeb.RoomCodeComponent} id="room-code" lang={@lang} set_room_code={&send(self(), {:set_room_code, &1})} />
       <% end %>
       <div class="enter-buttons">
-        <button class="create-room" phx-cancellable-click="create_room">
+        <button class="create-room" phx-cancellable-click="create_room"
+          data-saved-mod-ruleset={if not @show_room_code_buttons, do: @ruleset}>
           <%= if @show_room_code_buttons do %>
             <%= t(@lang, "Enter") %>
           <% else %>
@@ -157,7 +158,7 @@ defmodule RiichiAdvancedWeb.LobbyLive do
     {:noreply, socket}
   end
 
-  def handle_event("create_room", _assigns, socket) do
+  def handle_event("create_room", params, socket) do
     if socket.assigns.show_room_code_buttons do
       socket = if length(socket.assigns.room_code) == 3 do
         # enter private room, or create a new room
@@ -166,7 +167,7 @@ defmodule RiichiAdvancedWeb.LobbyLive do
       else socket end
       {:noreply, socket}
     else
-      case GenServer.call(socket.assigns.lobby_state, :create_room) do
+      case GenServer.call(socket.assigns.lobby_state, {:create_room, params["saved_mods"]}) do
         :no_names_remaining -> {:noreply, socket}
         {:ok, room_code}    ->
           socket = push_navigate(socket, to: ~p"/room/#{socket.assigns.ruleset}/#{room_code}?nickname=#{socket.assigns.nickname}&lang=#{socket.assigns.lang}&from=lobby")

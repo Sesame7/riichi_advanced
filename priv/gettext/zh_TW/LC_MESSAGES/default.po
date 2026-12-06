@@ -10662,3 +10662,27 @@ msgstr "複製邀請連結"
 
 msgid "Link copied"
 msgstr "連結已複製"
+
+msgid "Save mod settings"
+msgstr "儲存常用 Mod"
+
+msgid "Load saved mods"
+msgstr "載入常用 Mod"
+
+msgid "Clear saved mods"
+msgstr "清除本機記錄"
+
+msgid "Mod settings saved"
+msgstr "已儲存常用 Mod"
+
+msgid "Saved mods cleared"
+msgstr "已清除本機記錄"
+
+msgid "No saved mods"
+msgstr "本機尚未儲存 Mod 設定"
+
+msgid "Browser storage is unavailable"
+msgstr "瀏覽器儲存空間無法使用"
+
+msgid "Could not load saved mods"
+msgstr "無法載入已儲存的 Mod 設定"

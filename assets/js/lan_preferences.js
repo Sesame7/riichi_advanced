@@ -25,6 +25,62 @@ export function readLanPreferences() {
   }
 }
 
+const savedModsKey = ruleset => key("mods:" + ruleset);
+
+export function readSavedMods(ruleset) {
+  try {
+    return localStorage.getItem(savedModsKey(ruleset));
+  } catch {
+    return null;
+  }
+}
+
+export const RoomCreationMods = {
+  mounted() {
+    this.el.addEventListener("submit", ({submitter}) => {
+      const {ruleset, saved_mods} = this.el.elements;
+      saved_mods.value = submitter?.name === "play" && !this.el.hasAttribute("data-join-room")
+        ? readSavedMods(ruleset.value) ?? "" : "";
+    });
+  },
+};
+
+export const RoomModPreferences = {
+  mounted() {
+    const status = this.el.querySelector("[role=status]");
+    const updateSavedMods = mods => {
+      const {ruleset, savedLabel, clearedLabel, storageError} = this.el.dataset;
+      try {
+        if (mods === null) localStorage.removeItem(savedModsKey(ruleset));
+        else localStorage.setItem(savedModsKey(ruleset), JSON.stringify(mods));
+        status.textContent = mods === null ? clearedLabel : savedLabel;
+      } catch {
+        status.textContent = storageError;
+      }
+    };
+
+    this.el.addEventListener("click", event => {
+      switch (event.target.closest("[data-mod-preference]")?.dataset.modPreference) {
+        case "save":
+          this.pushEvent("export_mods", {local: true}, ({mods}) => updateSavedMods(mods));
+          break;
+        case "load": {
+          const {ruleset, noSavedLabel, loadError} = this.el.dataset;
+          const mods = readSavedMods(ruleset);
+          if (mods === null) status.textContent = noSavedLabel;
+          else this.pushEvent("import_mods", {mods}, ({ok}) => {
+            status.textContent = ok ? "" : loadError;
+          });
+          break;
+        }
+        case "clear":
+          updateSavedMods(null);
+          break;
+      }
+    });
+  },
+};
+
 function rememberPreference({target, type}) {
   if (!target.matches?.("[data-remember-preference]") || !names.includes(target.name)) return;
   if ((type === "input") !== (target.name === "nickname")) return;

@@ -116,7 +116,7 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
         <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
       </div>
       <footer class="tutorial-menu-footer">
-        <button phx-cancellable-click="play_game">
+        <button phx-cancellable-click="play_game" data-saved-mod-ruleset={@ruleset}>
           <%= t(@lang, "Play") %> <%= dt(@lang, @display_name) %>!
         </button>
       </footer>
@@ -151,7 +151,7 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
     {:noreply, socket}
   end
   
-  def handle_event("play_game", _assigns, socket) do
+  def handle_event("play_game", params, socket) do
     ruleset = socket.assigns.ruleset
     # get all running session ids for this ruleset
     room_codes = DynamicSupervisor.which_children(RiichiAdvanced.RoomSessionSupervisor)
@@ -168,8 +168,11 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
     socket = if has_public_room do
       push_navigate(socket, to: ~p"/lobby/#{ruleset}?nickname=#{socket.assigns.nickname}&lang=#{socket.assigns.lang}")
     else
-      {:ok, _, room_code} = LobbyState.create_room(%Lobby{ruleset: ruleset})
-      push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{socket.assigns.nickname}&lang=#{socket.assigns.lang}&from=learn")
+      case LobbyState.create_room(%Lobby{ruleset: ruleset}, params["saved_mods"]) do
+        {:ok, _, room_code} ->
+          push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{socket.assigns.nickname}&lang=#{socket.assigns.lang}&from=learn")
+        :no_names_remaining -> socket
+      end
     end
     {:noreply, socket}
   end

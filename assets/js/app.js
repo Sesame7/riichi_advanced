@@ -16,7 +16,7 @@
 //
 
 import {DiscardWaitOverlay} from "./discard_wait_overlay";
-import {CopyRoomInvite, liveViewStorage, readLanPreferences} from "./lan_preferences";
+import {CopyRoomInvite, RoomCreationMods, RoomModPreferences, liveViewStorage, readLanPreferences, readSavedMods} from "./lan_preferences";
 
 let Hooks = {DiscardWaitOverlay, CopyRoomInvite};
 
@@ -172,6 +172,9 @@ function pushBoundEvent(hook, element, binding) {
   const params = {};
   for (const attr of element.attributes) {
     if (attr.name.startsWith("phx-value-")) params[attr.name.substring(10)] = attr.value;
+  }
+  if (element.dataset.savedModRuleset) {
+    params.saved_mods = readSavedMods(element.dataset.savedModRuleset);
   }
   const name = element.getAttribute(binding);
   const target = element.getAttribute("phx-target");
@@ -604,6 +607,8 @@ Hooks.ImportModsButton = {
     });
   }
 }
+Hooks.RoomCreationMods = RoomCreationMods;
+Hooks.RoomModPreferences = RoomModPreferences;
 window.addEventListener("phx:export-mods", e => {
   navigator.clipboard.writeText(e.detail.mods);
 });

@@ -1,4 +1,5 @@
 defmodule RiichiAdvancedWeb.RoomLive do
+  alias RiichiAdvanced.RoomState
   alias RiichiAdvanced.RoomState.Room, as: Room
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.Utils, as: Utils
@@ -198,7 +199,7 @@ defmodule RiichiAdvancedWeb.RoomLive do
               </label>
             <% end %>
           </div>
-          <.live_component module={RiichiAdvancedWeb.ModSelectionComponent} id="room-mods" lang={@lang} ruleset={@ruleset} mods={@state.mods} categories={@state.categories} />
+          <.live_component module={RiichiAdvancedWeb.ModSelectionComponent} id="room-mods" lang={@lang} ruleset={@ruleset} mods={@state.mods} categories={@state.categories} saved_mods={true} />
           <div class="config">
             <.live_component module={RiichiAdvancedWeb.CollaborativeTextareaComponent} id="config-textarea" ruleset={@ruleset} room_code={@room_code} room_state={@room_state} />
           </div>
@@ -350,20 +351,21 @@ defmodule RiichiAdvancedWeb.RoomLive do
   end
 
   def handle_event("import_mods", %{"mods" => mods_json}, socket) do
-    # silent 200kB limit
-    if byte_size(mods_json) <= 200 * 1024 do
-      case Jason.decode(mods_json) do
-        {:ok, mods} -> GenServer.cast(socket.assigns.room_state, {:import_mods, mods})
-        _ -> nil
-      end
+    case RoomState.decode_mods(mods_json) do
+      nil -> {:reply, %{ok: false}, socket}
+      mods ->
+        GenServer.cast(socket.assigns.room_state, {:import_mods, mods})
+        {:reply, %{ok: true}, socket}
     end
-    {:noreply, socket}
   end
 
-  def handle_event("export_mods", _assigns, socket) do
+  def handle_event("export_mods", params, socket) do
     mods = GenServer.call(socket.assigns.room_state, :export_mods)
-    socket = push_event(socket, "export-mods", %{mods: Jason.encode!(mods)})
-    {:noreply, socket}
+    if params["local"] do
+      {:reply, %{mods: mods}, socket}
+    else
+      {:noreply, push_event(socket, "export-mods", %{mods: Jason.encode!(mods)})}
+    end
   end
 
   def handle_event("start_game", _assigns, socket) do

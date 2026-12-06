@@ -1,4 +1,5 @@
 defmodule RiichiAdvanced.RoomState do
+  alias RiichiAdvanced.Cache
   alias RiichiAdvanced.GameState.Actions, as: Actions
   alias RiichiAdvanced.GameState.Game, as: Game
   alias RiichiAdvanced.GameState.Rules, as: Rules
@@ -125,10 +126,12 @@ defmodule RiichiAdvanced.RoomState do
     else state end
     rules_ref = state.rules_ref
 
-    # we start with default_mods, but if we're coming back to this screen, load the last mod setup instead
-    starting_mods = case RiichiAdvanced.Cache.get({:cache_mods, state.ruleset, state.room_code}) do
-      {:ok, nil}  -> Rules.get(rules_ref, "default_mods", [])
-      {:ok, mods} -> mods
+    default_mods = Rules.get(rules_ref, "default_mods", [])
+    {starting_mods, initial_mods} = case Cache.take({:room_initial_mods, state.ruleset, state.room_code}) do
+      {:ok, mods} -> {default_mods, mods}
+      _ ->
+        {:ok, cached_mods} = Cache.get({:cache_mods, state.ruleset, state.room_code})
+        {cached_mods || default_mods, nil}
     end
     {mods, categories} = Rules.parse_available_mods(Rules.get(rules_ref, "available_mods", []), starting_mods)
     presets = Rules.get(rules_ref, "available_presets", [])
@@ -167,6 +170,7 @@ defmodule RiichiAdvanced.RoomState do
         [Delta.Op.insert(config_majs)]
       end,
     })
+    state = apply_mods(state, initial_mods)
 
     # if a game is running, remove the occupied seats from the menu
     existing_room_players = case Utils.registry_lookup("game_state", state.ruleset, state.room_code) do
@@ -295,33 +299,53 @@ defmodule RiichiAdvanced.RoomState do
     end
   end
 
-  def import_mods(state, mods) do
-    for {mod_name, _mod} <- state.mods, reduce: state do
-      state ->
-        case Enum.find(mods, fn mod -> mod == mod_name or (is_map(mod) and Map.get(mod, :name, Map.get(mod, "name")) == mod_name) end) do
-          nil                           ->
-            state = put_in(state.mods[mod_name].enabled, false)
-            state = update_in(state.mods[mod_name].config, &Map.new(&1, fn {config_name, config} -> {config_name, Map.put(config, :value, Map.get(config, "default", Enum.at(config["values"], 0)))} end))
-            state
-          %{"name" => _name, "config" => default_config} ->
-            state = put_in(state.mods[mod_name].enabled, true)
-            state = update_in(state.mods[mod_name].config, &Map.new(&1, fn {config_name, config} -> {config_name, Map.put(config, :value, Map.get(default_config, config_name, Enum.at(config["values"], 0)))} end))
-            state
-          %{name: _name, config: default_config} ->
-            state = put_in(state.mods[mod_name].enabled, true)
-            state = update_in(state.mods[mod_name].config, &Map.new(&1, fn {config_name, config} -> {config_name, Map.put(config, :value, Map.get(default_config, config_name, Enum.at(config["values"], 0)))} end))
-            state
-          name when is_binary(name)     ->
-            state = put_in(state.mods[mod_name].enabled, true)
-            state = update_in(state.mods[mod_name].config, &Map.new(&1, fn {config_name, config} -> {config_name, Map.put(config, :value, Map.get(config, "default", Enum.at(config["values"], 0)))} end))
-            state
-        end
+  def decode_mods(json) when is_binary(json) and byte_size(json) <= 200 * 1024 do
+    case Jason.decode(json) do
+      {:ok, mods} when is_list(mods) -> mods
+      _ -> nil
     end
-    |> broadcast_state_change()
   end
+  def decode_mods(_), do: nil
+
+  def import_mods(state, mods), do: state |> apply_mods(mods) |> broadcast_state_change()
+
+  defp apply_mods(state, mods) when is_list(mods) do
+    imported = Enum.reduce(mods, %{}, fn
+      name, imported when is_binary(name) -> Map.put_new(imported, name, %{})
+      mod, imported when is_map(mod) ->
+        name = Map.get(mod, :name, mod["name"])
+        config = Map.get(mod, :config, mod["config"])
+        if is_binary(name) and is_map(config) do
+          Map.put_new(imported, name, ModLoader.normalize_config(config))
+        else imported end
+      _, imported -> imported
+    end)
+    |> Map.take(Map.keys(state.mods))
+
+    if mods != [] and map_size(imported) == 0 do
+      state
+    else
+      updated = Map.new(state.mods, fn {name, mod} ->
+        options = Map.get(imported, name, %{})
+        config = Map.new(mod.config, fn {key, option} ->
+          values = option["values"]
+          default = Map.get(option, "default", List.first(values))
+          requested = Map.get(options, key, default)
+          {key, Map.put(option, :value, Enum.find(values, default, &(&1 == requested)))}
+        end)
+        {name, %{mod | enabled: Map.has_key?(imported, name), config: config}}
+      end)
+      %{state | mods: updated, selected_preset_ix: nil}
+    end
+  end
+  defp apply_mods(state, _), do: state
 
   def reset_mods_to_default(state) do
-    import_mods(state, Rules.get(state.rules_ref, "default_mods", []))
+    {mods, _} = Rules.parse_available_mods(
+      Rules.get(state.rules_ref, "available_mods", []),
+      Rules.get(state.rules_ref, "default_mods", [])
+    )
+    broadcast_state_change(%{state | mods: mods, selected_preset_ix: nil})
   end
 
   def randomize_mods(state) do
@@ -372,6 +396,9 @@ defmodule RiichiAdvanced.RoomState do
     {_, state} = pop_in(state.players[session_id])
     IO.puts("Player #{session_id} exited #{state.room_code} for ruleset #{state.ruleset}")
     state = if Enum.empty?(state.players) do
+      if state.ruleset != "custom" do
+        Cache.put({:cache_mods, state.ruleset, state.room_code}, get_enabled_mods(state))
+      end
       # all players have left, shutdown
       # check if a lobby exists. if so, notify the lobby that this room no longer exists
       case Utils.registry_lookup("lobby_state", state.ruleset, "") do
@@ -576,7 +603,6 @@ defmodule RiichiAdvanced.RoomState do
 
   def handle_cast(:reset_mods_to_default, state) do
     state = reset_mods_to_default(state)
-    state = broadcast_state_change(state)
     state = start_update_rules_task(state)
     {:noreply, state}
   end
@@ -588,7 +614,9 @@ defmodule RiichiAdvanced.RoomState do
     {:noreply, state}
   end
 
-  def handle_cast({:import_mods, mods}, state), do: {:noreply, import_mods(state, mods)}
+  def handle_cast({:import_mods, mods}, state) do
+    {:noreply, state |> import_mods(mods) |> start_update_rules_task()}
+  end
 
   def handle_cast({:get_up, session_id}, state) do
     state = update_seats(state, fn player -> if player == nil or player.id == session_id do nil else player end end)

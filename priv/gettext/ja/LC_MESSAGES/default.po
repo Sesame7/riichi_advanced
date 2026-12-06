@@ -10662,3 +10662,27 @@ msgstr "招待リンクをコピー"
 
 msgid "Link copied"
 msgstr "コピー済み"
+
+msgid "Save mod settings"
+msgstr "Mod 設定を保存"
+
+msgid "Load saved mods"
+msgstr "保存した Mod を読み込む"
+
+msgid "Clear saved mods"
+msgstr "保存した Mod を消去"
+
+msgid "Mod settings saved"
+msgstr "Mod 設定を保存しました"
+
+msgid "Saved mods cleared"
+msgstr "保存した Mod を消去しました"
+
+msgid "No saved mods"
+msgstr "保存した Mod 設定がありません"
+
+msgid "Browser storage is unavailable"
+msgstr "ブラウザーのストレージを利用できません"
+
+msgid "Could not load saved mods"
+msgstr "保存した Mod 設定を読み込めませんでした"

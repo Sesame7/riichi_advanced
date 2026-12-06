@@ -1,4 +1,5 @@
 defmodule RiichiAdvanced.LobbyState do
+  alias RiichiAdvanced.{Cache, RoomState}
   alias RiichiAdvanced.ModLoader.ModState, as: ModState
   alias RiichiAdvanced.Utils, as: Utils
   use GenServer
@@ -142,19 +143,23 @@ defmodule RiichiAdvanced.LobbyState do
     "1s","2s","3s","4s","5s","6s","7s","8s","9s",
     "1z","2z","3z","4z","5z","6z","7z"
   ]
-  def generate_room_name(state, tries_left \\ 1000) do
+  defp reserve_room_name(state, initial_mods, tries_left \\ 1000) do
     if tries_left > 0 do
       room_name = Enum.join([Enum.random(@tiles), Enum.random(@tiles), Enum.random(@tiles)], ",")
-      if Map.has_key?(state.rooms, room_name) do
-        generate_room_name(state, tries_left - 1)
-      else
+      if not Map.has_key?(state.rooms, room_name) and
+          Utils.registry_lookup("room", state.ruleset, room_name) == [] and
+          Utils.registry_lookup("game", state.ruleset, room_name) == [] and
+          Cache.put_new({:room_initial_mods, state.ruleset, room_name}, initial_mods || :default,
+            ttl: :timer.minutes(2)) == {:ok, true} do
         room_name
+      else
+        reserve_room_name(state, initial_mods, tries_left - 1)
       end
     else nil end
   end
 
-  def create_room(state) do
-    case generate_room_name(state) do
+  def create_room(state, mods_json) do
+    case reserve_room_name(state, RoomState.decode_mods(mods_json)) do
       nil       -> :no_names_remaining
       room_code ->
         state = put_in(state.rooms[room_code], %LobbyRoom{})
@@ -188,8 +193,8 @@ defmodule RiichiAdvanced.LobbyState do
     {:reply, :ok, state}
   end
 
-  def handle_call(:create_room, _from, state) do
-    case create_room(state) do
+  def handle_call({:create_room, mods_json}, _from, state) do
+    case create_room(state, mods_json) do
       :no_names_remaining      -> {:reply, :no_names_remaining, state}
       {:ok, state, room_code} -> {:reply, {:ok, room_code}, state}
     end

@@ -44,7 +44,9 @@ defmodule RiichiAdvancedWeb.IndexLive do
       </div>
       <input type="checkbox" id="expand-checkbox" class="expand-checkbox for-rulesets" phx-update="ignore"/>
       <label for="expand-checkbox"/>
-      <form class="ruleset-selection-form" phx-change="edit_preferences" phx-submit="redirect">
+      <form class="ruleset-selection-form" id="ruleset-selection-form" phx-hook="RoomCreationMods"
+        phx-change="edit_preferences" phx-submit="redirect" data-join-room={@show_room_code_buttons}>
+        <input type="hidden" name="saved_mods" value="" />
         <div class="ruleset-selection">
           <div class="ruleset-box riichi-ruleset-selection">
             <%= for {{ruleset, name, desc}, i} <- Enum.with_index(@riichi_rulesets) do %>
@@ -162,8 +164,11 @@ defmodule RiichiAdvancedWeb.IndexLive do
         socket = if has_public_room do
           push_navigate(socket, to: ~p"/lobby/#{ruleset}?nickname=#{nickname}&lang=#{socket.assigns.lang}")
         else
-          {:ok, _, room_code} = LobbyState.create_room(%Lobby{ruleset: ruleset})
-          push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{nickname}&from=home&lang=#{socket.assigns.lang}")
+          case LobbyState.create_room(%Lobby{ruleset: ruleset}, params["saved_mods"]) do
+            {:ok, _, room_code} ->
+              push_navigate(socket, to: ~p"/room/#{ruleset}/#{room_code}?nickname=#{nickname}&from=home&lang=#{socket.assigns.lang}")
+            :no_names_remaining -> socket
+          end
         end
         {:noreply, socket}
       end

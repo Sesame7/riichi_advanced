@@ -3,7 +3,7 @@ defmodule RiichiAdvancedWeb.ModSelectionComponent do
   import RiichiAdvancedWeb.Translations
 
   def mount(socket) do
-    socket = assign(socket, :length, 2)
+    socket = assign(socket, length: 2, saved_mods: false)
     {:ok, socket}
   end
 
@@ -58,12 +58,27 @@ defmodule RiichiAdvancedWeb.ModSelectionComponent do
           <% end %>
           <div class="mod-category-spacer"></div>
         <% end %>
-        <div class="mods-bottom-buttons">
+        <div class="mods-bottom-buttons"
+          id={if @saved_mods, do: "room-mod-preferences"}
+          phx-hook={if @saved_mods, do: "RoomModPreferences"}
+          data-ruleset={if @saved_mods, do: @ruleset}
+          data-saved-label={if @saved_mods, do: t(@lang, "Mod settings saved")}
+          data-cleared-label={if @saved_mods, do: t(@lang, "Saved mods cleared")}
+          data-no-saved-label={if @saved_mods, do: t(@lang, "No saved mods")}
+          data-storage-error={if @saved_mods, do: t(@lang, "Browser storage is unavailable")}
+          data-load-error={if @saved_mods, do: t(@lang, "Could not load saved mods")}>
           <button class="mod-menu-button" id="import-mods-button" phx-hook="ImportModsButton"><%= t(@lang, "Import mods from clipboard") %></button>
           <button class="mod-menu-button" phx-cancellable-click="export_mods"><%= t(@lang, "Export mods to clipboard") %></button>
           <br/>
           <button class="mod-menu-button" phx-cancellable-click="reset_mods_to_default"><%= t(@lang, "Reset mods to default") %></button>
           <button class="mod-menu-button" phx-cancellable-click="randomize_mods"><%= t(@lang, "Randomize mods") %></button>
+          <%= if @saved_mods do %>
+            <br/>
+            <button type="button" class="mod-menu-button" data-mod-preference="save"><%= t(@lang, "Save mod settings") %></button>
+            <button type="button" class="mod-menu-button" data-mod-preference="load"><%= t(@lang, "Load saved mods") %></button>
+            <button type="button" class="mod-menu-button" data-mod-preference="clear"><%= t(@lang, "Clear saved mods") %></button>
+            <div role="status"></div>
+          <% end %>
         </div>
       </div>
     </div>
