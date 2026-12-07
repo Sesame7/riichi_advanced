@@ -648,6 +648,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     {:noreply, socket}
   end
 
+  def handle_async(:load_generated_hand, {:ok, nil}, socket), do: {:noreply, assign(socket, :generating, false)}
   def handle_async(:load_generated_hand, {:ok, result}, socket) do
     socket = assign(socket, result)
     socket = assign(socket, :generating, false)
@@ -656,6 +657,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     socket = assign(socket, :hand_str, Utils.serialize_hand(Enum.drop(hand, -1), result.calls, Enum.take(hand, -1)))
     {:noreply, socket}
   end
+  def handle_async(:load_generated_hand, {:exit, _}, socket), do: {:noreply, assign(socket, :generating, false)}
 
   def handle_async(:put_state, {:ok, state}, socket) do
     socket = socket

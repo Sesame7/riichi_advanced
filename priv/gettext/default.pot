@@ -10669,3 +10669,30 @@ msgstr ""
 
 msgid "Could not load saved mods"
 msgstr ""
+
+msgid "Scoring practice"
+msgstr ""
+
+msgid "Dora indicators"
+msgstr ""
+
+msgid "Could not generate a hand. Try again."
+msgstr ""
+
+msgid "Correct!"
+msgstr ""
+
+msgid "Incorrect!"
+msgstr ""
+
+msgid "Generating..."
+msgstr ""
+
+msgid "New Hand"
+msgstr ""
+
+msgid "Next Hand"
+msgstr ""
+
+msgid "Check"
+msgstr ""

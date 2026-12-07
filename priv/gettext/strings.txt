@@ -171,6 +171,15 @@ Saved mods cleared
 No saved mods
 Browser storage is unavailable
 Could not load saved mods
+Scoring practice
+Dora indicators
+Could not generate a hand. Try again.
+Correct!
+Incorrect!
+Generating...
+New Hand
+Next Hand
+Check
 Loading...
 Play
 To be implemented:

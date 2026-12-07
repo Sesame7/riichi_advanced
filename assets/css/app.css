@@ -5028,7 +5028,112 @@ div.trainer-container div.trainer-hand-container {
   z-index: 0;
 }
 div.trainer-container div.trainer-hand-outer-container {
-  column-gap: calc(0.25 * var(--tile-size));
+  flex: none;
+  height: auto;
+  flex-direction: column;
+  align-items: center;
+  row-gap: calc(0.5 * var(--tile-size));
+  overflow: visible;
+}
+div.trainer-question-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em 0.8em;
+}
+div.trainer-question-context .trainer-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+div.trainer-question-context .tile {
+  --tile-scale-factor: 0.65;
+}
+div.trainer-container .yaku-list-name {
+  display: none;
+}
+div.trainer-container div.yaku-outer-container {
+  flex: 1;
+  min-height: 0;
+}
+div.trainer-container > form.scoring-test-bottom-buttons {
+  flex-grow: 0;
+}
+div.trainer-container .trainer-feedback {
+  flex-basis: 100%;
+  text-align: center;
+}
+div.trainer-container .trainer-feedback:empty {
+  display: none;
+}
+.trainer-container:has(.win-result:not(.inactive)) :is(.trainer-hand-outer-container, .yaku-outer-container, input[name="hand_str"]) {
+  visibility: hidden;
+}
+.trainer-container .win-result {
+  top: calc(1.5 * var(--tile-size));
+  bottom: calc(3.25 * var(--tile-size));
+  height: auto;
+}
+.trainer-container .win-result .game-modal::before {
+  opacity: 0.92;
+}
+.trainer-container .win-result > .timer {
+  right: 0;
+  bottom: calc(-0.95 * var(--tile-size));
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 560px) {
+  main:has(#container.trainer-view) {
+    --trainer-left: max(40px, env(safe-area-inset-left));
+    --trainer-right: max(24px, env(safe-area-inset-right));
+    width: min(calc(100vw - var(--trainer-left) - var(--trainer-right)), 960px);
+    height: calc(100svh - max(42px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+    margin-block: max(42px, env(safe-area-inset-top)) 0;
+    margin-inline: max(var(--trainer-left), calc((100vw - 960px) / 2)) auto;
+  }
+  main:has(#container.trainer-view)::before {
+    left: calc(-0.5 * var(--tile-size));
+    width: calc(100% + var(--tile-size));
+  }
+  main #container.trainer-view {
+    left: 0;
+    --tile-size: clamp(19px, 6.5svh, 32px);
+    font-size: 14px;
+  }
+  #container.trainer-view > .messages-outer-container {
+    display: none;
+  }
+  #container.trainer-view > .top-right-container {
+    left: auto;
+    right: 0;
+    width: auto;
+    top: -36px;
+  }
+  #container.trainer-view :is(.menu-buttons button, .language-dropdown-container) {
+    min-height: 30px;
+  }
+  #container.trainer-view label[for="tile-numbers-checkbox"] {
+    top: -36px;
+    bottom: auto;
+    left: 0;
+    right: auto;
+  }
+  #container.trainer-view .trainer-hand-container {
+    height: calc(1.45 * var(--tile-size));
+  }
+  #container.trainer-view .yaku-container {
+    font-size: 13px;
+  }
+  #container.trainer-view .yaku-button {
+    padding-block: 3px;
+  }
+  #container.trainer-view form.scoring-test-bottom-buttons input[type="text"] {
+    font-size: 13px;
+  }
+  #container.trainer-view form.scoring-test-bottom-buttons button {
+    min-height: 34px;
+    font-size: 16px;
+  }
 }
 div.trainer-hand-container > :last-of-type {
   margin-left: calc(0.25 * var(--tile-size)); /* gap to left of winning tile */

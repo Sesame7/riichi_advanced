@@ -10686,3 +10686,30 @@ msgstr "ブラウザーのストレージを利用できません"
 
 msgid "Could not load saved mods"
 msgstr "保存した Mod 設定を読み込めませんでした"
+
+msgid "Scoring practice"
+msgstr "点数練習"
+
+msgid "Dora indicators"
+msgstr "ドラ表示牌"
+
+msgid "Could not generate a hand. Try again."
+msgstr "問題を作成できませんでした。もう一度お試しください。"
+
+msgid "Correct!"
+msgstr "正解"
+
+msgid "Incorrect!"
+msgstr "不正解"
+
+msgid "Generating..."
+msgstr "出題中…"
+
+msgid "New Hand"
+msgstr "練習開始"
+
+msgid "Next Hand"
+msgstr "次の問題"
+
+msgid "Check"
+msgstr "答え合わせ"

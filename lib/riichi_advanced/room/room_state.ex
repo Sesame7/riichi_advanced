@@ -335,7 +335,7 @@ defmodule RiichiAdvanced.RoomState do
         end)
         {name, %{mod | enabled: Map.has_key?(imported, name), config: config}}
       end)
-      %{state | mods: updated, selected_preset_ix: nil}
+      Map.merge(state, %{mods: updated, selected_preset_ix: nil})
     end
   end
   defp apply_mods(state, _), do: state
@@ -345,7 +345,7 @@ defmodule RiichiAdvanced.RoomState do
       Rules.get(state.rules_ref, "available_mods", []),
       Rules.get(state.rules_ref, "default_mods", [])
     )
-    broadcast_state_change(%{state | mods: mods, selected_preset_ix: nil})
+    state |> Map.merge(%{mods: mods, selected_preset_ix: nil}) |> broadcast_state_change()
   end
 
   def randomize_mods(state) do

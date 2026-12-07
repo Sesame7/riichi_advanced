@@ -10686,3 +10686,30 @@ msgstr "瀏覽器儲存空間無法使用"
 
 msgid "Could not load saved mods"
 msgstr "無法載入已儲存的 Mod 設定"
+
+msgid "Scoring practice"
+msgstr "計分練習"
+
+msgid "Dora indicators"
+msgstr "寶牌指示牌"
+
+msgid "Could not generate a hand. Try again."
+msgstr "未能產生題目，請重試。"
+
+msgid "Correct!"
+msgstr "答對了"
+
+msgid "Incorrect!"
+msgstr "答錯了"
+
+msgid "Generating..."
+msgstr "正在出題…"
+
+msgid "New Hand"
+msgstr "開始練習"
+
+msgid "Next Hand"
+msgstr "下一題"
+
+msgid "Check"
+msgstr "核對答案"
