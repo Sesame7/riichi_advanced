@@ -720,8 +720,6 @@
         --felt-compass-content-width: calc(2 * var(--felt-wind-size) + 5.9 * var(--felt-round-font) + 14px);
         --felt-river-corridor: max(var(--felt-end-river-width), var(--felt-compass-content-width));
         --felt-side-axis: calc(50cqw - var(--felt-river-corridor) / 2 - var(--felt-river-gap) - var(--felt-side-river-depth) - var(--felt-wall-side-gap) - 0.65 * var(--felt-seat-unit));
-        --felt-center-width: min(var(--felt-river-corridor), calc(var(--felt-compass-content-width) + var(--felt-river-gap)));
-        --felt-center-height: min(var(--felt-compass-fit-height), calc(2 * (var(--felt-end-river-inset) - var(--felt-river-gap))));
         inset-inline-start: calc(-1 * var(--felt-board-shift));
         width: 100%;
         height: 100%;
@@ -918,7 +916,15 @@
       }
 
       #container.felt-game .game-board > .compass {
-        --felt-compass-side-width: calc(var(--felt-wind-size) + 4px);
+        /* Fit the panel inside the existing river spacing. */
+        --felt-compass-scale: 1;
+        --felt-center-width: min(var(--felt-river-corridor),
+          calc(var(--felt-compass-scale) * (var(--felt-compass-content-width) + var(--felt-river-gap))));
+        --felt-center-height: min(calc(var(--felt-compass-scale) * var(--felt-compass-fit-height)),
+          calc(2 * (var(--felt-end-river-inset) - var(--felt-river-gap))));
+        --felt-compass-wind-size: calc(var(--felt-compass-scale) * var(--felt-wind-size));
+        --felt-compass-side-width: calc(var(--felt-compass-wind-size) + 4px);
+        --felt-compass-track: calc(var(--felt-compass-scale) * var(--felt-compass-row));
         position: absolute;
         left: 50%;
         top: var(--felt-center-y);
@@ -928,9 +934,9 @@
         translate: -50% -50%;
         display: grid;
         grid-template:
-          "kamicha toimen shimocha" var(--felt-compass-row)
+          "kamicha toimen shimocha" var(--felt-compass-track)
           "kamicha round shimocha" minmax(0, 1fr)
-          "kamicha self shimocha" var(--felt-compass-row) /
+          "kamicha self shimocha" var(--felt-compass-track) /
           var(--felt-compass-side-width) minmax(0, 1fr) var(--felt-compass-side-width);
         align-items: center;
         justify-items: center;
@@ -960,7 +966,7 @@
       }
 
       #container.felt-game .compass .felt-round-summary {
-        font-size: var(--felt-round-font);
+        font-size: calc(var(--felt-compass-scale) * var(--felt-round-font));
       }
 
       #container.felt-game .compass > .direction {
@@ -1001,12 +1007,12 @@
         display: grid;
         place-items: center;
         flex: none;
-        width: var(--felt-wind-size);
-        height: var(--felt-wind-size);
+        width: var(--felt-compass-wind-size);
+        height: var(--felt-compass-wind-size);
         border-radius: 3px;
         background: #b0d6bb23;
         color: var(--felt-muted);
-        font-size: var(--felt-wind-font, 10px);
+        font-size: calc(var(--felt-compass-scale) * var(--felt-wind-font, 10px));
       }
 
       #container.felt-game .compass .direction > .wind-marker.highlighted {
@@ -1032,13 +1038,13 @@
         text-align: start;
         background: transparent;
         color: var(--felt-ink);
-        font-size: var(--felt-score-font);
+        font-size: calc(var(--felt-compass-scale) * var(--felt-score-font));
         line-height: 1;
         font-weight: 650;
       }
 
       #container.felt-game .compass .direction > .score-counter:is(.scientific, .scientific:hover) {
-        font-size: 10px;
+        font-size: calc(var(--felt-compass-scale) * 10px);
       }
 
       #container.felt-game .compass .direction > .score-counter > b {
@@ -1160,6 +1166,12 @@
         --felt-round-font: var(--felt-score-font);
         --felt-wind-size: clamp(19px, 0.4 * var(--felt-board-unit), 32px);
         --felt-wind-font: calc(0.55 * var(--felt-wind-size));
+      }
+
+      @container felt-board (min-width: 1600px) and (min-height: 780px) {
+        #container.felt-game .game-board > .compass {
+          --felt-compass-scale: 1.34;
+        }
       }
     }
 
