@@ -17,6 +17,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
   alias RiichiAdvanced.RoomState
   alias RiichiAdvanced.Utils
   alias RiichiAdvancedWeb.LanPreferences
+  alias RiichiAdvancedWeb.ScoringTestLive
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.Translations
   require Logger
@@ -231,13 +232,6 @@ defmodule RiichiAdvancedWeb.TrainerLive do
     """
   end
 
-  def get_selected_yaku(yaku_assigns) do
-    yaku_assigns
-    |> Enum.filter(& &1.selected)
-    |> Enum.group_by(& &1.list_name)
-    |> Enum.flat_map(fn {_list_name, yaku} -> Enum.map(yaku, &{&1.name, [&1.value, &1.value_name]}) end)
-  end
-  
   defp switch_to_ruleset(socket, ruleset) do
     ruleset = if ruleset != "custom" and List.keymember?(Constants.available_rulesets(), ruleset, 0), do: ruleset, else: "riichi"
     if socket.assigns.rules_ref == nil or ruleset != socket.assigns.room_state.ruleset do
@@ -592,7 +586,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
     %{state: state, seat: seat, yaku: yaku, minipoints: minipoints} = socket.assigns
     winner = state.winners[seat]
     values = fn yakus -> Map.new(yakus, fn {name, [value | _]} -> {name, value} end) end
-    correct = values.(get_selected_yaku(yaku)) == values.(winner.yaku) and
+    correct = values.(ScoringTestLive.get_selected_yaku(yaku)) == values.(winner.yaku) and
       (winner.minipoints == 0 or winner.minipoints == minipoints)
     {:noreply, assign(socket, correct: correct, state: %{state | visible_screen: :winner})}
   end

@@ -16,7 +16,6 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
   alias RiichiAdvanced.Utils
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.Translations
-  require Logger
 
   def mount(params, session, socket) do
     socket = socket
@@ -496,9 +495,6 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
               [am_hand | _] -> am_hand.missing_tiles
             end
           else
-            IO.inspect(state.ruleset, label: "ruleset")
-            IO.inspect(shanten, label: "shanten")
-            ai_state = put_in(ai_state.shanten, shanten)
             defn = Enum.at(defns, shanten, Enum.at(defns, 0, []))
             Match.get_waits(hand, [], defn, tile_behavior)
           end
@@ -863,7 +859,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       Map.has_key?(assigns, "ron") or Map.has_key?(assigns, "tsumo") ->
         # silent 4MB limit
         if byte_size(socket.assigns.config) <= 4 * 1024 * 1024 do
-          state = Map.put(socket.assigns.state, :available_seats, Rules.available_seats(socket.assigns.state.rules_ref))
+          state = socket.assigns.state
           seat = if socket.assigns.seat not in state.available_seats do :east else socket.assigns.seat end
           state = state
           |> Map.put(:ruleset, socket.assigns.ruleset)
@@ -961,7 +957,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
         try do
           :ets.delete(socket.assigns.rules_ref)
         rescue
-          err -> :ok
+          ArgumentError -> :ok
         end
       end
 

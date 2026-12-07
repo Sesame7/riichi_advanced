@@ -253,7 +253,6 @@
       box-sizing: border-box;
       gap: 8px;
       padding: 0 calc(var(--game-tool-size) + 10px) 0 var(--felt-edge);
-      --tile-size: clamp(16px, 5cqh, 24px);
     }
 
     #container.mobile-game .game-header :is(.revealed-tiles, .top-right-container) {
@@ -285,8 +284,6 @@
     }
 
     #container.mobile-game .game-toolbar {
-      position: absolute;
-      inset: 0 0 auto auto;
       display: flex;
       flex-direction: row;
       column-gap: 4px;
@@ -312,7 +309,6 @@
     #container.mobile-game > .game-actions > :is(.buttons, .call-buttons-container) {
       position: static;
       z-index: auto;
-      padding-block-start: 4px;
     }
 
     #container.mobile-game > .game-actions > .buttons {
@@ -342,7 +338,6 @@
       min-height: var(--game-tool-size);
       height: auto;
       max-width: 100%;
-      font-size: 14px;
       line-height: 1.2;
       padding: calc(4 * var(--game-ui-unit)) calc(8 * var(--game-ui-unit));
       justify-content: center;
@@ -353,49 +348,7 @@
     }
 
     #container.mobile-game > .hand-piano-container {
-      grid-area: keys;
-      position: relative;
-      inset: auto;
-      height: auto;
-      padding: 0;
       display: none;
-      flex-flow: row wrap;
-      justify-content: center;
-      overflow: auto;
-      max-height: 22cqh;
-      z-index: 32;
-    }
-
-    #container.mobile-game:has([data-game-panel="hand-piano-component"][aria-expanded="true"]) > .hand-piano-container {
-      display: flex;
-    }
-
-    #container.mobile-game > .hand-piano-container > .hand-piano-key {
-      inset: auto;
-      height: 44px;
-      box-sizing: border-box;
-      flex: 0 0 var(--hand-tile-width);
-      transform: none;
-      border: 1px solid #161616;
-      border-radius: 5px;
-      background: var(--odd-color);
-    }
-
-    #container.mobile-game > .hand-piano-container > .hand-piano-key::before,
-    #container.mobile-game > .hand-piano-container > .hand-piano-key::after {
-      display: none;
-    }
-
-    #container.mobile-game > .hand-piano-container > .hand-piano-key:nth-child(even) {
-      background: var(--even-color);
-    }
-
-    #container.mobile-game > .hand-piano-container > .hand-piano-key.selected {
-      background: var(--tile-back);
-    }
-
-    #container.mobile-game > .hand-piano-container > .hand-piano-key.draw:not(.draw + .draw) {
-      margin-left: var(--draw-gap);
     }
 
     #container.mobile-game .win-result {
@@ -567,7 +520,6 @@
       }
 
       #container.mobile-game > .game-board-frame {
-        background: color-mix(in srgb, var(--bg-color) 24%, black);
         border-radius: 8px;
       }
     }

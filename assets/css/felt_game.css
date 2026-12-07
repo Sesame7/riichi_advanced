@@ -49,7 +49,6 @@
     }
 
     #container.felt-game > .game-board-frame {
-      background: none;
       container-name: felt-board;
     }
 

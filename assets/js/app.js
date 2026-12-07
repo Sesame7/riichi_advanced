@@ -18,7 +18,8 @@
 import {DiscardWaitOverlay} from "./discard_wait_overlay";
 import {CopyRoomInvite, RoomCreationMods, RoomModPreferences, liveViewStorage, readLanPreferences, readSavedMods} from "./lan_preferences";
 
-let Hooks = {DiscardWaitOverlay, CopyRoomInvite};
+const Hooks = {DiscardWaitOverlay, CopyRoomInvite, RoomCreationMods, RoomModPreferences};
+let pressedElement = null;
 
 function getSortableHoverTarget(elem) {
   if (!elem) return null;
@@ -135,7 +136,7 @@ Hooks.SortableHand = {
       },
       onStart: () => {
         window.dragging = true;
-        window.mouseDownElement = null;
+        pressedElement = null;
       },
       onEnd: e => {
         const touch = !!this.touchDrag;
@@ -183,7 +184,6 @@ function pushBoundEvent(hook, element, binding) {
   else hook.pushEventTo(target, name, params);
 }
 
-window.mouseDownElement = null;
 function addCancellableClickListeners() {
   const doc = this.el.ownerDocument;
   let hoverTarget = null;
@@ -199,7 +199,7 @@ function addCancellableClickListeners() {
     if (event && !interrupted && (touchCancelled || this.el.hasAttribute("data-riichi-cut")) && this.liveSocket.isConnected()) {
       this.pushEvent("cancel_wait_selection", {});
     }
-    window.mouseDownElement = null;
+    pressedElement = null;
     interrupted = true;
   };
   const beginPress = event => {
@@ -216,21 +216,21 @@ function addCancellableClickListeners() {
   doc.addEventListener("pointercancel", interrupt, {capture: true, signal});
   doc.addEventListener("touchcancel", interrupt, {capture: true, signal});
   doc.addEventListener("mouseup", event => {
-    if (!this.el.contains(event.target)) window.mouseDownElement = null;
+    if (!this.el.contains(event.target)) pressedElement = null;
   }, {capture: true, signal});
   listenForInterruption(this.el, interrupt, signal);
   this.interruptPress = interrupt;
 
   this.el.addEventListener('mousedown', e => {
-    window.mouseDownElement = null;
+    pressedElement = null;
     if (!canPress(e)) return;
-    window.mouseDownElement = getCancellableClickTarget(e.target);
+    pressedElement = getCancellableClickTarget(e.target);
     // prevent double click if the first click was on a button
     ignoreDoubleClick = shouldIgnoreDoubleOrRightClick(e.target);
   });
   this.el.addEventListener('mouseup', e => {
-    const pressed = window.mouseDownElement;
-    window.mouseDownElement = null;
+    const pressed = pressedElement;
+    pressedElement = null;
     if (!pressed || !canPress(e) || pressed !== getCancellableClickTarget(e.target)) return;
     pushBoundEvent(this, pressed, "phx-cancellable-click");
   });
@@ -243,7 +243,7 @@ function addCancellableClickListeners() {
   });
   this.el.addEventListener('contextmenu', e => {
     e.preventDefault();
-    window.mouseDownElement = null;
+    pressedElement = null;
     const touch = isTouchShortcut(e);
     if (touch || shouldIgnoreDoubleOrRightClick(e.target)) {
       // A long press on a tile or control may be followed by a compatibility mouseup.
@@ -441,7 +441,7 @@ Hooks.ClickListener = {
   },
   destroyed() {
     this.pressListeners.abort();
-    window.mouseDownElement = null;
+    pressedElement = null;
   },
 };
 
@@ -608,8 +608,6 @@ Hooks.ImportModsButton = {
     });
   }
 }
-Hooks.RoomCreationMods = RoomCreationMods;
-Hooks.RoomModPreferences = RoomModPreferences;
 window.addEventListener("phx:export-mods", e => {
   navigator.clipboard.writeText(e.detail.mods);
 });

@@ -363,8 +363,6 @@ defmodule RiichiAdvancedWeb.GameLive do
     end
   end
 
-  defp clear_wait_preview(%{assigns: %{wait_request: nil}} = socket), do: socket
-
   defp clear_wait_preview(socket) do
     socket |> clear_wait_score() |> cancel_wait_queries() |> assign(wait_request: nil)
   end
