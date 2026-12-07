@@ -982,12 +982,14 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
 
       socket = retrieve_yaku_lists(socket)
 
+      seats = Rules.available_seats(rules_ref)
       state = socket.assigns.state
       |> Map.put(:rules_ref, rules_ref)
-      |> Map.put(:available_seats, Rules.available_seats(rules_ref))
+      |> Map.put(:available_seats, seats)
       |> Map.put(:rules_text, %{})
       |> Map.put(:rules_text_order, [])
-      |> Map.put(:players, Map.new([:east, :south, :west, :north], fn seat -> {seat, %Player{}} end))
+      |> Map.put(:players, Map.new(seats, &{&1, %Player{}}))
+      |> Map.put(:marking, Map.new(seats, &{&1, []}))
       |> Actions.trigger_event("after_initialization", %{seat: :east}) # to populate rules tabs
       |> Actions.trigger_event("after_start", %{seat: :east}) # to populate tile alliases
       socket = assign(socket, :state, state)
