@@ -32,6 +32,13 @@ curl -f http://127.0.0.1:4004/health
 
 收益预览适用于支持的标准三麻、四麻配置，以已公开信息和普通荣和、自摸为前提。其他变种和上游实验功能沿用原版能力，未列入日常验收。
 
+### 问题清单
+
+- 下游牌河的横牌曾撑宽其他排，现按行计宽。复现时在第一排插入一张横牌，比较下一排普通牌的位置。 [牌河回归用例](../test/riichi_advanced/pond_component_test.exs)
+- 上游默认三麻和四麻仍需补齐抢杠振听。自己舍过 9 筒，后来听 6／9 筒时，别家加杠 6 筒应禁止抢杠。下游保留现有规则修复。 [规则回归用例](../test/riichi_advanced/wait_preview_test.exs)
+- 死听立直的 AI 行为已有上游记录，暂缓调整。 [Issue #33](https://github.com/EpicOrange/riichi_advanced/issues/33)
+- 普通荣和的历史舍牌振听、公开宝牌计数、缺失 Mod 的预设防崩溃和二杯口符数均已由上游提供。 [#187](https://github.com/EpicOrange/riichi_advanced/pull/187) · [#189](https://github.com/EpicOrange/riichi_advanced/pull/189)
+
 ## iPhone 真机验收
 
 在 Safari 和通过「添加到主屏幕」打开的 Web App 中分别执行。
