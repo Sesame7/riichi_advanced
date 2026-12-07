@@ -820,10 +820,10 @@
         width: max-content;
         height: auto;
         display: grid;
-        grid-template-columns: repeat(calc(var(--felt-river-columns) + var(--felt-river-extension)), minmax(var(--felt-discard-width), max-content));
+        grid-template-columns: repeat(calc(var(--felt-river-columns) + var(--felt-river-extension)), var(--felt-discard-width));
         grid-auto-rows: var(--tile-size);
         column-gap: var(--felt-discard-gap);
-        align-items: center;
+        align-items: end;
         justify-items: start;
         transform: none;
         transform-style: flat;
@@ -838,6 +838,7 @@
       #container.felt-game .pond-region > .pond > .tile {
         grid-column: var(--felt-discard-column);
         grid-row: var(--felt-discard-row);
+        inset-inline-start: calc(var(--felt-sideways-before, 0) * (var(--tile-size) - var(--felt-discard-width)));
         order: 0;
         pointer-events: auto;
       }
@@ -863,7 +864,7 @@
         position: absolute;
         top: 0;
         left: calc(100% + var(--felt-side-continuation-gap));
-        grid-template-columns: repeat(3, minmax(var(--felt-discard-width), max-content));
+        grid-template-columns: repeat(3, var(--felt-discard-width));
         margin: 0;
       }
 

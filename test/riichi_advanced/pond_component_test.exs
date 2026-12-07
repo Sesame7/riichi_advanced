@@ -11,18 +11,26 @@ defmodule RiichiAdvanced.PondComponentTest do
     {:ok, socket} = PondComponent.mount(%Socket{assigns: %{__changed__: %{}}})
     pond = Enum.map(@pond_faces, &Utils.to_tile/1)
 
-    for {seat, four_rows?, primary, first_tail} <- [
-      {:self, false, ["3", "10"], 26},
-      {:kamicha, false, ["4", "8"], 26},
-      {:shimocha, false, ["4", "8"], 26},
-      {:self, true, ["4", "6"], 24}
+    for {seat, four_rows?, columns, primary, first_tail} <- [
+      {:self, false, 8, ["3", "10"], 26},
+      {:kamicha, false, 6, ["4", "8"], 26},
+      {:shimocha, false, 6, ["4", "8"], 26},
+      {:self, true, 6, ["4", "6"], 24}
     ] do
       assigns = Map.merge(socket.assigns, %{id: "pond #{seat}", pond: pond, direction: seat,
         four_rows?: four_rows?, felt_layout: true, riichi_index: 2})
       html = assigns |> PondComponent.render() |> Phoenix.HTML.Safe.to_iodata() |> IO.iodata_to_binary()
-      slots = Regex.scan(~r/--felt-discard-row: (\d+); --felt-discard-column: (\d+)/, html, capture: :all_but_first)
+      slots = Regex.scan(
+        ~r/--felt-discard-row: (\d+); --felt-discard-column: (\d+)(?:; --felt-sideways-before: (\d+))?/,
+        html,
+        capture: :all_but_first
+      )
 
       assert length(slots) == length(pond)
+      assert Enum.at(slots, 2) == ["1", "3"]
+      assert Enum.at(slots, 3) == ["1", "4", "1"]
+      assert Enum.at(slots, columns) == ["2", "1"]
+      assert Enum.at(slots, columns + 3) == ["2", "4"]
       assert Enum.at(slots, first_tail - 1) == primary
       assert Enum.at(slots, first_tail) == ["1", "1"]
       assert html =~ "secondary-pond"

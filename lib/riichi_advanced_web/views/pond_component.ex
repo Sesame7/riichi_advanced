@@ -25,7 +25,10 @@ defmodule RiichiAdvancedWeb.PondComponent do
     ~H"""
     <div class={["pond-region", @four_rows? && "four-rows"]} data-seat={@direction}>
       <%
-        {main_pond, continuation} = layout_discards(Enum.with_index(@pond), assigns)
+        tiles = Enum.with_index(@pond, fn tile, index ->
+          {tile, index, Utils.get_tile_class(tile, index, assigns)}
+        end)
+        {main_pond, continuation} = layout_discards(tiles, assigns)
       %>
       <div class={[@id, @highlight? and continuation == [] && "highlight"]}>
         <.discard_tiles entries={main_pond} pond={assigns} />
@@ -39,11 +42,11 @@ defmodule RiichiAdvancedWeb.PondComponent do
 
   defp discard_tiles(assigns) do
     ~H"""
-    <%= for {{tile, index}, position} <- @entries do %>
+    <%= for {{tile, index, classes}, position} <- @entries do %>
       <% mark = marking_class(@pond, index) %>
       <% markable? = mark == "markable" %>
       <div
-        class={Utils.get_tile_class(tile, index, @pond, List.wrap(mark))}
+        class={classes ++ List.wrap(mark)}
         style={position}
         phx-cancellable-click={if markable?, do: "mark_tile"}
         phx-target={if markable?, do: @pond.myself}
@@ -66,25 +69,35 @@ defmodule RiichiAdvancedWeb.PondComponent do
     limit = 24 + extension
     {main, tail} = Enum.split(tiles, limit)
 
-    main = Enum.map(main, fn {_, index} = tile ->
-      {row, col} = if index < 24,
+    main = position_discards(main, fn index ->
+      if index < 24,
         do: {div(index, columns) + 1, rem(index, columns) + 1},
         else: {rows, columns + index - 23}
-
-      {tile, grid_position(row, col)}
     end)
 
-    tail = Enum.map(tail, fn {_, index} = tile ->
+    tail = position_discards(tail, fn index ->
       slot = index - limit
       # Leave space for the two extended cells in the last primary row.
       slot = if slot >= (rows - 1) * tail_columns, do: slot + extension, else: slot
-      {tile, grid_position(div(slot, tail_columns) + 1, rem(slot, tail_columns) + 1)}
+      {div(slot, tail_columns) + 1, rem(slot, tail_columns) + 1}
     end)
 
     {main, tail}
   end
 
-  defp grid_position(row, col), do: "--felt-discard-row: #{row}; --felt-discard-column: #{col}"
+  defp position_discards(tiles, slot) do
+    {entries, _} = Enum.map_reduce(tiles, {nil, 0}, fn {_, index, classes} = tile, {previous_row, count} ->
+      {row, col} = slot.(index)
+      sideways_before = if row == previous_row, do: count, else: 0
+      style = "--felt-discard-row: #{row}; --felt-discard-column: #{col}"
+      style = if sideways_before == 0, do: style, else: style <> "; --felt-sideways-before: #{sideways_before}"
+
+      count = if "sideways" in classes and "hidden" not in classes, do: sideways_before + 1, else: sideways_before
+      {{tile, style}, {row, count}}
+    end)
+
+    entries
+  end
 
   defp marking_class(pond, index) do
     cond do
