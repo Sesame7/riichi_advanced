@@ -593,13 +593,14 @@
 
   #container.felt-game .game-auto {
     --game-auto-height: min(calc(39 * var(--game-ui-unit)), calc(var(--game-rail-face-height) + 7px));
+    --game-auto-max-width: max(100px, calc(var(--game-auto-lane-end) - var(--game-rail-start) - var(--game-tool-size) - 3px));
     position: absolute;
     inset: 50% auto auto calc(100% + 3px);
     translate: 0 -50%;
     display: flex;
     align-items: center;
     width: max-content;
-    max-width: max(100px, calc(var(--game-auto-lane-end) - var(--game-rail-start) - var(--game-tool-size) - 3px));
+    max-width: var(--game-auto-available-width, var(--game-auto-max-width));
     pointer-events: auto;
   }
 

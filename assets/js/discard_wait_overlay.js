@@ -38,14 +38,19 @@ function fitPreview(slot, table, view) {
 }
 
 function fitSidePanel(table, board, view) {
-  const panel = table.querySelector(".game-help:not([hidden])") ?? table.querySelector(":scope > .game-wait-score");
+  const auto = table.querySelector(".game-auto:not([hidden])");
+  const panel = table.querySelector(".game-help:not([hidden])") ?? auto ?? table.querySelector(":scope > .game-wait-score");
   if (!panel?.getClientRects().length || !board) return;
 
-  const {left, top} = panel.getBoundingClientRect();
+  const {left, top, bottom: panelBottom} = panel.getBoundingClientRect();
   const {right, bottom} = board.getBoundingClientRect();
   const maxHeight = parseFloat(view.getComputedStyle(panel).maxHeight);
-  const panelBottom = Math.min(bottom, Number.isFinite(maxHeight) ? top + maxHeight : bottom);
-  const edge = clearRightEdge(table, {left, top, bottom: panelBottom, right: right - 5}, panel);
+  const notes = panel.querySelector(".game-auto-info[open] .game-auto-descriptions");
+  const notesHeight = notes ? parseFloat(view.getComputedStyle(notes).maxHeight) || notes.offsetHeight : 0;
+  const reserveTop = notes ? notes.getBoundingClientRect().bottom - notesHeight : top;
+  const heightLimit = Number.isFinite(maxHeight) ? top + maxHeight : bottom;
+  const reserveBottom = Math.min(bottom, panel === auto ? panelBottom : heightLimit);
+  const edge = clearRightEdge(table, {left, top: reserveTop, bottom: reserveBottom, right: right - 5}, panel);
   panel.style.setProperty("--game-panel-clear-width", `${Math.max(96, edge - left)}px`);
 }
 

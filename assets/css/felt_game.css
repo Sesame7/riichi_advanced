@@ -1127,11 +1127,18 @@
       }
 
       main #container.mobile-game.felt-game {
-        --game-ui-unit: clamp(1px, calc((min(100svh, 62.5svw) + 360px) / 990), 2.15px);
+        --game-ui-space: min(100svh, 62.5svw);
+        --game-ui-unit: clamp(1px, calc((var(--game-ui-space) + 360px
+          + clamp(0px, 1.75 * (var(--game-ui-space) - 900px), 360px)) / 990), 2.55px);
         --game-wait-score-width: clamp(278px, calc(122px + 25svh), 520px);
         --felt-hand-width-limit: clamp(56px, 5cqw, clamp(70px, 8.6cqh, 128px));
-        --felt-list-width: clamp(224px, 14cqw, max(312px, calc(208 * var(--game-ui-unit))));
+        --felt-list-width: clamp(224px, max(14cqw, calc(170 * var(--game-ui-unit))),
+          max(312px, calc(208 * var(--game-ui-unit))));
         --felt-result-fit: 66cqh;
+      }
+
+      #container.felt-game .game-auto {
+        --game-auto-available-width: var(--game-panel-clear-width, var(--game-auto-max-width));
       }
 
       #container.felt-game .game-results .renchan-choice-container {
