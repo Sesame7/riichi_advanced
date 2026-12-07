@@ -87,7 +87,7 @@ defmodule RiichiAdvancedWeb.IndexLive do
       <div class="index-version"><a href="https://github.com/EpicOrange/riichi_advanced/blob/main/CHANGELOG.md"><%= @version %></a></div>
       <div class="index-bottom-buttons">
         <button phx-click="goto_about"><%= t(@lang, "About") %></button>
-        <button><a href="https://github.com/EpicOrange/riichi_advanced" target="_blank"><%= t(@lang, "Source") %></a></button>
+        <button><a href={Constants.source_url()} target="_blank"><%= t(@lang, "Source") %></a></button>
         <button><a href="https://discord.gg/5QQHmZQavP" target="_blank"><%= t(@lang, "Discord") %></a></button>
         <button phx-click="goto_trainer"><%= t(@lang, "Scoring practice") %></button>
         <button phx-click="goto_scoringtest"><%= t(@lang, "Scorer") %></button>

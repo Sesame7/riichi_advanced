@@ -33,6 +33,10 @@ Join the [Discord](https://discord.gg/5QQHmZQavP) for development updates and bu
 
 If interested in contributing, check out the [contributing doc](CONTRIBUTING.md)!
 
+## LAN downstream
+
+The `codex/downstream` branch builds on [EpicOrange's Riichi Advanced](https://github.com/EpicOrange/riichi_advanced) and retains the [AGPL-3.0 license](LICENSE). It focuses on standard three- and four-player riichi with common mods. See the [LAN guide](documentation/local-deployment.md) for features, installation, updates, and rollback.
+
 ## Table of contents
 
 - [Changelog](#changelog)

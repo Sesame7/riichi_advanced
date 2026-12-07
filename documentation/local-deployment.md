@@ -1,5 +1,7 @@
 # 局域网部署与更新
 
+下游分支 `codex/downstream` 主要维护标准三麻、四麻和常用 Mod。增强范围包括响应式牌桌与结算、触屏取消与二次确认、听牌和一向听辅助、和牌收益、局域网偏好与邀请、中文界面及原生计分练习。 [上游项目](https://github.com/EpicOrange/riichi_advanced) · [下游源码](https://github.com/Sesame7/riichi_advanced/tree/codex/downstream) · [AGPL-3.0](../LICENSE)
+
 准备 Erlang/Elixir、Node.js/npm、Rust/Cargo、`jq` 和 `z3`。首次安装后从局域网访问 `http://<主机 IP>:4004/`。
 
 ```sh
@@ -10,19 +12,25 @@ npm ci --prefix assets
 HTTP_PORT=4004 SESSION_COOKIE_KEY=_riichi_advanced_4004 mix phx.server
 ```
 
-更新现有实例前，先在独立工作树完成验证，记录 `git rev-parse HEAD`，确认当前没有进行中的牌局。随后在服务工作目录更新并启动。
+更新前在独立工作树验证，并用标签保留当前 `HEAD`。随后在服务工作目录快进更新。重启会结束实例中的对局。
 
 ```sh
 systemctl --user stop riichi-mobile-4004.service
 git pull --ff-only
 mix deps.get --check-locked
 npm ci --prefix assets
-mix compile && mix esbuild riichi_advanced
+mix compile --force && mix esbuild riichi_advanced
 systemctl --user start riichi-mobile-4004.service
 curl -f http://127.0.0.1:4004/health
 ```
 
-首次以终端命令启动的实例可用 `Ctrl-C` 停止，再执行相同的 Git 和构建步骤。保留原来的实例环境变量。需要回退时，停服后用 `git switch --detach <先前提交>` 切回并重新构建、启动，再次升级时切回 `codex/downstream`。
+首次以终端命令启动的实例可用 `Ctrl-C` 停止，再执行相同的 Git 和构建步骤。保留原来的实例环境变量。需要回退时，停服后用 `git switch --detach <回退标签>` 切回，按该版本的锁文件恢复依赖，再重新编译并启动。再次升级时切回 `codex/downstream`。界面中的「源码」链接对应实际构建的提交。
+
+## 维护范围
+
+部署配置、界面和交互、学习辅助、房间便利功能、中文和练习入口分别保持小范围接入。优先复用原生规则、计分与回放，合并上游后以等价测试确认可移除的本地修复。下游问题在本地解决。准备反馈给上游时，先核对已有 Issue 和最小复现。
+
+收益预览适用于支持的标准三麻、四麻配置，以已公开信息和普通荣和、自摸为前提。其他变种和上游实验功能沿用原版能力，未列入日常验收。
 
 ## iPhone 真机验收
 
