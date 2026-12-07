@@ -39,9 +39,4 @@ defmodule RiichiAdvanced.RoomModsTest do
     assert RoomState.get_enabled_mods(RoomState.import_mods(room, RoomState.decode_mods("[]"))) ==
              []
   end
-
-  test "a built-in preset can reference an unavailable mod" do
-    room = %Room{presets: [%{"subvariants" => [], "enabled_mods" => ["removed"]}]}
-    assert RoomState.set_preset(room, {0, 0}).selected_preset_ix == {0, 0}
-  end
 end

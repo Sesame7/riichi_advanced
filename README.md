@@ -33,9 +33,9 @@ Join the [Discord](https://discord.gg/5QQHmZQavP) for development updates and bu
 
 If interested in contributing, check out the [contributing doc](CONTRIBUTING.md)!
 
-## LAN downstream
+## 局域网版
 
-The `codex/downstream` branch builds on [EpicOrange's Riichi Advanced](https://github.com/EpicOrange/riichi_advanced) and retains the [AGPL-3.0 license](LICENSE). It focuses on standard three- and four-player riichi with common mods. See the [LAN guide](documentation/local-deployment.md) for features, installation, updates, and rollback.
+本版基于 EpicOrange 的 Riichi Advanced，主要用于三麻和四麻。支持手机和桌面牌桌、触屏二次确认、听牌与收益预览、房间邀请、Mod 记忆和中文计分练习。[上游项目](https://github.com/EpicOrange/riichi_advanced) · [本版源码](https://github.com/Sesame7/riichi_advanced) · [AGPL-3.0](LICENSE)
 
 ## Table of contents
 
@@ -115,47 +115,18 @@ Check out [CONTRIBUTING.md](/CONTRIBUTING.md) for more details.
 
 Monetary contributions are not accepted at this time.
 
-## Running the server locally (MacOS, Linux)
+## Running the server locally
 
-First, install Elixir (≥ 1.14), `npm`, `z3`, `jq`, and the Rust toolchain via `rustup`.
-
-Then run:
-
-    git clone "https://github.com/EpicOrange/riichi_advanced.git"
-    cd riichi_advanced
-
-    # Get locked dependencies
-    mix deps.get --check-locked
-    (cd assets && npm ci)
-
-    # Start the server
-    HTTP_PORT=4001 iex -S mix phx.server
-
-Open http://localhost:4001 on the host or use the host's LAN address and port 4001 from another device. Phoenix live-reloads changes to Elixir, JavaScript, and CSS during development.
-
-To run a second checkout, use a different port and Cookie name.
-
-    HTTP_PORT=4002 SESSION_COOKIE_KEY=_riichi_advanced_4002 iex -S mix phx.server
-
-Set a separate `SECRET_KEY` in the environment for each instance if sessions should survive a restart. Development generates a key at startup when the variable is absent. Production requires the variable.
-
-If it complains about a daemon not running, open a separate terminal and run `epmd` (Erlang Port Mapper Daemon), and try again.
-
-## Running the server locally (not MacOS/Linux)
-
-If you want to run your own instance of Riichi Advanced, see [INSTALL.md](/INSTALL.md) for instructions and troubleshooting.
+局域网安装、启动和上游同步见[安装说明](INSTALL.md)。
 
 ## Technical notes
 
-If you're interested in the technicals, there are basically five moving parts to Riichi Advanced, each solving one of the five main challenges that came up during its development:
+The upstream project describes its architecture in [technical notes](documentation/technical_notes.md).
 
 - __Custom DSL to define rulesets!__ Originally, mahjong rulesets were represented by rigid JSON objects with various `jq` query files acting as 'mods'. To avoid technical overhead and allow players to write their own mods without possible vulnerabilities from writing raw `jq`, a DSL called MahjongScript was created to compile down to a safe subset of `jq`. Its compiler can be found [here](/lib/riichi_advanced/majs/compiler.ex).
 - __Solving for joker tiles via constraint solving!__ The challenge was to encode these custom rulesets into SMT, generating SMTLIB2 constraints and sending it to Z3 to enumerate all joker tile assignments. If you're a SMT nerd you should definitely give the encoding a once-over, it can be found [here](/lib/riichi_advanced/game/smt.ex).
 - __Profiling and optimization!__ Riichi Advanced used to be a lot laggier than it is now! Profiling using Elixir's `:fprof` revealed that a single function (`match`) was the hot loop. Rewriting It In Rust (actually, several algorithmic improvements, but also Rust) resolved many performance problems to the point of playability. The Rust package can be found [here](/native/riichiadvanced_match/src).
-- __Automated deploy!__ All games are in-memory (no database) so updates pushed to GitHub will automatically spin up a fresh server and push all game state to it, so that those running in-memory games do not terminate. It's basically scuffed blue-green cutover. Most of the deploy code is server-side (private) but the discovery and cutover part can be found [here](/lib/riichiadvanced/admin.ex).
 - __Fault tolerance!__ It's an Elixir project, so any crashing subprocess (like game states) just get restarted. Writing a usable supervision tree took several design iterations, but has settled on `Application` -> `GameSessionSupervisor` -> (many) `GameSupervisor` -> `GameState`. The application root is [here](/lib/riichiadvanced/application.ex).
-
-A longer version of this can be found in [technical_notes.md](documentation/technical_notes.md). If you like solving these kinds of problems, consider joining the [Discord](https://discord.gg/5QQHmZQavP)! We have a lot of problems.
 
 ## Links to all documentation
 

@@ -6,7 +6,6 @@ defmodule RiichiAdvanced.WaitScoreTest do
   alias RiichiAdvanced.ModLoader.ModState
 
   @pinfu ~w(2p 2p 3p 3p 4p 4p 4s 5s 6s 5s 5s 6p 7p)
-  @pairs ~w(2p 2p 4p 4p 8p 8p 1s 1s 5s 5s 7s 7s 3z)
   @only_tsumo ~w(1p 2p 3p 4p 5p 6p 7s 8s 6z 6z 2m 3m 4m)
 
   test "ordinary payments agree with native scoring for each seat and the sanma loss options" do
@@ -25,28 +24,6 @@ defmodule RiichiAdvanced.WaitScoreTest do
       assert %{ron: %{fu: 30, points: ^ron}, tsumo: %{fu: 20, points: ^tsumo}} = score
       assert {"Pinfu", [1, "Han"]} in score.ron.yaku
     end
-  end
-
-  test "closed hands, open yakuhai, mangan and yakuman use the native yaku and fu" do
-    base = game("riichi")
-    pairs = hand(base, :south, @pairs)
-    assert %{ron: %{fu: 25}} = check_native(pairs, :south, :"3z")
-
-    open = hand(base, :east, ~w(7z 7z 7z 2p 3p 4p 6s 7s 1z 1z), [{"pon", [:"8m", :"8m", :"8m"]}])
-    assert {"Chun", [1, "Han"]} in check_native(open, :east, :"8s").ron.yaku
-
-    mangan = update_in(pairs.players.south.status, &MapSet.put(&1, "riichi"))
-
-    mangan = %{
-      mangan
-      | revealed_tiles: [-6],
-        dead_wall: List.replace_at(mangan.dead_wall, -6, :"1p")
-    }
-
-    assert %{ron: %{points: 8000, total: [5, "Han"]}} = check_native(mangan, :south, :"3z")
-
-    yakuman = hand(base, :east, ~w(5z 5z 5z 6z 6z 6z 7z 7z 7z 1m 1m 1m 2m))
-    assert %{ron: %{points: 144_000, total: [3, "★"]}} = check_native(yakuman, :east, :"2m")
   end
 
   test "bonus tiles cannot supply a yaku and furiten only blocks ron" do

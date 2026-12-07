@@ -249,16 +249,16 @@ defmodule RiichiAdvancedWeb.GameLive do
 
   def render(assigns) do
     wait_panel = case {assigns.wait_request, assigns.wait_preview} do
-      {%{id: id, source: source, snapshot: %{index: index}, score: score}, waits}
+      {%{id: id, source: source, score: score}, waits}
           when (is_list(waits) and waits != []) or (is_nil(waits) and not is_nil(score)) ->
         waits = waits || []
         score = if score, do: Map.put(score, :count,
           Enum.find_value(waits, fn {tile, count, _} -> if tile == score.tile, do: count end))
-        %{kind: :waits, source: source, index: index, waits: waits, request_id: id,
+        %{kind: :waits, waits: waits, request_id: id,
           details?: source in [:selected, :current] and felt_player?(assigns.viewer, assigns.seat, assigns.tutorial_state),
           score: score}
-      {%{source: source, snapshot: %{index: index}}, {:effective_draws, [_ | _] = draws}} ->
-        %{kind: :effective_draws, source: source, index: index, waits: draws}
+      {%{}, {:effective_draws, [_ | _] = draws}} ->
+        %{kind: :effective_draws, waits: draws}
       _ -> nil
     end
     candidates = if assigns.discard_candidate_request, do: assigns.discard_candidate_request.hints, else: %{}

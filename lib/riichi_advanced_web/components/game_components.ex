@@ -498,14 +498,11 @@ defmodule RiichiAdvancedWeb.GameComponents do
     <div
       id="discard-wait-preview"
       class="discard-wait-preview"
-      data-analysis-kind={@analysis.kind}
-      data-wait-index={@analysis.index}
-      data-wait-source={@analysis.source}
       role="status"
       aria-label={t(@lang, "Estimated unseen")}
     >
       <div class="discard-wait-tiles">
-        <span class="discard-wait-icon" data-wait-icon={@analysis_icon} title={@analysis_description} role="img" aria-label={@analysis_description}>
+        <span class="discard-wait-icon" title={@analysis_description} role="img" aria-label={@analysis_description}>
           <.game_icon name={@analysis_icon} />
         </span>
         <span :if={@common_label} class="discard-wait-label">{wait_label(@lang, @common_label)}</span>
@@ -513,8 +510,6 @@ defmodule RiichiAdvancedWeb.GameComponents do
           :for={{{tile, count, label}, index} <- Enum.with_index(@analysis.waits)}
           tag_name={if @analysis[:details?], do: "button", else: "div"}
           class={["discard-wait-tile", count == 0 && "discard-wait-exhausted"]}
-          data-wait-tile={Utils.tile_to_string(tile)}
-          data-wait-count={count}
           data-wait-score-control={if @analysis[:details?], do: ""}
           {if @analysis[:details?], do: %{type: "button"}, else: %{}}
           phx-click={if @analysis[:details?], do: "preview_win_score"}
@@ -554,8 +549,8 @@ defmodule RiichiAdvancedWeb.GameComponents do
       <div class="game-panel-body" aria-live="polite">
         <%= if is_map(@score.result) do %>
           <div class="wait-score-methods">
-            <.wait_score_method method="ron" title={t(@lang, "Ron")} result={@score.result.ron} lang={@lang} />
-            <.wait_score_method method="tsumo" title={t(@lang, "Tsumo")} result={@score.result.tsumo} lang={@lang} />
+            <.wait_score_method title={t(@lang, "Ron")} result={@score.result.ron} lang={@lang} />
+            <.wait_score_method title={t(@lang, "Tsumo")} result={@score.result.tsumo} lang={@lang} />
           </div>
           <small class="wait-score-note">{t(@lang, "Excludes conditional yaku, ura dora, honba and riichi sticks.")}</small>
         <% else %>
@@ -566,16 +561,15 @@ defmodule RiichiAdvancedWeb.GameComponents do
     """
   end
 
-  attr :method, :string, required: true
   attr :title, :string, required: true
   attr :result, :any, required: true
   attr :lang, :string, required: true
   defp wait_score_method(assigns) do
     ~H"""
-    <div data-win-method={@method}>
+    <div>
       <div class="wait-score-method-title">
         <b>{@title}</b>
-        <strong :if={is_map(@result) and @result.points} data-win-points={@result.points}>{Utils.try_integer(@result.points)}</strong>
+        <strong :if={is_map(@result) and @result.points}>{Utils.try_integer(@result.points)}</strong>
       </div>
       <%= if is_map(@result) do %>
         <div class="wait-score-summary">
@@ -746,11 +740,8 @@ defmodule RiichiAdvancedWeb.GameComponents do
 
   defp extraction_calls(rules_ref) do
     for {name, button} <- Rules.get(rules_ref, "buttons", %{}),
-        role = Map.get(button, "msg_name", name),
-        role in ["pei", "nukidora"],
-        reduce: %{} do
-      calls -> Map.update(calls, Map.get(button, "call_name", name), [role], &[role | &1])
-    end
+        Map.get(button, "msg_name", name) in ["pei", "nukidora"],
+        do: Map.get(button, "call_name", name)
   end
 
   defp action_target(%{mobile_layout: true, viewer: seat, seat: seat, marking: false} = assigns) do

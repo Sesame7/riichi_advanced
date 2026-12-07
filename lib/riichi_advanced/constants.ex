@@ -1,8 +1,10 @@
 defmodule RiichiAdvanced.Constants do
-  @revision System.cmd("git", ["rev-parse", "--short", "HEAD"]) |> elem(0) |> String.trim()
-  @version "v1.5.4." <> @revision
+  @revision (case System.cmd("git", ["rev-parse", "--short", "HEAD"], stderr_to_stdout: true) do
+    {sha, 0} -> String.trim(sha)
+    _ -> "v1.0"
+  end)
 
-  def version, do: @version
+  def version, do: "v1.0"
   def source_url, do: "https://github.com/Sesame7/riichi_advanced/tree/#{@revision}"
 
   @to_tile %{"1m"=>:"1m", "2m"=>:"2m", "3m"=>:"3m", "4m"=>:"4m", "5m"=>:"5m", "6m"=>:"6m", "7m"=>:"7m", "8m"=>:"8m", "9m"=>:"9m", "10m"=>:"10m", "0m"=>:"0m",

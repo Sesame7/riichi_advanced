@@ -766,10 +766,6 @@
     font-size: 0.85em;
   }
 
-  #container.felt-game .hand :is([data-exposure="north"], [data-exposure="flower"]) .exposed-tiles-marker {
-    display: none;
-  }
-
   #container.felt-game .game-board > .hand > .flowers .exposed-tiles-pile > .tile {
     --tile-scale-factor: 0.87;
   }

@@ -4,11 +4,10 @@ defmodule RiichiAdvanced.MixProject do
   def project do
     [
       app: :riichi_advanced,
-      version: "0.1.0",
+      version: "1.0.0",
       elixir: "~> 1.14",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
-      aliases: aliases(),
       deps: deps(),
       listeners: [Phoenix.CodeReloader]
     ]
@@ -68,28 +67,6 @@ defmodule RiichiAdvanced.MixProject do
       # deps for delta (vendored)
       {:diffy, "~> 1.1"},
       {:diff_match_patch, github: "pzingg/diff_match_patch"}, # for Dmp.Diff.cleanup_semantic()
-    ]
-  end
-
-  # Aliases are shortcuts or tasks specific to the current project.
-  # For example, to install project dependencies and perform other setup tasks, run:
-  #
-  #     $ mix setup
-  #
-  # See the documentation for `Mix` for more info on aliases.
-  defp aliases do
-    [
-      # setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
-      # "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
-      # "ecto.reset": ["ecto.drop", "ecto.setup"],
-      # setup: ["deps.get", "assets.setup", "assets.build"],
-      # test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
-      # "assets.setup": ["esbuild.install --if-missing"],
-      # "assets.build": ["esbuild riichi_advanced"],
-      # "assets.deploy": [
-      #   "esbuild riichi_advanced --minify",
-      #   "phx.digest"
-      # ]
     ]
   end
 end

@@ -1,6 +1,6 @@
 defmodule RiichiAdvancedWeb.PondComponent do
-  alias RiichiAdvanced.GameState.Debug
   alias RiichiAdvanced.Utils
+  import RiichiAdvancedWeb.HandComponent, only: [debug_tile: 1]
   use RiichiAdvancedWeb, :live_component
 
   def mount(socket) do
@@ -112,20 +112,6 @@ defmodule RiichiAdvancedWeb.PondComponent do
     {ix, _} = Integer.parse(index)
     GenServer.cast(socket.assigns.game_state, {:mark_tile, socket.assigns.viewer, socket.assigns.seat, ix, :discard})
     {:noreply, socket}
-  end
-
-  # may be untrusted input, so we must validate
-  @valid_tile_regex ~r/^[0-9]+[a-z]$/
-  @valid_attr_regex ~r/^[a-zA-Z0-9_]+$/
-  def debug_tile(tile) do
-    if Debug.debug_hands() do
-      attrs = Utils.get_attrs(tile)
-      tile_id = Utils.strip_attrs(tile)
-      if Regex.match?(@valid_tile_regex, Atom.to_string(tile_id)) and Enum.all?(attrs, &Regex.match?(@valid_attr_regex, &1)) do
-        attr_string = Enum.map_join(attrs, &"<span>#{&1}</span>")
-        "<span class=\"tile-debug\">#{tile_id}#{attr_string}</span>"
-      else "" end
-    else "" end
   end
 
   def update(%{reset_discard_animation: ref}, socket) do

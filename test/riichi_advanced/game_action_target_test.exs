@@ -34,12 +34,10 @@ defmodule RiichiAdvancedWeb.GameActionTargetTest do
     %{state: state}
   end
 
-  test "the current public discard keeps its index when faces repeat", %{state: state} do
-    state =
-      state
-      |> put_in([:players, :east, Access.key(:pond)], [:"5p", :"0p", :"5p"])
-      |> put_in([:players, :south, Access.key(:buttons)], ["pon", "skip"])
-      |> Map.put(:actions, [%{action: :discard, seat: :east, tile: :"5p"}])
+  test "only the matching public discard gets an indicator", %{state: state} do
+    state = put_in(state.players.east.pond, [:"5p", :"0p", :"5p"])
+    state = put_in(state.players.south.buttons, ["pon", "skip"])
+    state = %{state | actions: [%{action: :discard, seat: :east, tile: :"5p"}]}
 
     assert GameActionTarget.for_player(state, :south) == {:east, {:discard, 2}}
 
@@ -47,14 +45,6 @@ defmodule RiichiAdvancedWeb.GameActionTargetTest do
              nil
 
     assert GameActionTarget.for_player(%{state | visible_screen: :winner}, :south) == nil
-  end
-
-  test "a stale or concealed discard never gets an indicator", %{state: state} do
-    state =
-      state
-      |> put_in([:players, :south, Access.key(:buttons)], ["pon"])
-      |> Map.put(:actions, [%{action: :discard, seat: :east, tile: :"5p"}])
-
     for pond <- [[:"0p"], [{:"5p", ["_facedown"]}], [], [{:"5p", ["_concealed"]}]] do
       assert GameActionTarget.for_player(put_in(state.players.east.pond, pond), :south) == nil
     end

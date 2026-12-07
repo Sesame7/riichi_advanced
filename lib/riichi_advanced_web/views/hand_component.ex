@@ -24,7 +24,7 @@ defmodule RiichiAdvancedWeb.HandComponent do
     socket = assign(socket, :preplayed_index, nil)
     socket = assign(socket, :status, [])
     socket = assign(socket, :calls, [])
-    socket = assign(socket, :extraction_calls, %{})
+    socket = assign(socket, :extraction_calls, [])
     socket = assign(socket, :felt_layout?, false)
     socket = assign(socket, :response_target, nil)
     socket = assign(socket, :aside, [])
@@ -145,8 +145,8 @@ defmodule RiichiAdvancedWeb.HandComponent do
           data-exposure={kind}
           title={exposure_label(@lang, kind)}
         >
-          <span :if={section == "flowers"} class="exposed-tiles-marker" aria-label={exposure_label(@lang, kind)}>
-            {exposure_marker(kind)}<small :if={length(tiles) > 1}>×{length(tiles)}</small>
+          <span :if={@felt_layout? and kind in ["extraction", "other"]} class="exposed-tiles-marker" aria-label={exposure_label(@lang, kind)}>
+            {if kind == "extraction", do: "抜", else: "+"}<small :if={length(tiles) > 1}>×{length(tiles)}</small>
           </span>
           <div class="exposed-tiles-pile">
             <div
@@ -321,8 +321,8 @@ defmodule RiichiAdvancedWeb.HandComponent do
     tiles = assigns
     |> prepare_flowers()
     |> Enum.flat_map(fn {{name, tiles}, i} ->
-      roles = Map.get(assigns.extraction_calls, name, [])
-      Enum.map(tiles, &{exposure_kind(name, roles, &1), &1, i})
+      extraction? = name in ["pei", "nukidora"] or name in assigns.extraction_calls
+      Enum.map(tiles, &{exposure_kind(name, extraction?, &1), &1, i})
     end)
     groups = Enum.group_by(tiles, &elem(&1, 0))
     for kind <- ["north", "flower", "extraction", "other"], group = groups[kind], do: {kind, group}
@@ -330,8 +330,7 @@ defmodule RiichiAdvancedWeb.HandComponent do
 
   # Some rules store a bonus extraction as a "flower" call. Use its configured
   # action role before considering whether the extracted tile is a North wind.
-  defp exposure_kind(name, roles, tile) do
-    extraction? = name in ["pei", "nukidora"] or roles != []
+  defp exposure_kind(name, extraction?, tile) do
     cond do
       extraction? and Utils.strip_attrs(tile) == :"4z" -> "north"
       name in ["flower", "start_flower"] and Riichi.is_flower?(tile) -> "flower"
@@ -344,11 +343,6 @@ defmodule RiichiAdvancedWeb.HandComponent do
   defp exposure_label(lang, "flower"), do: t(lang, "Flowers")
   defp exposure_label(lang, "extraction"), do: t(lang, "Nukidora")
   defp exposure_label(lang, "other"), do: t(lang, "Exposed tiles")
-
-  defp exposure_marker("north"), do: "北"
-  defp exposure_marker("flower"), do: "✿"
-  defp exposure_marker("extraction"), do: "抜"
-  defp exposure_marker("other"), do: "+"
 
   def prepare_aside(assigns) do
     # map tiles to [{tile, index}]
