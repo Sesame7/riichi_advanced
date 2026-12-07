@@ -8941,3 +8941,8 @@ Mủn bonus
 Quad bonus
 Washizu
 Washizu
+Win estimate
+Excludes conditional yaku, ura dora, honba and riichi sticks.
+Points unavailable
+Below the minimum score
+Win estimates are unavailable for these rules.

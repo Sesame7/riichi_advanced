@@ -249,8 +249,14 @@ defmodule RiichiAdvancedWeb.GameLive do
 
   def render(assigns) do
     wait_panel = case {assigns.wait_request, assigns.wait_preview} do
-      {%{source: source, snapshot: %{index: index}}, [_ | _] = waits} ->
-        %{kind: :waits, source: source, index: index, waits: waits}
+      {%{id: id, source: source, snapshot: %{index: index}, score: score}, waits}
+          when (is_list(waits) and waits != []) or (is_nil(waits) and not is_nil(score)) ->
+        waits = waits || []
+        score = if score, do: Map.put(score, :count,
+          Enum.find_value(waits, fn {tile, count, _} -> if tile == score.tile, do: count end))
+        %{kind: :waits, source: source, index: index, waits: waits, request_id: id,
+          details?: source in [:selected, :current] and felt_player?(assigns.viewer, assigns.seat, assigns.tutorial_state),
+          score: score}
       {%{source: source, snapshot: %{index: index}}, {:effective_draws, [_ | _] = draws}} ->
         %{kind: :effective_draws, source: source, index: index, waits: draws}
       _ -> nil
@@ -359,12 +365,26 @@ defmodule RiichiAdvancedWeb.GameLive do
 
   defp clear_wait_preview(%{assigns: %{wait_request: nil}} = socket), do: socket
 
-  defp clear_wait_preview(%{assigns: %{wait_request: request}} = socket) do
+  defp clear_wait_preview(socket) do
+    socket |> clear_wait_score() |> cancel_wait_queries() |> assign(wait_request: nil)
+  end
+
+  defp cancel_wait_queries(%{assigns: %{wait_request: nil}} = socket), do: socket
+
+  defp cancel_wait_queries(%{assigns: %{wait_request: request}} = socket) do
     socket
     |> cancel_async({:wait_preview, request.id})
     |> cancel_async({:wait_labels, request.id})
-    |> assign(wait_request: nil, wait_preview: nil)
+    |> assign(:wait_preview, nil)
   end
+
+  defp clear_wait_score(%{assigns: %{wait_request: %{score: %{id: id}} = request}} = socket) do
+    socket
+    |> cancel_async({:wait_score, id})
+    |> assign(:wait_request, %{request | score: nil})
+  end
+
+  defp clear_wait_score(socket), do: socket
 
   defp clear_discard_candidates(%{assigns: %{discard_candidate_request: nil}} = socket), do: socket
 
@@ -429,12 +449,20 @@ defmodule RiichiAdvancedWeb.GameLive do
       %{snapshot: ^snapshot} = request ->
         assign(socket, :wait_request, %{request | source: source})
 
-      _ ->
-        id = make_ref()
+      previous ->
+        id = System.unique_integer([:positive])
+        # Discards can change the unseen count without changing the hand or its scoring context.
+        score = case previous do
+          %{source: ^source, snapshot: old, score: score} when not is_nil(score) ->
+            fields = [:candidate, :labels, :score_mode]
+            if Map.take(old, fields) == Map.take(snapshot, fields), do: score
+          _ -> nil
+        end
+        socket = if score, do: socket, else: clear_wait_score(socket)
 
         socket
-        |> clear_wait_preview()
-        |> assign(:wait_request, %{id: id, snapshot: snapshot, source: source})
+        |> cancel_wait_queries()
+        |> assign(:wait_request, %{id: id, snapshot: snapshot, source: source, score: score})
         |> start_async({:wait_preview, id}, fn ->
           case GameState.get_visible_waits(snapshot) do
             [] -> {:effective_draws, GameState.get_visible_effective_draws(snapshot)}
@@ -517,6 +545,19 @@ defmodule RiichiAdvancedWeb.GameLive do
     end
   end
 
+  def handle_async({:wait_score, id}, response, socket) do
+    case socket.assigns.wait_request do
+      %{score: %{id: ^id}} ->
+        result = case response do
+          {:ok, value} -> value
+          {:exit, _} -> :unknown
+        end
+        {:noreply, update(socket, :wait_request, &put_in(&1.score.result, result))}
+
+      _ -> {:noreply, socket}
+    end
+  end
+
   defp navigate_back(socket) do
     cond do
       socket.assigns.tutorial_state == nil -> push_navigate(socket, to: ~p"/room/#{socket.assigns.ruleset}/#{socket.assigns.room_code}?nickname=#{socket.assigns.nickname}&lang=#{socket.assigns.lang}&seat=#{socket.assigns.seat}")
@@ -536,6 +577,30 @@ defmodule RiichiAdvancedWeb.GameLive do
     socket = socket |> clear_tile_selection() |> assign(:wait_assist_enabled, not socket.assigns.wait_assist_enabled)
     {:noreply, socket |> request_current_waits() |> refresh_discard_candidates()}
   end
+
+  def handle_event("preview_win_score", %{"request" => request_id, "index" => raw_index}, socket)
+      when is_binary(raw_index) do
+    with %{viewer: seat, seat: seat, tutorial_state: nil, wait_assist_enabled: true,
+           wait_request: %{id: id, source: source, snapshot: snapshot} = request,
+           wait_preview: [_ | _] = waits} <- socket.assigns,
+         true <- source in [:selected, :current] and request_id == to_string(id),
+         {index, ""} when index >= 0 <- Integer.parse(raw_index),
+         {tile, _, _} <- Enum.at(waits, index) do
+      socket = clear_wait_score(socket)
+      if match?(%{tile: ^tile}, request.score) do
+        {:noreply, socket}
+      else
+        score = %{id: make_ref(), tile: tile, result: nil}
+        {:noreply, socket
+         |> assign(:wait_request, %{request | score: score})
+         |> start_async({:wait_score, score.id}, fn -> GameState.get_visible_wait_score(snapshot, tile) end)}
+      end
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("close_wait_score", _params, socket), do: {:noreply, clear_wait_score(socket)}
 
   def handle_event("play_tile", %{"index" => raw_index}, %{assigns: %{viewer: seat, seat: seat}} = socket)
       when is_binary(raw_index) and seat != :spectator do

@@ -10696,3 +10696,18 @@ msgstr ""
 
 msgid "Check"
 msgstr ""
+
+msgid "Win estimate"
+msgstr ""
+
+msgid "Excludes conditional yaku, ura dora, honba and riichi sticks."
+msgstr ""
+
+msgid "Points unavailable"
+msgstr ""
+
+msgid "Below the minimum score"
+msgstr ""
+
+msgid "Win estimates are unavailable for these rules."
+msgstr ""

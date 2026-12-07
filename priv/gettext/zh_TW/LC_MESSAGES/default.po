@@ -10713,3 +10713,18 @@ msgstr "下一題"
 
 msgid "Check"
 msgstr "核對答案"
+
+msgid "Win estimate"
+msgstr "和牌收益"
+
+msgid "Excludes conditional yaku, ura dora, honba and riichi sticks."
+msgstr "未計入條件役、裏寶牌、本場和供託。"
+
+msgid "Points unavailable"
+msgstr "得點未確定"
+
+msgid "Below the minimum score"
+msgstr "未達最低和牌要求"
+
+msgid "Win estimates are unavailable for these rules."
+msgstr "此規則暫不支援和牌收益預覽。"

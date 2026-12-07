@@ -10713,3 +10713,18 @@ msgstr "次の問題"
 
 msgid "Check"
 msgstr "答え合わせ"
+
+msgid "Win estimate"
+msgstr "和了点の目安"
+
+msgid "Excludes conditional yaku, ura dora, honba and riichi sticks."
+msgstr "条件役・裏ドラ・本場・供託は含みません。"
+
+msgid "Points unavailable"
+msgstr "得点未確定"
+
+msgid "Below the minimum score"
+msgstr "和了の最低点に達していません"
+
+msgid "Win estimates are unavailable for these rules."
+msgstr "このルールでは和了点の目安を表示できません。"

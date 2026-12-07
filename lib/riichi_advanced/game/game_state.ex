@@ -5,6 +5,7 @@ defmodule RiichiAdvanced.GameState do
   alias RiichiAdvanced.GameState.Conditions, as: Conditions
   alias RiichiAdvanced.GameState.Debug, as: Debug
   alias RiichiAdvanced.GameState.Kyoku, as: Kyoku
+  alias RiichiAdvanced.GameState.Payment, as: Payment
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.GameState.Saki, as: Saki
   alias RiichiAdvanced.GameState.Scoring, as: Scoring
@@ -1122,6 +1123,7 @@ defmodule RiichiAdvanced.GameState do
         definitions: definitions,
         behavior: behavior,
         visible_tiles: visible,
+        score_mode: if(viewer == seat, do: wait_score_mode(state)),
         discard_snapshot: if(phase == :discard, do: discard_candidate_snapshot(state, seat, configuration, phase, visible)),
         labels:
           if(viewer == seat,
@@ -1326,15 +1328,14 @@ defmodule RiichiAdvanced.GameState do
         (is_nil(tile) or not Utils.has_attr?(tile, ["facedown"])) and
         length(state.wall) - state.wall_index > length(state.available_seats)
 
+    status = if "just_reached" in player.status or phase == :riichi_mark,
+      do: ~w(furiten), else: ~w(riichi double_riichi open_riichi furiten)
+
     player = %Player{
       hand: Utils.remove_attr(hand, ["_draw"]),
       calls: player.calls,
       discards: if(is_nil(tile), do: player.discards, else: player.discards ++ [tile]),
-      status:
-        MapSet.intersection(
-          player.status,
-          MapSet.new(~w(riichi double_riichi open_riichi furiten))
-        ),
+      status: MapSet.intersection(player.status, MapSet.new(status)),
       tile_behavior: behavior
     }
 
@@ -1370,21 +1371,17 @@ defmodule RiichiAdvanced.GameState do
   def get_visible_wait_labels(%{labels: {state, ordinary_win?}, seat: seat}, waits) do
     constants = Rules.get(state.rules_ref, "constants", %{})
     min_han = constants["min_points"]
-    discard_furiten = constants["riichi_discard_furiten"]
     mods = Rules.get(state.rules_ref, "enabled_mods", []) |> Enum.map(&ModLoader.get_mod_name/1)
 
     cond do
-      "furiten" in state.players[seat].status or
-          (discard_furiten != nil and Conditions.check_cnf_condition(state, discard_furiten, %{seat: seat})) ->
+      wait_furiten?(state, seat, constants) ->
         Enum.map(waits, fn {tile, count, _} -> {tile, count, "Furiten"} end)
 
       ordinary_win? and state.ruleset in ["riichi", "sanma"] and is_integer(min_han) and
         min_han > 0 and
         constants["min_han_check_discard"] != nil and constants["min_han_check_hand"] != nil and
           scoreable_wait_tiles?(state.players[seat].tile_behavior) ->
-        payer = Utils.get_prev_player_turn(seat, state.available_seats)
-        state = %{state | turn: payer, actions: [%{action: :discard, seat: payer, tile: :"1x"}]}
-        state = update_player(state, payer, &%{&1 | pond: [:"1x"], discards: [:"1x"]})
+        state = wait_win_state(state, seat, :"1x", :discard)
 
         if "atozuke_nashi" in mods and
              Conditions.check_condition(state, "is_atozuke", %{seat: seat}, ["win"]) do
@@ -1400,6 +1397,21 @@ defmodule RiichiAdvanced.GameState do
     end
   end
 
+  defp wait_furiten?(state, seat, constants) do
+    condition = constants["riichi_discard_furiten"]
+    "furiten" in state.players[seat].status or
+      (condition != nil and Conditions.check_cnf_condition(state, condition, %{seat: seat}))
+  end
+
+  defp wait_win_state(state, seat, tile, :discard) do
+    payer = Utils.get_prev_player_turn(seat, state.available_seats)
+    state = %{state | turn: payer, actions: [%{action: :discard, seat: payer, tile: tile}]}
+    update_player(state, payer, &%{&1 | pond: [tile], discards: [tile]})
+  end
+
+  defp wait_win_state(state, seat, tile, :draw),
+    do: update_winning_tile(%{state | turn: seat}, seat, :draw, fn _ -> tile end)
+
   defp scoreable_wait_tiles?(behavior) do
     Enum.all?(behavior.mappings, fn {_from, targets} ->
       case MapSet.to_list(targets) do
@@ -1410,9 +1422,8 @@ defmodule RiichiAdvanced.GameState do
   end
 
   defp calculate_wait_label(state, seat, wait, constants, min_han) do
-    ron = %{state | actions: [%{hd(state.actions) | tile: wait}]}
-    ron = update_winning_tile(ron, seat, :discard, fn _ -> wait end)
-    tsumo = update_winning_tile(%{state | turn: seat}, seat, :draw, fn _ -> wait end)
+    ron = wait_win_state(state, seat, wait, :discard)
+    tsumo = wait_win_state(state, seat, wait, :draw)
 
     cond do
       Conditions.check_cnf_condition(ron, constants["min_han_check_discard"], %{seat: seat}) ->
@@ -1426,6 +1437,84 @@ defmodule RiichiAdvanced.GameState do
 
       true ->
         "No Yaku"
+    end
+  end
+
+  @wait_score_extra_mods ~w(sanma_no_tsumo_loss four_rows_discards change_ai_speed open_hands kiriage_mangan no_kazoe_yakuman)
+  @wait_score_setup_keys ~w(starting_hand starting_draws starting_dead_wall starting_round starting_calls tsumogiri_bots)
+
+  # The scoring hooks are executable rule actions. Only run the reviewed standard rules and options.
+  defp wait_score_mode(%{ruleset: ruleset, config: config, mods: mods} = state)
+       when ruleset in ["riichi", "sanma"] do
+    with true <- wait_score_setup?(config),
+         allowed <- Enum.map(Rules.get(state.rules_ref, "default_mods", []), &ModLoader.get_mod_name/1) ++ @wait_score_extra_mods,
+         true <- Enum.all?(mods, &(ModLoader.get_mod_name(&1) in allowed)) do
+      if Enum.any?(state.players, fn {_seat, player} -> "pao" in player.status end),
+        do: :yaku_only, else: :points
+    else
+      _ -> :unsupported
+    end
+  end
+
+  defp wait_score_mode(_state), do: :unsupported
+
+  defp wait_score_setup?(config) when config in [nil, ""], do: true
+  defp wait_score_setup?(config) do
+    config == ModLoader.default_config() or
+      case Jason.decode(config) do
+        {:ok, %{} = setup} -> Enum.all?(Map.keys(setup), &(&1 in @wait_score_setup_keys))
+        _ -> false
+      end
+  end
+
+  def get_visible_wait_score(%{score_mode: mode, labels: {state, _ordinary_win?}, seat: seat}, tile)
+      when mode in [:points, :yaku_only] do
+    with true <- scoreable_wait_tiles?(state.players[seat].tile_behavior),
+         %{"min_han_check_discard" => ron, "min_han_check_hand" => tsumo} = constants <-
+           Rules.get(state.rules_ref, "constants", %{}),
+         %{"ron" => [_ | _], "tsumo" => [_ | _]} <- Rules.get(state.rules_ref, "scoring_logic", %{}) do
+      state = %{state | honba: 0, players: Map.take(state.players, state.available_seats),
+        winners: %{seat => %{seat: seat}}, winner_seats: [seat]}
+      state = update_player(state, seat, &%{&1 | status: MapSet.put(&1.status, "ura_revealed")})
+
+      %{
+        ron: if(wait_furiten?(state, seat, constants), do: :furiten,
+          else: wait_win_result(state, seat, tile, :discard, "ron", ron, mode)),
+        tsumo: wait_win_result(state, seat, tile, :draw, "tsumo", tsumo, mode)
+      }
+    else
+      _ -> :unsupported
+    end
+  end
+
+  def get_visible_wait_score(_snapshot, _tile), do: :unsupported
+
+  defp wait_win_result(state, seat, tile, source, scoring_key, minimum, mode) do
+    state = wait_win_state(state, seat, tile, source)
+
+    if Conditions.check_cnf_condition(state, minimum, %{seat: seat}) do
+      Scoring.lazy_map_state_cxts(state, seat, [tile], source, fn state, cxt ->
+        {state, cxt} = Scoring.evaluate_state_cxt(state, cxt)
+        state = if mode == :points, do: Payment.run_scoring_logic(state, Map.put(cxt, :scoring_key, scoring_key)), else: state
+        {state, cxt}
+      end)
+      |> Payment.get_highest_scoring_txn()
+      |> case do
+        {scored, cxt} ->
+          income =
+            scored.txns
+            |> Enum.filter(&(&1.to == seat))
+            |> Payment.consolidate_txns(true)
+            |> Map.get(seat)
+          total = if income, do: Payment.get_txn_result(income), else: 0
+          points = if total > 0, do: total
+          %{yaku: cxt.yaku, total: cxt.total_points, fu: cxt.minipoints, points: points}
+
+        nil -> :unknown
+      end
+    else
+      if Enum.any?(Scoring.score_yaku(state, seat, [tile], source, true), fn {yaku, _fu} -> yaku != [] end),
+        do: :below_minimum, else: :no_yaku
     end
   end
 

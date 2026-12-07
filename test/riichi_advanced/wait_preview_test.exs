@@ -87,6 +87,23 @@ defmodule RiichiAdvanced.WaitPreviewTest do
     assert visible.assigns.wait_preview == [{:"9p", 4, nil}]
   end
 
+  test "score replies from an earlier click cannot reopen or overwrite the same wait" do
+    current = make_ref()
+    socket = %Socket{view: GameLive, assigns: %{
+      __changed__: %{}, wait_request: %{score: %{id: current, tile: :"9p", result: nil}}
+    }}
+
+    assert {:noreply, ^socket} =
+      GameLive.handle_async({:wait_score, make_ref()}, {:ok, :unsupported}, socket)
+
+    result = %{ron: :furiten, tsumo: %{points: 2000}}
+    assert {:noreply, visible} = GameLive.handle_async({:wait_score, current}, {:ok, result}, socket)
+    assert visible.assigns.wait_request.score.result == result
+
+    closed = put_in(visible.assigns.wait_request.score, nil)
+    assert {:noreply, ^closed} = GameLive.handle_async({:wait_score, current}, {:ok, result}, closed)
+  end
+
   defp game(ruleset, hand, draw) do
     config = Jason.encode!(%{
       "starting_hand" => %{"east" => hand},

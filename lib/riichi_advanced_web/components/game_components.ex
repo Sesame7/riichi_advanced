@@ -389,6 +389,11 @@ defmodule RiichiAdvancedWeb.GameComponents do
           />
         </div>
       </nav>
+      <.wait_score_panel
+        :if={@mobile_layout and @wait_preview && @wait_preview[:score]}
+        score={@wait_preview.score}
+        lang={@lang}
+      />
       <.live_component
         :if={@mobile_layout and @rule_shortcuts != []}
         module={RiichiAdvancedWeb.RulesPopoverComponent}
@@ -504,16 +509,24 @@ defmodule RiichiAdvancedWeb.GameComponents do
           <.game_icon name={@analysis_icon} />
         </span>
         <span :if={@common_label} class="discard-wait-label">{wait_label(@lang, @common_label)}</span>
-        <div
-          :for={{tile, count, label} <- @analysis.waits}
+        <.dynamic_tag
+          :for={{{tile, count, label}, index} <- Enum.with_index(@analysis.waits)}
+          tag_name={if @analysis[:details?], do: "button", else: "div"}
           class={["discard-wait-tile", count == 0 && "discard-wait-exhausted"]}
           data-wait-tile={Utils.tile_to_string(tile)}
           data-wait-count={count}
+          data-wait-score-control={if @analysis[:details?], do: ""}
+          {if @analysis[:details?], do: %{type: "button"}, else: %{}}
+          phx-click={if @analysis[:details?], do: "preview_win_score"}
+          phx-value-index={if @analysis[:details?], do: index}
+          phx-value-request={if @analysis[:details?], do: @analysis.request_id}
+          aria-pressed={if @analysis[:details?], do: to_string(match?(%{tile: ^tile}, @analysis[:score]))}
+          aria-label={if @analysis[:details?], do: "#{t(@lang, "Win estimate")}, #{Utils.tile_to_string(tile)}, #{count}"}
         >
           <div class={Utils.get_tile_class(tile)} role="img" aria-label={Utils.tile_to_string(tile)}></div>
           <span>{count}</span>
           <span :if={label && !@common_label} class="discard-wait-label">{wait_label(@lang, label)}</span>
-        </div>
+        </.dynamic_tag>
       </div>
     </div>
     """
@@ -522,6 +535,73 @@ defmodule RiichiAdvancedWeb.GameComponents do
   defp wait_label(lang, "Atozuke"), do: t(lang, "Atozuke Nashi")
   defp wait_label(lang, {:min_han, minimum}), do: "≥#{minimum} #{t(lang, "Han")}"
   defp wait_label(lang, label), do: t(lang, label)
+
+  attr :score, :map, required: true
+  attr :lang, :string, required: true
+  defp wait_score_panel(assigns) do
+    ~H"""
+    <section id="wait-score-details" class="game-panel game-wait-score" data-wait-score-control aria-labelledby="wait-score-heading">
+      <header class="game-panel-header">
+        <h2 id="wait-score-heading">{t(@lang, "Win estimate")}</h2>
+        <div class="wait-score-tile">
+          <div class={Utils.get_tile_class(@score.tile)} role="img" aria-label={Utils.tile_to_string(@score.tile)}></div>
+          <span :if={not is_nil(@score.count)} aria-label={"#{t(@lang, "Estimated unseen")} #{@score.count}"}>{@score.count}</span>
+        </div>
+        <button type="button" class="game-panel-close" phx-click="close_wait_score" aria-label={t(@lang, "Close")}>
+          <.game_icon name={:close} />
+        </button>
+      </header>
+      <div class="game-panel-body" aria-live="polite">
+        <%= if is_map(@score.result) do %>
+          <div class="wait-score-methods">
+            <.wait_score_method method="ron" title={t(@lang, "Ron")} result={@score.result.ron} lang={@lang} />
+            <.wait_score_method method="tsumo" title={t(@lang, "Tsumo")} result={@score.result.tsumo} lang={@lang} />
+          </div>
+          <small class="wait-score-note">{t(@lang, "Excludes conditional yaku, ura dora, honba and riichi sticks.")}</small>
+        <% else %>
+          <p>{wait_score_status(@lang, @score.result)}</p>
+        <% end %>
+      </div>
+    </section>
+    """
+  end
+
+  attr :method, :string, required: true
+  attr :title, :string, required: true
+  attr :result, :any, required: true
+  attr :lang, :string, required: true
+  defp wait_score_method(assigns) do
+    ~H"""
+    <div data-win-method={@method}>
+      <div class="wait-score-method-title">
+        <b>{@title}</b>
+        <strong :if={is_map(@result) and @result.points} data-win-points={@result.points}>{Utils.try_integer(@result.points)}</strong>
+      </div>
+      <%= if is_map(@result) do %>
+        <div class="wait-score-summary">
+          {RiichiAdvancedWeb.WinWindowComponent.display_points(@lang, @result.total)}
+          <span :if={@result.fu > 0}>{@result.fu} {t(@lang, "Fu")}</span>
+        </div>
+        <ul>
+          <li :for={{name, value} <- @result.yaku}>
+            <span>{dt(@lang, name)}</span>
+            <span>{RiichiAdvancedWeb.WinWindowComponent.display_points(@lang, value)}</span>
+          </li>
+        </ul>
+        <small :if={is_nil(@result.points)}>{t(@lang, "Points unavailable")}</small>
+      <% else %>
+        <p>{wait_score_status(@lang, @result)}</p>
+      <% end %>
+    </div>
+    """
+  end
+
+  defp wait_score_status(lang, nil), do: t(lang, "Loading...")
+  defp wait_score_status(lang, :furiten), do: t(lang, "Furiten")
+  defp wait_score_status(lang, :no_yaku), do: t(lang, "No Yaku")
+  defp wait_score_status(lang, :below_minimum), do: t(lang, "Below the minimum score")
+  defp wait_score_status(lang, :unsupported), do: t(lang, "Win estimates are unavailable for these rules.")
+  defp wait_score_status(lang, :unknown), do: t(lang, "Points unavailable")
 
   defp auto_buttons(assigns) do
     ~H"""

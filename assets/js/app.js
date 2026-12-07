@@ -32,7 +32,7 @@ function getSortableHoverTarget(elem) {
 window.dragging = false;
 import Sortable from "sortablejs";
 
-const CONTROL_SELECTOR = "button, label, input, select, textarea, summary, a, [phx-click], [phx-cancellable-click], [data-game-surface]";
+const CONTROL_SELECTOR = "button, label, input, select, textarea, summary, a, [phx-click], [phx-cancellable-click], [data-game-surface], [data-wait-score-control]";
 
 function listenForInterruption(element, cancel, signal) {
   const doc = element.ownerDocument;
@@ -60,6 +60,7 @@ function endHandDrag(hook, event, touch) {
 
   const hits = el.ownerDocument.elementsFromPoint(clientX, clientY);
   const target = hits[0] ?? null;
+  if (target?.closest("[data-wait-score-control]")) return restoreDraggedTile(el, event);
   if (touch ? el.contains(target) : hits.includes(el)) {
     // The server sorts concealed tiles separately from the draw.
     const newIndex = touch
@@ -165,7 +166,7 @@ function getHoverTarget(elem) {
   return elem?.closest("[phx-hover]") ?? null;
 }
 function shouldIgnoreDoubleOrRightClick(elem) {
-  return Boolean(elem?.closest("label, button, [data-game-surface], [phx-click], [phx-cancellable-click]"));
+  return Boolean(elem?.closest("label, button, [data-game-surface], [data-wait-score-control], [phx-click], [phx-cancellable-click]"));
 }
 
 function pushBoundEvent(hook, element, binding) {

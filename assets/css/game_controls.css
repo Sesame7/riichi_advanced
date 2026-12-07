@@ -224,6 +224,89 @@
   #container.felt-game .discard-wait-tile { gap: 2px; }
   #container.felt-game .discard-wait-exhausted { opacity: 0.55; }
 
+  #container.felt-game button.discard-wait-tile {
+    min-inline-size: 28px;
+    padding: 3px;
+    justify-content: center;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    filter: none;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+
+  #container.felt-game button.discard-wait-tile:is(:hover, [aria-pressed="true"]) {
+    background: var(--game-control-engaged);
+  }
+
+  #container.felt-game > .game-wait-score {
+    --wait-score-inline: calc(var(--game-rail-start) + var(--game-rail-width) + 6px);
+    position: relative;
+    grid-area: board;
+    align-self: start;
+    justify-self: start;
+    margin: calc(var(--felt-edge) + var(--game-tool-size) + 2px) 0 0 var(--wait-score-inline);
+    width: min(278px, calc(100cqw - var(--wait-score-inline) - var(--felt-edge)));
+    max-height: min(204px, 52cqh);
+    z-index: 51;
+    font-size: 12px;
+  }
+
+  #container.felt-game:has([data-game-surface]:not([hidden])) > .game-wait-score {
+    display: none;
+  }
+
+  #container.felt-game .wait-score-tile {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    --tile-size: 17px;
+  }
+
+  #container.felt-game .game-wait-score .game-panel-body { padding: 6px 8px 8px; }
+  #container.felt-game .game-wait-score p { margin: 3px 0; }
+
+  #container.felt-game .wait-score-methods {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #container.felt-game .wait-score-method-title,
+  #container.felt-game .wait-score-methods li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  #container.felt-game .wait-score-method-title strong {
+    color: var(--felt-accent);
+    font-size: 1.2em;
+  }
+
+  #container.felt-game .wait-score-methods ul {
+    margin: 3px 0;
+    padding: 0;
+    font-size: 11px;
+    list-style: none;
+  }
+
+  #container.felt-game .wait-score-methods li > :last-child { white-space: nowrap; }
+
+  #container.felt-game :is(.wait-score-summary, .wait-score-note) {
+    color: var(--felt-muted);
+  }
+
+  #container.felt-game .wait-score-note {
+    display: block;
+    margin-top: 4px;
+  }
+
   #container.felt-game > .game-header {
     --tile-size: clamp(14px, 4.2cqh, 22px);
   }
