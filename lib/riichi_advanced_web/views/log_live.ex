@@ -71,6 +71,7 @@ defmodule RiichiAdvancedWeb.LogLive do
       |> assign(:room_code, Ecto.UUID.generate())
       |> assign(:log, log)
       |> assign(:log_json, log_json)
+      |> assign(:loading, false)
 
       if ruleset == "custom" and Map.has_key?(log["rules"], "ruleset_json") do
         # for custom logs, fetch the ruleset from the log and load it into cache before starting log supervisor
@@ -221,6 +222,7 @@ defmodule RiichiAdvancedWeb.LogLive do
     GenServer.cast(socket.assigns.game_state, {:ready_for_next_round, :west})
     GenServer.cast(socket.assigns.game_state, {:ready_for_next_round, :north})
     socket = assign(socket, :timer, 0)
+    send_update(RiichiAdvancedWeb.LogControlComponent, id: "log-control", next_round: true)
     {:noreply, socket}
   end
 

@@ -2039,11 +2039,6 @@ defmodule RiichiAdvanced.GameState.Actions do
             state = update_in(state.players[last_discard_action.seat].pond, &Enum.drop(&1, -1))
             state
           else state end
-        "check_discard_passed" ->
-          last_action = get_last_action(state)
-          if last_action != nil and last_action.action == :discard do
-            trigger_event(state, "after_discard_passed", %{seat: context.seat})
-          else state end
         "scry"            -> update_player(state, context.seat, &%{ &1 | num_scryed_tiles: Enum.at(opts, 0, 1) })
         "scry_all"        ->
           num = Enum.at(opts, 0, 1)
@@ -2386,6 +2381,9 @@ defmodule RiichiAdvanced.GameState.Actions do
           end
           run_deferred_actions(state, seat)
         else state end
+        if not Map.has_key?(state.marking, seat) do
+          Logger.error("state.marking has seats #{inspect(Map.keys(state.marking))} but not #{inspect(seat)}")
+        end
         state = if not Enum.empty?(state.marking[seat]) and Marking.is_done?(state, seat) do
           Marking.reset_marking(state, seat)
         else state end
