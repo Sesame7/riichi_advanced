@@ -591,28 +591,40 @@
       background-color: var(--felt-deep);
     }
 
+    #container.felt-game > .game-board-frame:has(.win-result:not(.inactive)) {
+      z-index: 91;
+    }
+
     #container.felt-game .win-result {
+      color: var(--felt-ink);
       background: linear-gradient(145deg, var(--felt-panel), var(--felt-deep));
       border: 1px solid #b7b08a85;
       border-radius: 13px;
       box-shadow: 0 10px 28px #071f1b80;
     }
 
-    #container.felt-game .win-result .score-display > .total-score-display {
-      background: transparent;
+    #container.felt-game .win-result .score-display {
+      border-block-start: 1px solid var(--felt-line);
+      padding-block-start: 5px;
+    }
+
+    #container.felt-game .win-result .total-score-display {
       color: var(--felt-accent);
       font-weight: 690;
     }
 
-    #container.felt-game .win-result > .game-modal {
+    #container.felt-game .win-result :is(.han-counter, .winning-tile-text) {
+      color: var(--felt-muted);
+    }
+
+    #container.felt-game .win-result .yakus {
       scrollbar-width: thin;
       scrollbar-color: #809e8e transparent;
     }
 
     #container.felt-game .win-result > .timer {
       background: var(--felt-accent);
-      right: 9px;
-      bottom: 8px;
+      margin: 0 8px 8px 0;
     }
 
     @media (min-aspect-ratio: 6/5) {
@@ -1080,16 +1092,15 @@
       }
 
       #container.felt-game .game-results > .win-result {
-        left: 50%;
-        top: 50%;
+        inset: 50% auto auto 50%;
         translate: -50% -50%;
         width: min(clamp(465px, 48cqw, 660px), calc(100cqw - 22px));
-        height: min(clamp(285px, 42cqh, 400px), 100%);
+        height: auto;
+        max-height: min(clamp(285px, 42cqh, 400px), 100%);
         --tile-size: clamp(18px, 8cqh, 28px);
       }
 
       #container.felt-game .game-results > .win-result > .game-modal {
-        bottom: 53px;
         padding: 10px 13px;
       }
 

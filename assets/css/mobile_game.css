@@ -398,6 +398,9 @@
     }
 
     #container.mobile-game .win-result {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      box-sizing: border-box;
       inset: 0;
       width: 100%;
       height: 100%;
@@ -406,13 +409,13 @@
     }
 
     #container.mobile-game .win-result > .game-modal {
-      display: flex;
-      flex-direction: column;
+      position: static;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
       box-sizing: border-box;
       height: auto;
-      bottom: 48px;
+      min-height: 0;
       padding: 8px;
-      overflow: hidden auto;
       gap: 8px;
     }
 
@@ -428,36 +431,59 @@
       display: none;
     }
 
+    #container.mobile-game .win-result .winning-hand-container {
+      display: grid;
+      align-items: start;
+      padding-block: calc(0.75 * var(--tile-size)) calc(0.25 * var(--tile-size));
+    }
+
     #container.mobile-game .win-result .winning-hand {
+      display: flex;
+      grid-area: 1 / 1;
       position: relative;
       flex-wrap: wrap;
-      row-gap: calc(0.4 * var(--tile-size));
+      align-items: end;
+      row-gap: calc(0.9 * var(--tile-size));
+    }
+
+    #container.mobile-game .win-result .winning-hand-container:not(:hover) > .separated-hand,
+    #container.mobile-game .win-result .winning-hand-container:hover > .winning-hand:not(.separated-hand) {
+      visibility: hidden;
     }
 
     #container.mobile-game .win-result .yakus {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+      align-content: start;
+      min-height: 0;
       height: auto;
       margin: 0;
-      padding-inline: 4px;
       box-sizing: border-box;
-      gap: 6px 8px;
+      gap: 4px 12px;
+      font-size: clamp(12px, 0.5 * var(--tile-size), 15px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    #container.mobile-game .win-result:not(.inactive) .yakus {
+      pointer-events: auto;
     }
 
     #container.mobile-game .win-result .yaku {
-      gap: 4px;
-      align-items: center;
+      order: 0;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.4em;
       min-width: 0;
       height: auto;
-      padding: 0;
+      padding: 0.15em 0.3em;
       white-space: normal;
-      font-size: 12px;
+      font-size: inherit;
+      line-height: 1.25;
     }
 
     #container.mobile-game .win-result .yaku-text {
-      padding: 3px 5px;
-      border-radius: 3px;
-      background: var(--tile-front);
+      top: auto;
       overflow-wrap: anywhere;
       font-size: inherit;
     }
@@ -469,38 +495,46 @@
     }
 
     #container.mobile-game .win-result .han-counter {
+      flex: none;
       height: auto;
-      padding: 3px 5px;
-      background: var(--tile-back);
+      margin: 0;
+      padding: 0;
+      font-size: inherit;
+      font-weight: 650;
       transform: none;
     }
 
     #container.mobile-game .win-result .score-display {
       position: static;
-      margin-top: auto;
       justify-content: center;
-      align-items: center;
-      gap: 6px 12px;
-      padding-block: 4px;
+      align-items: baseline;
+      gap: 3px 12px;
+      text-align: center;
+      line-height: 1.2;
+      font-size: clamp(13px, 0.6 * var(--tile-size), 18px);
     }
 
-    #container.mobile-game .win-result .score-display > div {
-      padding: 2px 5px;
-      border-radius: 3px;
-      background: var(--tile-front);
+    #container.mobile-game .win-result .total-points-display,
+    #container.mobile-game .win-result .total-score-name-display {
+      font-size: inherit;
     }
 
     #container.mobile-game .win-result .total-score-name-display {
       position: static;
-      align-self: center;
-      background: var(--tile-back);
+      order: 0;
       transform: none;
     }
 
+    #container.mobile-game .win-result .total-score-display {
+      font-size: clamp(22px, 1.1 * var(--tile-size), 32px);
+    }
+
     #container.mobile-game .win-result > .timer {
-      inset: auto 4px 4px auto;
+      position: static;
       display: grid;
       place-items: center;
+      justify-self: end;
+      margin: 0 4px 4px 0;
       box-sizing: border-box;
       min-width: 44px;
       height: 44px;
