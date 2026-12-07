@@ -10,15 +10,19 @@
     --game-control: #193c33;
     --game-control-engaged: #2c584b;
     --game-control-edge: #a4c6b74d;
-    --game-control-face: 28px;
-    --game-control-radius: 6px;
+    --game-ui-font: calc(13 * var(--game-ui-unit));
+    --game-ui-small-font: calc(11 * var(--game-ui-unit));
+    --game-ui-icon-size: calc(18 * var(--game-ui-unit));
+    --game-ui-gap: calc(4 * var(--game-ui-unit));
+    --game-control-face: calc(28 * var(--game-ui-unit));
+    --game-control-radius: calc(6 * var(--game-ui-unit));
     --game-face-background: #142f28e8;
-    --game-rail-width: 44px;
+    --game-rail-width: var(--game-tool-size);
     --game-rail-start: 3px;
-    --game-rail-face-width: 40px;
-    --game-rail-face-height: clamp(19px, 6.8cqh, 32px);
+    --game-rail-face-width: calc(var(--game-rail-width) - var(--game-ui-gap));
+    --game-rail-face-height: clamp(19px, 6.8cqh, calc(32 * var(--game-ui-unit)));
     --game-auto-lane-end: clamp(280px, 36cqw, 480px);
-    --game-wall-panel-width: clamp(95px, calc(34cqw - 130px), 310px);
+    --game-wall-panel-width: clamp(95px, calc(34cqw - 130px), calc(310 * var(--game-ui-unit)));
   }
 
   #container.felt-game :where(.game-tool, .game-option, .game-panel-close, .game-messages .clear-messages-button) {
@@ -27,15 +31,15 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--game-tool-size);
+    min-height: var(--game-tool-size);
     padding: 6px 11px;
     border: 1px solid var(--game-control-edge);
     border-radius: var(--game-control-radius);
     background: var(--game-control);
     color: var(--felt-ink);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--game-ui-font);
     font-weight: 600;
     line-height: 1.25;
     text-align: center;
@@ -99,8 +103,8 @@
   #container.felt-game .game-icon {
     display: block;
     flex: none;
-    width: 18px;
-    height: 18px;
+    width: var(--game-ui-icon-size);
+    height: var(--game-ui-icon-size);
   }
 
   #container.felt-game :is(.game-side-tools, .game-wall-button) {
@@ -109,7 +113,7 @@
   }
 
   #container.felt-game > .game-side-tools {
-    --rail-group-gap: clamp(2px, calc((100cqh - 310px) / 28), 6px);
+    --rail-group-gap: clamp(2px, calc((100cqh - 310px) / 28), calc(6 * var(--game-ui-unit)));
     grid-area: board;
     align-self: stretch;
     justify-self: start;
@@ -118,7 +122,7 @@
     margin: calc(var(--felt-edge) + var(--game-rail-top-gap, 0px)) 0 5px var(--game-rail-start);
     display: flex;
     flex-direction: column;
-    gap: clamp(1px, calc((100cqh - 300px) / 50), 3px);
+    gap: clamp(1px, calc((100cqh - 300px) / 50), calc(3 * var(--game-ui-unit)));
     pointer-events: none;
     z-index: 89;
   }
@@ -140,7 +144,7 @@
   }
 
   #container.felt-game .game-rule-shortcut {
-    font-size: 10px;
+    font-size: calc(10 * var(--game-ui-unit));
     line-height: 1.05;
     white-space: nowrap;
   }
@@ -152,7 +156,7 @@
   }
 
   #container.felt-game .game-rule-shortcut[data-game-rule="Yakuman"] > span {
-    font-size: 9px;
+    font-size: calc(9 * var(--game-ui-unit));
     letter-spacing: -0.2px;
   }
 
@@ -180,7 +184,7 @@
   }
 
   #container.felt-game .discard-wait-preview {
-    --game-wait-tile-size: clamp(9px, calc(0.75 * (var(--game-rail-face-height) - 5px)), 15px);
+    --game-wait-tile-size: clamp(9px, calc(0.75 * (var(--game-rail-face-height) - 5px)), calc(15 * var(--game-ui-unit)));
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: calc((var(--game-rail-width) - var(--game-rail-face-width)) / 2);
@@ -196,7 +200,7 @@
     border-radius: var(--game-control-radius);
     background: var(--game-face-background);
     color: var(--felt-ink);
-    font-size: 11px;
+    font-size: var(--game-ui-small-font);
     visibility: hidden;
     pointer-events: none;
     overflow: auto hidden;
@@ -220,13 +224,19 @@
   }
 
   #container.felt-game .discard-wait-preview .tile { --tile-size: var(--game-wait-tile-size); }
-  #container.felt-game .discard-wait-tiles { gap: clamp(3px, 1cqh, 5px); }
+  #container.felt-game .discard-wait-icon .game-icon {
+    inline-size: calc(14 * var(--game-ui-unit));
+    block-size: calc(14 * var(--game-ui-unit));
+  }
+
+  #container.felt-game .discard-wait-tiles { gap: clamp(3px, 1cqh, calc(5 * var(--game-ui-unit))); }
   #container.felt-game .discard-wait-tile { gap: 2px; }
   #container.felt-game .discard-wait-exhausted { opacity: 0.55; }
 
   #container.felt-game button.discard-wait-tile {
-    min-inline-size: 28px;
-    padding: 3px;
+    min-inline-size: var(--game-control-face);
+    min-block-size: calc(var(--game-rail-face-height) - var(--game-ui-gap));
+    padding: calc(3 * var(--game-ui-unit));
     justify-content: center;
     border: 0;
     border-radius: 3px;
@@ -244,15 +254,18 @@
 
   #container.felt-game > .game-wait-score {
     --wait-score-inline: calc(var(--game-rail-start) + var(--game-rail-width) + 6px);
+    --wait-score-top: calc(var(--felt-edge) + var(--game-tool-size) + 2px);
+    --game-panel-height: min(calc(246 * var(--game-ui-unit)), 70cqh,
+      calc(100% - var(--wait-score-top) - var(--game-rail-face-height) - 10px));
+    container: wait-score / inline-size;
     position: relative;
     grid-area: board;
     align-self: start;
     justify-self: start;
-    margin: calc(var(--felt-edge) + var(--game-tool-size) + 2px) 0 0 var(--wait-score-inline);
-    width: min(278px, calc(100cqw - var(--wait-score-inline) - var(--felt-edge)));
-    max-height: min(204px, 52cqh);
+    margin: var(--wait-score-top) 0 0 var(--wait-score-inline);
+    width: min(var(--game-wait-score-width, 278px), var(--game-panel-clear-width, 100cqw),
+      calc(100cqw - var(--wait-score-inline) - var(--felt-edge)));
     z-index: 51;
-    font-size: 12px;
   }
 
   #container.felt-game:has([data-game-surface]:not([hidden])) > .game-wait-score {
@@ -264,16 +277,18 @@
     align-items: center;
     gap: 4px;
     margin-inline-start: auto;
-    --tile-size: 17px;
+    --tile-size: calc(17 * var(--game-ui-unit));
   }
 
-  #container.felt-game .game-wait-score .game-panel-body { padding: 6px 8px 8px; }
+  #container.felt-game .game-wait-score .game-panel-body {
+    padding: calc(6 * var(--game-ui-unit)) calc(8 * var(--game-ui-unit)) calc(8 * var(--game-ui-unit));
+  }
   #container.felt-game .game-wait-score p { margin: 3px 0; }
 
   #container.felt-game .wait-score-methods {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: calc(8 * var(--game-ui-unit));
   }
 
   #container.felt-game .wait-score-method-title,
@@ -292,7 +307,7 @@
   #container.felt-game .wait-score-methods ul {
     margin: 3px 0;
     padding: 0;
-    font-size: 11px;
+    font-size: var(--game-ui-small-font);
     list-style: none;
   }
 
@@ -308,21 +323,21 @@
   }
 
   #container.felt-game > .game-header {
-    --tile-size: clamp(14px, 4.2cqh, 22px);
+    --tile-size: clamp(14px, 4.2cqh, calc(22 * var(--game-ui-unit)));
   }
 
   #container.felt-game .game-auto-count {
     position: absolute;
     inset: 4px 3px auto auto;
     box-sizing: border-box;
-    min-width: 12px;
-    height: 12px;
+    min-width: calc(12 * var(--game-ui-unit));
+    height: calc(12 * var(--game-ui-unit));
     padding-inline: 2px;
     border-radius: 20px;
     background: #b9dbc8;
     color: #123127;
-    font-size: 8px;
-    line-height: 12px;
+    font-size: calc(8 * var(--game-ui-unit));
+    line-height: calc(12 * var(--game-ui-unit));
   }
 
   #container.felt-game .game-panel {
@@ -331,14 +346,14 @@
     flex-direction: column;
     overflow: hidden;
     max-width: calc(100cqw - 2 * var(--felt-edge));
-    max-height: min(70cqh, 35rem);
+    max-height: var(--game-panel-height, min(70cqh, 35rem));
     border: 1px solid var(--game-control-edge);
-    border-radius: 9px;
+    border-radius: calc(9 * var(--game-ui-unit));
     background: var(--game-surface);
     color: var(--felt-ink);
     box-shadow: 0 12px 30px #081d198a;
     color-scheme: dark;
-    font-size: 14px;
+    font-size: calc(14 * var(--game-ui-unit));
     line-height: 1.4;
     user-select: text;
   }
@@ -352,14 +367,14 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding-inline: 9px 0;
+    gap: calc(8 * var(--game-ui-unit));
+    padding-inline: calc(9 * var(--game-ui-unit)) 0;
     border-bottom: 1px solid var(--felt-line);
   }
 
   #container.felt-game .game-panel-header h2 {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--game-ui-font);
     font-weight: 650;
   }
 
@@ -373,7 +388,7 @@
 
   #container.felt-game .game-panel-body {
     min-height: 0;
-    padding: 10px;
+    padding: calc(10 * var(--game-ui-unit));
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -381,12 +396,12 @@
   }
 
   #container.felt-game .game-menu {
-    --game-menu-max-width: 188px;
+    --game-menu-max-width: calc(188 * var(--game-ui-unit));
     --game-menu-min-width: 120px;
     position: absolute;
     inset: calc(100% + 5px) 0 auto auto;
     width: min(var(--game-menu-max-width), var(--game-menu-width, 100cqw), calc(100cqw - 2 * var(--felt-edge)));
-    max-height: min(218px, var(--game-menu-space, 55cqh));
+    max-height: min(calc(218 * var(--game-ui-unit)), var(--game-menu-space, 55cqh));
   }
 
   #container.felt-game .game-menu .game-panel-body {
@@ -395,35 +410,35 @@
   }
 
   #container.felt-game .game-tools-menu .game-panel-body {
-    gap: 4px;
-    padding: 5px;
+    gap: var(--game-ui-gap);
+    padding: calc(5 * var(--game-ui-unit));
     scrollbar-gutter: stable;
   }
 
   #container.felt-game .game-tools-menu {
-    --game-menu-max-width: 218px;
+    --game-menu-max-width: calc(218 * var(--game-ui-unit));
     --game-menu-min-width: 0px;
-    min-inline-size: min(clamp(194px, 21cqw, 204px), calc(100cqw - 2 * var(--felt-edge)));
+    min-inline-size: min(calc(194 * var(--game-ui-unit)), var(--game-menu-width, 100cqw), calc(100cqw - 2 * var(--felt-edge)));
   }
 
   #container.felt-game :is(.game-menu-primary, .game-menu-secondary) {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(92 * var(--game-ui-unit))), 1fr));
+    gap: var(--game-ui-gap);
   }
 
-  #container.felt-game .game-menu-primary .game-option-leave {
-    grid-column: 2;
+  #container.felt-game .game-menu-primary .game-option-leave:only-child {
+    grid-column: -2 / -1;
   }
 
   #container.felt-game .game-tools-menu .game-option {
     width: auto;
     min-inline-size: 0;
-    min-height: 38px;
+    min-height: calc(38 * var(--game-ui-unit));
     height: auto;
-    padding: 4px;
-    gap: 4px;
-    font-size: clamp(11px, 1.25cqw, 12px);
+    padding: var(--game-ui-gap);
+    gap: var(--game-ui-gap);
+    font-size: clamp(11px, 1.25cqw, calc(12 * var(--game-ui-unit)));
     white-space: nowrap;
     overflow-wrap: normal;
     background: #194137;
@@ -436,8 +451,8 @@
   }
 
   #container.felt-game .game-tools-menu .game-icon {
-    width: 13px;
-    height: 13px;
+    width: var(--game-ui-font);
+    height: var(--game-ui-font);
   }
 
   #container.felt-game .game-menu .language-dropdown-container {
@@ -459,7 +474,7 @@
     gap: 5px;
     height: auto;
     color: var(--felt-ink);
-    font-size: 11px;
+    font-size: var(--game-ui-small-font);
   }
 
   #container.felt-game .game-menu .language-dropdown-container form::after {
@@ -489,11 +504,11 @@
     appearance: none;
     -webkit-appearance: none;
     box-sizing: border-box;
-    min-height: 40px;
+    min-height: calc(40 * var(--game-ui-unit));
     min-inline-size: min-content;
     padding-inline: 8px 23px;
     border: 1px solid var(--game-control-edge);
-    border-radius: 8px;
+    border-radius: calc(8 * var(--game-ui-unit));
     background: var(--game-control);
     color: var(--felt-ink);
     font: inherit;
@@ -540,15 +555,15 @@
     --help-top: calc(var(--felt-edge) + var(--game-tool-size) + 2px);
     margin: var(--help-top) var(--felt-edge) 0 var(--help-start);
     max-width: calc(100cqw - var(--help-start) - var(--felt-edge));
-    max-height: min(52cqh, 24rem, calc(100% - var(--help-top) - 8px));
+    max-height: min(52cqh, calc(384 * var(--game-ui-unit)), calc(100% - var(--help-top) - 8px));
     z-index: 91;
-    width: clamp(225px, 33cqw, 340px);
-    --tile-size: clamp(13px, 4.4cqh, 21px);
+    width: clamp(225px, 33cqw, calc(340 * var(--game-ui-unit)));
+    --tile-size: clamp(13px, 4.4cqh, calc(21 * var(--game-ui-unit)));
   }
 
   @media (min-aspect-ratio: 6/5) {
     #container.felt-game .game-help {
-      max-width: max(100px, calc(40cqw - var(--help-start) - 6px));
+      max-width: min(var(--game-panel-clear-width, 100cqw), max(100px, calc(40cqw - var(--help-start) - 6px)));
     }
 
     #container.felt-game:has([data-game-wall-toggle][aria-pressed="true"]) .game-help {
@@ -561,13 +576,13 @@
   }
 
   #container.felt-game .game-help .game-panel-body {
-    padding: 6px;
+    padding: calc(6 * var(--game-ui-unit));
   }
 
   #container.felt-game .game-rule-picker {
     display: none;
     width: 100%;
-    min-height: 32px;
+    min-height: calc(32 * var(--game-ui-unit));
     margin-bottom: 4px;
     border: 1px solid var(--game-control-edge);
     border-radius: var(--game-control-radius);
@@ -577,7 +592,7 @@
   }
 
   #container.felt-game .game-auto {
-    --game-auto-height: min(39px, calc(var(--game-rail-face-height) + 7px));
+    --game-auto-height: min(calc(39 * var(--game-ui-unit)), calc(var(--game-rail-face-height) + 7px));
     position: absolute;
     inset: 50% auto auto calc(100% + 3px);
     translate: 0 -50%;
@@ -603,13 +618,13 @@
 
   #container.felt-game .game-auto-options > .game-auto-option {
     --game-face-width: calc(100% - 4px);
-    --game-face-height: min(26px, calc(var(--game-auto-height) - 4px));
+    --game-face-height: min(calc(26 * var(--game-ui-unit)), calc(var(--game-auto-height) - var(--game-ui-gap)));
     flex: 0 0 auto;
     min-height: var(--game-auto-height);
     width: auto;
-    max-width: 98px;
-    padding: 0 8px;
-    font-size: 11px;
+    max-width: calc(98 * var(--game-ui-unit));
+    padding: 0 calc(8 * var(--game-ui-unit));
+    font-size: var(--game-ui-small-font);
     white-space: nowrap;
   }
 
@@ -649,16 +664,16 @@
     position: absolute;
     inset: auto auto calc(100% + 3px) 0;
     box-sizing: border-box;
-    width: min(225px, 56cqw);
-    max-height: min(118px, 32cqh);
+    width: min(calc(225 * var(--game-ui-unit)), 100%, 56cqw);
+    max-height: min(calc(118 * var(--game-ui-unit)), 32cqh);
     margin: 0;
     overflow: auto;
-    padding: 8px 9px 8px 25px;
+    padding: calc(8 * var(--game-ui-unit)) calc(9 * var(--game-ui-unit)) calc(8 * var(--game-ui-unit)) calc(25 * var(--game-ui-unit));
     border: 1px solid var(--game-control-edge);
     border-radius: 8px;
     background: var(--game-surface);
     color: var(--felt-ink);
-    font-size: 11px;
+    font-size: var(--game-ui-small-font);
     line-height: 1.65;
   }
 
@@ -674,12 +689,12 @@
 
   #container.felt-game .game-rule-entries .rules-popover-title {
     color: var(--felt-ink);
-    font-size: 13px;
+    font-size: var(--game-ui-font);
   }
 
   #container.felt-game .game-rule-entries .rules-popover-text {
     color: var(--felt-muted);
-    font-size: 13px;
+    font-size: var(--game-ui-font);
     line-height: 1.45;
     overflow-wrap: anywhere;
   }
@@ -690,23 +705,23 @@
     grid-area: board;
     align-self: start;
     justify-self: end;
-    width: min(255px, 40cqw);
-    height: min(230px, 60cqh);
+    width: min(calc(255 * var(--game-ui-unit)), 40cqw);
+    height: min(calc(230 * var(--game-ui-unit)), 60cqh);
     margin: calc(2 * var(--felt-edge) + var(--game-tool-size)) var(--felt-edge) 0;
     z-index: 91;
     transform: none;
   }
 
   #container.felt-game .game-messages > .game-panel-header {
-    padding-inline-end: 50px;
+    padding-inline-end: calc(var(--game-tool-size) + 6px);
   }
 
   #container.felt-game .game-messages .clear-messages-button {
     position: absolute;
     inset: 0 4px auto auto;
-    width: 44px;
-    height: 44px;
-    padding: 12px;
+    width: var(--game-tool-size);
+    height: var(--game-tool-size);
+    padding: calc(12 * var(--game-ui-unit));
     background: transparent;
     border-color: transparent;
   }
@@ -722,7 +737,13 @@
   }
 
   #container.felt-game .game-messages .messages {
-    font-size: 13px;
+    font-size: var(--game-ui-font);
+  }
+
+  @container wait-score (max-width: 224px) {
+    #container.felt-game .wait-score-methods {
+      grid-template-columns: 1fr;
+    }
   }
 
   #container.felt-game .hand > .flowers {

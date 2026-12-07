@@ -7,6 +7,17 @@ const protectedAreas = [
   ".display-wall .tile-stack:not([data-wall-layers='0'])",
 ].join(", ");
 
+function clearRightEdge(table, {left, top, bottom, right}, panel) {
+  for (const element of table.querySelectorAll(protectedAreas)) {
+    if (element === panel) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width && box.height && box.right > left && box.top < bottom + 3 && box.bottom > top - 3) {
+      right = Math.min(right, box.left - 4);
+    }
+  }
+  return right;
+}
+
 function fitPreview(slot, table, view) {
   const panel = slot.querySelector(".discard-wait-preview");
   if (!panel) return;
@@ -15,21 +26,27 @@ function fitPreview(slot, table, view) {
   const {left, top, bottom} = panel.getBoundingClientRect();
   const viewport = view.visualViewport;
   const viewportRight = viewport ? viewport.offsetLeft + viewport.width : view.innerWidth;
-  let right = Math.min(table.getBoundingClientRect().right, viewportRight) - 5;
-  for (const element of table.querySelectorAll(protectedAreas)) {
-    const box = element.getBoundingClientRect();
-    if (box.width && box.height && box.right > left && box.top < bottom + 3 && box.bottom > top - 3) {
-      right = Math.min(right, box.left - 4);
-    }
-  }
-
+  const right = Math.min(table.getBoundingClientRect().right, viewportRight) - 5;
+  const edge = clearRightEdge(table, {left, top, bottom, right}, panel);
   const minimum = parseFloat(view.getComputedStyle(panel).minInlineSize);
-  panel.style.maxInlineSize = `${Math.max(minimum, right - left)}px`;
+  panel.style.maxInlineSize = `${Math.max(minimum, edge - left)}px`;
   const scrollable = panel.scrollWidth > panel.clientWidth + 1;
   panel.toggleAttribute("data-wait-scrollable", scrollable);
   if (scrollable) panel.setAttribute("tabindex", "0");
   else panel.removeAttribute("tabindex");
   panel.setAttribute("data-wait-positioned", "");
+}
+
+function fitSidePanel(table, board, view) {
+  const panel = table.querySelector(".game-help:not([hidden])") ?? table.querySelector(":scope > .game-wait-score");
+  if (!panel?.getClientRects().length || !board) return;
+
+  const {left, top} = panel.getBoundingClientRect();
+  const {right, bottom} = board.getBoundingClientRect();
+  const maxHeight = parseFloat(view.getComputedStyle(panel).maxHeight);
+  const panelBottom = Math.min(bottom, Number.isFinite(maxHeight) ? top + maxHeight : bottom);
+  const edge = clearRightEdge(table, {left, top, bottom: panelBottom, right: right - 5}, panel);
+  panel.style.setProperty("--game-panel-clear-width", `${Math.max(96, edge - left)}px`);
 }
 
 function availablePosition(bounds, width, height, obstacles) {
@@ -108,18 +125,20 @@ export const DiscardWaitOverlay = {
     const view = table.ownerDocument.defaultView;
     this.listeners = new AbortController();
     const options = {signal: this.listeners.signal, passive: true};
+    const layout = table.querySelector(inSideRail ? ".game-board-frame" : ":scope > .hand.self");
     this.schedule = () => {
       if (this.frame != null) return;
       this.frame = view.requestAnimationFrame(() => {
         this.frame = null;
-        if (inSideRail) fitPreview(this.el, table, view);
-        else positionLegacyPreview(this.el);
+        if (inSideRail) {
+          fitSidePanel(table, layout, view);
+          fitPreview(this.el, table, view);
+        } else positionLegacyPreview(this.el);
       });
     };
     this.resize = new ResizeObserver(this.schedule);
     this.resize.observe(table);
     this.resize.observe(this.el);
-    const layout = table.querySelector(inSideRail ? ".game-board-frame" : ":scope > .hand.self");
     if (layout) this.resize.observe(layout);
     this.changes = new MutationObserver(this.schedule);
     this.changes.observe(table, {subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open", "aria-pressed"]});

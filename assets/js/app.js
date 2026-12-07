@@ -271,12 +271,12 @@ function addCancellableClickListeners() {
 function fitGameMenu(panel, root) {
   const hand = root.querySelector(":scope > .hand.self");
   if (!hand) return;
-  const {top, right} = panel.getBoundingClientRect();
+  panel.style.removeProperty("--game-menu-width");
+  const {top, right, width: maxWidth} = panel.getBoundingClientRect();
   const availableHeight = hand.getBoundingClientRect().top - top - 10;
   panel.style.setProperty("--game-menu-space", `${Math.max(0, availableHeight)}px`);
 
   const style = getComputedStyle(panel);
-  const maxWidth = parseFloat(style.getPropertyValue("--game-menu-max-width"));
   const minWidth = parseFloat(style.getPropertyValue("--game-menu-min-width"));
   const bottom = top + parseFloat(style.maxHeight);
   // Use the outer lane when a full-width menu would sit over another player's tiles.

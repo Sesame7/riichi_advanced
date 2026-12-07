@@ -28,7 +28,8 @@
       --felt-line: #c1ddd633;
       --felt-edge: clamp(10px, 1.55cqw, 24px);
       --felt-list-width: clamp(113px, calc(16cqw + 10px), 208px);
-      --felt-list-row: clamp(22px, 5.2cqh, 34px);
+      --felt-list-row: clamp(22px, 5.2cqh, calc(34 * var(--game-ui-unit)));
+      --felt-list-wind: calc(17 * var(--game-ui-unit));
       --felt-side-gap: clamp(6px, 1cqh, 10px);
       container-name: felt-table;
       --felt-hand-width-limit: clamp(22px, 10cqh, clamp(56px, 5cqw, 70px));
@@ -194,15 +195,15 @@
 
     #container.felt-game > .felt-player-list {
       display: grid;
-      grid-template-columns: 17px minmax(0, 1fr) minmax(7ch, max-content);
-      column-gap: clamp(4px, 0.55cqw, 8px);
+      grid-template-columns: var(--felt-list-wind) minmax(0, 1fr) minmax(7ch, max-content);
+      column-gap: clamp(4px, 0.55cqw, calc(8 * var(--game-ui-unit)));
       inline-size: var(--felt-list-width);
       margin: 0;
       padding-inline: 3px calc((var(--game-tool-size) - var(--game-control-face)) / 2);
       box-sizing: border-box;
       list-style: none;
       color: var(--felt-ink);
-      font-size: clamp(11px, 1.35cqw, 15px);
+      font-size: clamp(11px, 1.35cqw, calc(15 * var(--game-ui-unit)));
       line-height: 1.1;
       pointer-events: none;
     }
@@ -224,12 +225,12 @@
     #container.felt-game .felt-player-wind {
       display: grid;
       place-items: center;
-      width: 17px;
-      height: 16px;
-      border-radius: 3px;
+      width: var(--felt-list-wind);
+      height: calc(16 * var(--game-ui-unit));
+      border-radius: calc(3 * var(--game-ui-unit));
       background: #b0d6bb24;
       color: #e0eee7;
-      font-size: 10px;
+      font-size: calc(10 * var(--game-ui-unit));
     }
 
     #container.felt-game .felt-player-list [aria-current="true"] > .felt-player-wind {
@@ -372,11 +373,10 @@
       --action-border: transparent;
       position: relative;
       isolation: isolate;
-      padding-inline: 8px;
       border: 0;
       background: transparent;
       color: #26291e;
-      font-size: clamp(12px, 1.4cqw, 15px);
+      font-size: clamp(12px, 1.4cqw, calc(15 * var(--game-ui-unit)));
       font-weight: 650;
       filter: none;
       touch-action: manipulation;
@@ -385,12 +385,12 @@
     #container.felt-game .game-actions :is(.button, .call-button)::before {
       content: "";
       position: absolute;
-      inset: 4px 0;
+      inset: var(--game-ui-gap) 0;
       width: auto;
       height: auto;
       z-index: -1;
       border: 1px solid var(--action-border);
-      border-radius: 7px;
+      border-radius: calc(7 * var(--game-ui-unit));
       background: var(--action-face);
       pointer-events: none;
     }
@@ -411,7 +411,7 @@
 
     #container.felt-game .game-actions :is(.buttons, .call-buttons) {
       justify-content: flex-end;
-      gap: 4px;
+      gap: var(--game-ui-gap);
     }
 
     #container.felt-game :is(.tile, .call)[data-response-target] {
@@ -425,8 +425,8 @@
     }
 
     #container.felt-game > .game-header {
-      --game-control-face: 32px;
-      --felt-hud-gap: clamp(4px, 0.7cqw, 8px);
+      --game-control-face: calc(32 * var(--game-ui-unit));
+      --felt-hud-gap: clamp(4px, 0.7cqw, calc(8 * var(--game-ui-unit)));
       --felt-hud-shadow: 0 1px 3px #10292166;
       justify-content: space-between;
       gap: 4px;
@@ -456,7 +456,7 @@
     }
 
     #container.felt-game .game-header .revealed-tiles {
-      max-width: min(22cqw, 165px);
+      max-width: min(22cqw, calc(165 * var(--game-ui-unit)));
       padding-inline: 3px;
       scrollbar-width: none;
     }
@@ -476,7 +476,7 @@
       gap: var(--felt-hud-gap);
       box-sizing: border-box;
       min-block-size: var(--game-control-face);
-      padding: 2px 6px;
+      padding: calc(2 * var(--game-ui-unit)) calc(6 * var(--game-ui-unit));
       border: 1px solid var(--game-control-edge);
       border-radius: var(--game-control-radius);
       background: var(--game-face-background);
@@ -490,7 +490,7 @@
     }
 
     #container.felt-game .game-hud-round > .dice {
-      --tile-size: 22px;
+      --tile-size: calc(22 * var(--game-ui-unit));
       display: flex;
       flex: none;
       gap: 3px;
@@ -500,34 +500,33 @@
       display: flex;
       align-items: center;
       flex: none;
-      gap: 5px;
+      gap: calc(5 * var(--game-ui-unit));
       width: auto;
       height: auto;
       margin: 0;
       padding: 0;
-      font-size: 11px;
+      font-size: var(--game-ui-small-font);
       white-space: nowrap;
       transform: none;
     }
 
     #container.felt-game .game-hud-sticks > :is(.riichi-stick-counter, .honba-counter) {
-      --felt-stick-width: 10px;
-      --felt-stick-gap: 4px;
+      --felt-stick-width: calc(10 * var(--game-ui-unit));
       position: relative;
       inset: auto;
       display: inline-flex;
       align-items: center;
       justify-content: flex-start;
-      gap: var(--felt-stick-gap);
-      inline-size: calc(var(--felt-stick-width) + var(--felt-stick-gap) + 3ch);
-      font-size: 11px;
+      gap: var(--game-ui-gap);
+      inline-size: calc(var(--felt-stick-width) + var(--game-ui-gap) + 3ch);
+      font-size: inherit;
     }
 
     #container.felt-game .game-hud-sticks > :is(.riichi-stick-counter, .honba-counter)::before {
       flex: none;
       width: var(--felt-stick-width);
-      height: 26px;
-      border-radius: 3px;
+      height: calc(26 * var(--game-ui-unit));
+      border-radius: calc(3 * var(--game-ui-unit));
       background: linear-gradient(90deg, #e0ded0, #fffef5 28% 76%, #e0ded0);
       box-shadow: inset 0 0 0 1px #bab7a5;
     }
@@ -542,14 +541,15 @@
     }
 
     #container.felt-game .game-hud-sticks > .honba-counter::after {
-      width: 7px;
-      height: 16px;
-      background: radial-gradient(circle, #263888 1.12px, transparent 1.3px) 0 0 / 3.5px 4px;
+      width: calc(7 * var(--game-ui-unit));
+      height: calc(16 * var(--game-ui-unit));
+      background: radial-gradient(circle, #263888 calc(1.12 * var(--game-ui-unit)),
+        transparent calc(1.3 * var(--game-ui-unit))) 0 0 / calc(3.5 * var(--game-ui-unit)) var(--game-ui-gap);
     }
 
     #container.felt-game .game-hud-sticks > .riichi-stick-counter::after {
-      width: 5px;
-      height: 5px;
+      width: calc(5 * var(--game-ui-unit));
+      height: calc(5 * var(--game-ui-unit));
       border-radius: 50%;
       background: #c82a35;
     }
@@ -629,7 +629,7 @@
 
     @media (min-aspect-ratio: 6/5) {
       main #container.mobile-game.felt-game {
-        --felt-actions-width: clamp(144px, calc(16.5cqw + 10px), 250px);
+        --felt-actions-width: clamp(144px, calc(16.5cqw + 10px), calc(250 * var(--game-ui-unit)));
         --felt-list-top: calc(var(--felt-edge) + var(--game-tool-size) + var(--felt-side-gap));
         --felt-list-bottom: calc(var(--felt-list-top) + var(--felt-seat-count) * var(--felt-list-row));
         --felt-actions-bottom: 10px;
@@ -1074,7 +1074,8 @@
       }
 
       #container.felt-game .game-board > .game-results {
-        --felt-result-side: min(calc(100cqh - 12px), calc(100cqw - 20px), clamp(350px, 53cqh, 510px));
+        --felt-result-side: min(calc(100cqh - 12px), calc(100cqw - 20px),
+          clamp(350px, var(--felt-result-fit, 53cqh), calc(510 * var(--game-ui-unit))));
         --tile-size: calc(var(--felt-result-side) / 16);
         position: absolute;
         display: block;
@@ -1083,6 +1084,7 @@
         translate: -50% -50%;
         width: var(--felt-result-side);
         height: var(--felt-result-side);
+        font-size: calc(16 * var(--game-ui-unit));
         z-index: 130;
         pointer-events: none;
       }
@@ -1094,27 +1096,27 @@
       #container.felt-game .game-results > .win-result {
         inset: 50% auto auto 50%;
         translate: -50% -50%;
-        width: min(clamp(465px, 48cqw, 660px), calc(100cqw - 22px));
+        width: min(clamp(465px, 48cqw, calc(660 * var(--game-ui-unit))), calc(100cqw - 22px));
         height: auto;
-        max-height: min(clamp(285px, 42cqh, 400px), 100%);
-        --tile-size: clamp(18px, 8cqh, 28px);
+        max-height: min(clamp(285px, 42cqh, calc(400 * var(--game-ui-unit))), 100%);
+        --tile-size: clamp(18px, 8cqh, calc(28 * var(--game-ui-unit)));
       }
 
       #container.felt-game .game-results > .win-result > .game-modal {
-        padding: 10px 13px;
+        padding: calc(10 * var(--game-ui-unit)) var(--game-ui-font);
       }
 
       #container.felt-game .game-results > .game-modal-container:not(.win-result) > .timer {
         inset: auto 3px 1px auto;
         display: grid;
         place-items: center;
-        min-width: 44px;
-        min-height: 44px;
-        padding: 0 8px;
+        min-width: var(--game-tool-size);
+        min-height: var(--game-tool-size);
+        padding: 0 calc(8 * var(--game-ui-unit));
         color: #253126;
         background: var(--felt-accent);
-        border-radius: 7px;
-        font-size: 12px;
+        border-radius: calc(7 * var(--game-ui-unit));
+        font-size: calc(12 * var(--game-ui-unit));
       }
 
     }
@@ -1125,8 +1127,16 @@
       }
 
       main #container.mobile-game.felt-game {
+        --game-ui-unit: clamp(1px, calc((min(100svh, 62.5svw) + 360px) / 990), 2.15px);
+        --game-wait-score-width: clamp(278px, calc(122px + 25svh), 520px);
         --felt-hand-width-limit: clamp(56px, 5cqw, clamp(70px, 8.6cqh, 128px));
-        --felt-list-width: clamp(224px, 14cqw, 312px);
+        --felt-list-width: clamp(224px, 14cqw, max(312px, calc(208 * var(--game-ui-unit))));
+        --felt-result-fit: 66cqh;
+      }
+
+      #container.felt-game .game-results .renchan-choice-container {
+        right: 3px;
+        bottom: calc(var(--game-tool-size) + var(--game-ui-gap));
       }
 
       #container.felt-game .game-board {
