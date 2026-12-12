@@ -15,7 +15,6 @@ defmodule RiichiAdvancedWeb.LogLive do
     |> assign(:session_id, session["session_id"])
     |> assign(:log_id, params["log_id"])
     |> assign(:nickname, Map.get(params, "nickname", ""))
-    |> assign(:lang, Map.get(params, "lang", "en"))
     |> assign(:ruleset, "riichi")
     |> assign(:game_state, nil)
     |> assign(:log_control_state, nil)
@@ -128,6 +127,7 @@ defmodule RiichiAdvancedWeb.LogLive do
       game_state={@game_state}
       viewer={@viewer}
       lang={@lang}
+      client_settings={@client_settings}
       display_riichi_sticks={@display_riichi_sticks}
       display_honba={@display_honba}
       waiting_on_timer={@waiting_on_timer}
@@ -281,7 +281,6 @@ defmodule RiichiAdvancedWeb.LogLive do
     {:noreply, socket}
   end
 
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
 
   def handle_event("tutorial_overlay_clicked", _assigns, socket), do: {:noreply, update_tutorial_state(socket, &Tutorial.handle_click(&1))}
 
@@ -390,18 +389,6 @@ defmodule RiichiAdvancedWeb.LogLive do
   def handle_info({:reset_hand_anim, seat}, socket) do
     relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
     send_update(RiichiAdvancedWeb.HandComponent, id: "hand #{relative_seat}", hand: socket.assigns.state.players[seat].hand, played_tile: nil, played_tile_index: nil)
-    {:noreply, socket}
-  end
-
-  def handle_info({:reset_call_anim, seat}, socket) do
-    relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
-    send_update(RiichiAdvancedWeb.HandComponent, id: "hand #{relative_seat}", just_called: false)
-    {:noreply, socket}
-  end
-
-  def handle_info({:reset_draw_anim, seat}, socket) do
-    relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
-    send_update(RiichiAdvancedWeb.HandComponent, id: "hand #{relative_seat}", just_drew: false)
     {:noreply, socket}
   end
 

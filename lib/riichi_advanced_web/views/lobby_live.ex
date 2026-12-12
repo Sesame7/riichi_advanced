@@ -1,18 +1,15 @@
 defmodule RiichiAdvancedWeb.LobbyLive do
   alias RiichiAdvanced.LobbyState.Lobby, as: Lobby
   alias RiichiAdvanced.Utils, as: Utils
-  alias RiichiAdvancedWeb.LanPreferences
   use RiichiAdvancedWeb, :live_view
+  import RiichiAdvancedWeb.GameComponents
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
-    params = LanPreferences.with_defaults(params, socket)
     socket = socket
     |> assign(:session_id, session["session_id"])
     |> assign(:ruleset, params["ruleset"])
     |> assign(:display_name, params["ruleset"])
-    |> assign(:nickname, Map.get(params, "nickname", ""))
-    |> assign(:lang, Map.get(params, "lang", "en"))
     |> assign(:lobby_state, nil)
     |> assign(:messages, [])
     |> assign(:messages_state, nil)
@@ -124,7 +121,7 @@ defmodule RiichiAdvancedWeb.LobbyLive do
       </div>
       <.live_component module={RiichiAdvancedWeb.ErrorWindowComponent} id="error-window" game_state={@lobby_state} error={@state.error}/>
       <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" lang={@lang} />
+        <.menu_buttons lang={@lang} back_button={true} client_settings={@client_settings}/>
       </div>
       <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
       <div class="ruleset">
@@ -176,7 +173,6 @@ defmodule RiichiAdvancedWeb.LobbyLive do
     end
   end
 
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
 
   def handle_event(_event, _assigns, socket) do
     {:noreply, socket}

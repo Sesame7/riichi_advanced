@@ -634,16 +634,39 @@ defmodule RiichiAdvanced.Constants do
       {"tianjin_basics", "Intro to Tianjin Mahjong", :south},
     ],
   }
-
   def tutorials, do: @tutorials
 
   @langs [
     {"English", "en"},
     {"日本語", "ja"},
     {"简体中文", "zh_CN"},
-    {"繁體中文", "zh_TW"}
+    {"繁體中文", "zh_TW"},
+    {"Tiếng Việt", "vi"},
   ]
-
   def langs, do: @langs
+
+  @theme_colors [
+  ]
+  def theme_colors, do: @theme_colors
+
+  @tile_colors [
+    {"Orange",      "#f0974c", "#f0974c"},
+    {"Pink",        "pink", "pink"},
+    {"Red",         "crimson", "crimson"},
+    {"Tan",         "tan", "tan"},
+    {"Yellow",      "lightyellow", "lightyellow"},
+    {"Gold",        "goldenrod", "goldenrod"},
+    {"Mint Green",  "lightgreen", "lightgreen"},
+    {"Dark Green",  "darkgreen", "darkgreen"},
+    {"Light Blue",  "lightblue", "lightblue"},
+    # {"Powder Blue", "aliceblue", "aliceblue"},
+    # {"Dark Blue",   "navy", "navy"},
+    {"Purple",      "mediumpurple", "mediumpurple"},
+    {"Magenta",     "darkmagenta", "darkmagenta"},
+    # {"Light Gray",  "lightgray", "lightgray"},
+    # {"Dark Gray",   "darkgray", "darkgray"},
+    # {"White",       "white", "white"},
+  ]
+  def tile_colors, do: @tile_colors
 
 end

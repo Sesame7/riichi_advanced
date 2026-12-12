@@ -9,10 +9,9 @@ defmodule RiichiAdvancedWeb.HandComponent do
     socket = assign(socket, :lang, "en")
     socket = assign(socket, :your_hand?, false)
     socket = assign(socket, :revealed?, false)
-    socket = assign(socket, :hover_index, nil) # 0-99 = hand/draw, 100- = call
+    socket = assign(socket, :hover_index, nil)
     socket = assign(socket, :played_tile, nil)
     socket = assign(socket, :played_tile_index, nil)
-    socket = assign(socket, :animating_played_tile, false)
     socket = assign(socket, :just_called, nil)
     socket = assign(socket, :just_upgraded, nil)
     socket = assign(socket, :just_called_flower, nil)
@@ -41,40 +40,29 @@ defmodule RiichiAdvancedWeb.HandComponent do
     <div class={[@id, @just_called != nil && "just-called", @just_upgraded != nil && "just-upgraded", @just_called_flower != nil && "just-called-flower", @just_drew && "just-drew", not Enum.empty?(@marking) && "marking"]} data-reserve-draw={@reserve_draw_slot?}>
       <%= if @your_hand? do %>
         <div class="tiles" phx-hook="SortableHand" id={@id <> " tiles"}>
-          <%= if not Enum.empty?(@marking) and @viewer != :spectator do %>
-            <% mark_event = if @riichi_marking, do: "select_riichi_tile", else: "mark_tile" %>
-            <% mark_target = unless @riichi_marking, do: @myself %>
-            <% hand = for {i, tile, removed, _highlight} <- prepare_hand(assigns), do: {i, tile, removed, []} %>
-            <% draw = for {tile, i} <- prepare_draw(assigns), do: {i, tile, false, ["draw"]} %>
-            <%= for {i, tile, removed, classes} <- hand ++ draw do %>
-              <%= cond do %>
-                <% removed -> %>
-                  <div class={["tile", Utils.strip_attrs(tile), "removed"]} data-id={i}><%= raw debug_tile(tile) %></div>
-                <% GenServer.call(@game_state, {:can_mark?, @viewer, @seat, i, :hand}) -> %>
-                  <div class={Utils.get_tile_class(tile, i, assigns, classes ++ ["markable"])} phx-cancellable-click={mark_event} phx-target={mark_target} phx-value-index={i} data-id={i} data-discard-hint={@riichi_marking && @discard_hints[i]}><%= raw debug_tile(tile) %></div>
-                <% GenServer.call(@game_state, {:is_marked?, @viewer, @seat, i, :hand}) -> %>
-                  <div class={Utils.get_tile_class(tile, i, assigns, classes ++ ["marked", "selected"])} phx-cancellable-click="unmark_tile" phx-target={@myself} phx-value-index={i} data-id={i}><%= raw debug_tile(tile) %></div>
-                <% true -> %>
-                  <div class={Utils.get_tile_class(tile, i, assigns, classes ++ ["inactive"])} data-id={i}><%= raw debug_tile(tile) %></div>
-              <% end %>
-            <% end %>
-          <% else %>
-            <%= for {i, tile, removed, highlight} <- prepare_hand(assigns) do %>
-              <%= cond do %>
-                <% removed -> %>
-                  <div class={["tile", Utils.strip_attrs(tile), "removed"]} data-id={i}><%= raw debug_tile(tile) %></div>
-                <% not @your_turn? or i in @playable_indices -> %>
-                  <div phx-cancellable-click="play_tile" phx-value-index={i} class={Utils.get_tile_class(tile, i, assigns, [highlight && "highlight"], true)} data-id={i} data-discard-hint={@discard_hints[i]}><%= raw debug_tile(tile) %></div>
-                <% true -> %>
-                  <div class={Utils.get_tile_class(tile, i, assigns, ["inactive", highlight && "highlight"], true)} data-id={i}><%= raw debug_tile(tile) %></div>
-              <% end %>
-            <% end %>
-            <%= for {tile, i} <- prepare_draw(assigns) do %>
-              <%= if not @your_turn? or i in @playable_indices do %>
-                <div phx-cancellable-click="play_tile" phx-value-index={i} class={Utils.get_tile_class(tile, i, assigns, ["draw"], true)} data-id={i} data-discard-hint={@discard_hints[i]} data-response-target={@response_target == {:draw, i} && "draw"}><%= raw debug_tile(tile) %></div>
-              <% else %>
-                <div class={Utils.get_tile_class(tile, i, assigns, ["draw", "inactive"], true)} data-id={i} data-response-target={@response_target == {:draw, i} && "draw"}><%= raw debug_tile(tile) %></div>
-              <% end %>
+          <% marking = not Enum.empty?(@marking) and @viewer != :spectator %>
+          <% hand = for {i, tile, removed, highlight} <- prepare_hand(assigns), do: {i, tile, removed, [not marking && highlight && "highlight"]} %>
+          <% draw = for {tile, i} <- prepare_draw(assigns), do: {i, tile, false, ["draw"]} %>
+          <%= for {i, tile, removed, classes} <- hand ++ draw do %>
+            <%= cond do %>
+              <% removed -> %>
+                <div class={["tile", Utils.strip_attrs(tile), "removed"]} data-id={i}><%= raw debug_tile(tile) %></div>
+              <% not marking -> %>
+                <% playable = not @your_turn? or i in @playable_indices %>
+                <div class={Utils.get_tile_class(tile, i, assigns, [not playable && "inactive" | classes], true)}
+                  data-id={i} phx-cancellable-click={if playable, do: "play_tile"} phx-value-index={if playable, do: i}
+                  data-discard-hint={playable && @discard_hints[i]} data-response-target={@response_target == {:draw, i} && "draw"}
+                ><%= raw debug_tile(tile) %></div>
+              <% GenServer.call(@game_state, {:can_mark?, @viewer, @seat, i, :hand}) -> %>
+                <div class={Utils.get_tile_class(tile, i, assigns, classes ++ ["markable"])}
+                  data-id={i} phx-cancellable-click={if @riichi_marking, do: "select_riichi_tile", else: "mark_tile"}
+                  phx-target={unless @riichi_marking, do: @myself} phx-value-index={i}
+                  data-discard-hint={@riichi_marking && @discard_hints[i]}
+                ><%= raw debug_tile(tile) %></div>
+              <% GenServer.call(@game_state, {:is_marked?, @viewer, @seat, i, :hand}) -> %>
+                <div class={Utils.get_tile_class(tile, i, assigns, classes ++ ["marked", "selected"])} phx-cancellable-click="unmark_tile" phx-target={@myself} phx-value-index={i} data-id={i}><%= raw debug_tile(tile) %></div>
+              <% true -> %>
+                <div class={Utils.get_tile_class(tile, i, assigns, classes ++ ["inactive"])} data-id={i}><%= raw debug_tile(tile) %></div>
             <% end %>
           <% end %>
         </div>
@@ -173,12 +161,6 @@ defmodule RiichiAdvancedWeb.HandComponent do
   def handle_event("hover_tile", %{"index" => ix}, socket) do
     socket = assign(socket, :hover_index, ix)
     socket.assigns.hover.(ix)
-    {:noreply, socket}
-  end
-
-  def handle_event("hover_call", %{"index" => ix}, socket) do
-    socket = assign(socket, :hover_index, ix+100)
-    socket.assigns.hover.(ix+100)
     {:noreply, socket}
   end
 
@@ -397,7 +379,7 @@ defmodule RiichiAdvancedWeb.HandComponent do
           true -> :just_called
         end
         socket = assign(socket, key, changed_call_index)
-        # :timer.apply_after(750, Kernel, :send, [self(), {:reset_call_anim, assigns.seat}])
+        send_update_after(__MODULE__, [id: assigns.id, just_called: nil, just_upgraded: nil, just_called_flower: nil], 750)
         socket
       else socket end
     else socket end
@@ -405,24 +387,17 @@ defmodule RiichiAdvancedWeb.HandComponent do
     # animate incoming draws
     socket = if Map.has_key?(assigns, :draw) and length(assigns.draw) > length(socket.assigns.draw) do
       socket = assign(socket, :just_drew, true)
-      # :timer.apply_after(750, Kernel, :send, [self(), {:reset_draw_anim, assigns.seat}])
+      send_update_after(__MODULE__, [id: assigns.id, just_drew: false], 750)
       socket
     else socket end
 
-    socket = assigns
-    |> Map.drop([:flash])
-    |> Enum.reduce(socket, fn {key, value}, acc_socket -> assign(acc_socket, key, value) end)
+    socket = assign(socket, Map.delete(assigns, :flash))
 
-    # animate played tile by inserting an invisible tile at its index
-    # this gets undone after 750ms by sending :reset_hand_anim
-    socket = if Map.has_key?(socket.assigns, :played_tile_index) do
-      socket = if socket.assigns.played_tile_index != nil do
-        actual_hand = socket.assigns.hand ++ socket.assigns.draw
-        socket = assign(socket, :hand, List.insert_at(actual_hand, socket.assigns.played_tile_index, socket.assigns.played_tile))
-        :timer.apply_after(750, Kernel, :send, [self(), {:reset_hand_anim, socket.assigns.seat}])
-        socket
-      else socket end
-      socket
+    # Only insert the animation placeholder into a fresh hand, never on a timer update.
+    socket = if Map.has_key?(assigns, :hand) and socket.assigns.played_tile_index != nil do
+      %{hand: hand, draw: draw, played_tile_index: index, played_tile: tile} = socket.assigns
+      if assigns[:played_tile_index] != nil, do: Process.send_after(self(), {:reset_hand_anim, socket.assigns.seat}, 750)
+      assign(socket, :hand, List.insert_at(hand ++ draw, index, tile))
     else socket end
 
     {:ok, socket}

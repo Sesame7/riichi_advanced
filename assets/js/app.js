@@ -21,14 +21,6 @@ import {CopyRoomInvite, RoomCreationMods, RoomModPreferences, liveViewStorage, r
 const Hooks = {DiscardWaitOverlay, CopyRoomInvite, RoomCreationMods, RoomModPreferences};
 let pressedElement = null;
 
-function getSortableHoverTarget(elem) {
-  if (!elem) return null;
-  const isTile = elem.classList.contains("tile");
-  const isCall = elem.classList.contains("call");
-  if ((isTile || isCall) && elem.attributes.hasOwnProperty("data-id")) return elem;
-  return getHoverTarget(elem.parentElement);
-}
-
 // sortable.js
 window.dragging = false;
 import Sortable from "sortablejs";
@@ -104,32 +96,22 @@ Hooks.SortableHand = {
     }, {capture: true, signal});
     listenForInterruption(this.el, this.cancelTouchDrag, signal);
 
-    // need to not let the liveview send hover diffs while dragging
-    // so we manually orchestrate the firing of hover events, instead of using phx-hove
-    this.el.addEventListener("mouseenter", e => {
-      if (window.dragging) return;
-      const target = getSortableHoverTarget(e.target);
-      if (target === null) return;
-      const ix = target.attributes.getNamedItem("data-id");
-      this.pushEventTo(target, target.classList.contains("tile") ? "hover_tile" : "hover_call", {index: +ix.value});
-    }, true);
-    this.el.addEventListener("mouseleave", e => {
-      if (window.dragging) return;
-      const target = getSortableHoverTarget(e.target);
-      if (target === null) return;
-      const ix = target.attributes.getNamedItem("data-id");
-      this.pushEventTo(target, "hover_off", {index: +ix.value});
-    }, true);
+    // Do not let hover diffs interrupt Sortable.
+    this.el.addEventListener("mouseenter", ({target}) => {
+      if (!window.dragging && target.matches(".tile[data-id]")) {
+        this.pushEventTo(target, "hover_tile", {index: Number(target.dataset.id)});
+      }
+    }, {capture: true, signal});
+    this.el.addEventListener("mouseleave", ({target}) => {
+      if (!window.dragging && target.matches(".tile[data-id]")) this.pushEventTo(target, "hover_off", {});
+    }, {capture: true, signal});
 
     this.sortable = new Sortable(this.el, {
       animation: 150,
-      delay: 0,
       dragClass: "drag-item",
-      filter: ".call",
       ghostClass: "drag-ghost",
       fallbackTolerance: 10,
       forceFallback: true,
-      sort: true,
       onChoose: ({originalEvent}) => {
         const touch = originalEvent.pointerType === "touch" || originalEvent.type === "touchstart";
         this.touchDrag = touch && this.el.closest(".felt-game") ? {pointerId: originalEvent.pointerId} : null;
@@ -162,9 +144,6 @@ Hooks.SortableHand = {
 
 function getCancellableClickTarget(elem) {
   return elem?.closest("[phx-cancellable-click]") ?? null;
-}
-function getHoverTarget(elem) {
-  return elem?.closest("[phx-hover]") ?? null;
 }
 function shouldIgnoreDoubleOrRightClick(elem) {
   return Boolean(elem?.closest("label, button, [data-game-surface], [data-wait-score-control], [phx-click], [phx-cancellable-click]"));
@@ -261,7 +240,7 @@ function addCancellableClickListeners() {
     }
   }, {signal});
   this.el.addEventListener('mousemove', e => {
-    const target = getHoverTarget(e.target);
+    const target = e.target.closest("[phx-hover]");
     if (target === hoverTarget) return;
     if (hoverTarget?.hasAttribute("phx-hover-off")) pushBoundEvent(this, hoverTarget, "phx-hover-off");
     if (target) pushBoundEvent(this, target, "phx-hover");
@@ -418,7 +397,7 @@ function mountGamePanels(hook) {
 
 Hooks.ClickListener = {
   mounted() {
-    addCancellableClickListeners.bind(this)();
+    addCancellableClickListeners.call(this);
     if (this.el.classList.contains("felt-game")) mountGamePanels(this);
   },
   updated() {
@@ -612,6 +591,14 @@ window.addEventListener("phx:export-mods", e => {
   navigator.clipboard.writeText(e.detail.mods);
 });
 
+const storage = liveViewStorage("localStorage");
+window.addEventListener("phx:save-client-settings", e => {
+  storage.setItem("ra_client_settings_v1", JSON.stringify(e.detail));
+});
+window.addEventListener("phx:set-style", e => {
+  document.getElementById("custom-style-head").textContent = e.detail.css;
+});
+
 // Include phoenix_html to handle method=PUT/DELETE in forms and buttons.
 import "phoenix_html"
 // Establish Phoenix Socket and LiveView configuration.
@@ -621,8 +608,8 @@ import {LiveSocket} from "phoenix_live_view"
 let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 let liveSocket = new LiveSocket("/live", Socket, {
   // longPollFallbackMs: 2500,
-  params: () => ({_csrf_token: csrfToken, preferences: readLanPreferences()}),
-  localStorage: liveViewStorage("localStorage"),
+  params: () => ({_csrf_token: csrfToken, preferences: readLanPreferences(storage)}),
+  localStorage: storage,
   sessionStorage: liveViewStorage("sessionStorage"),
   hooks: Hooks
 })

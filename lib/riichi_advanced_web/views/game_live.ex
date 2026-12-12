@@ -137,7 +137,6 @@ defmodule RiichiAdvancedWeb.GameLive do
     |> assign(:ruleset, params["ruleset"])
     |> assign(:nickname, Map.get(params, "nickname", ""))
     |> assign(:seat_param, params["seat"])
-    |> assign(:lang, Map.get(params, "lang", "en"))
     |> assign(:game_state, nil)
     |> assign(:messages, [])
     |> assign(:messages_state, nil)
@@ -272,6 +271,7 @@ defmodule RiichiAdvancedWeb.GameLive do
       game_state={@game_state}
       viewer={@viewer}
       lang={@lang}
+      client_settings={@client_settings}
       display_riichi_sticks={@display_riichi_sticks}
       display_honba={@display_honba}
       waiting_on_timer={@waiting_on_timer}
@@ -1011,18 +1011,6 @@ defmodule RiichiAdvancedWeb.GameLive do
   def handle_info({:reset_hand_anim, seat}, socket) do
     relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
     send_update(RiichiAdvancedWeb.HandComponent, id: "hand #{relative_seat}", hand: socket.assigns.state.players[seat].hand, played_tile: nil, played_tile_index: nil)
-    {:noreply, socket}
-  end
-
-  def handle_info({:reset_call_anim, seat}, socket) do
-    relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
-    send_update(RiichiAdvancedWeb.HandComponent, id: "hand #{relative_seat}", just_called: nil, just_upgraded: nil, just_called_flower: nil)
-    {:noreply, socket}
-  end
-
-  def handle_info({:reset_draw_anim, seat}, socket) do
-    relative_seat = Utils.get_relative_seat(socket.assigns.seat, seat)
-    send_update(RiichiAdvancedWeb.HandComponent, id: "hand #{relative_seat}", just_drew: false, hand: socket.assigns.state.players[seat].hand, played_tile: nil, played_tile_index: nil)
     {:noreply, socket}
   end
 

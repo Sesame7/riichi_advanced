@@ -10,6 +10,7 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
   alias RiichiAdvanced.Utils, as: Utils
   use RiichiAdvancedWeb, :live_view
   use Gettext, backend: RiichiAdvancedWeb.Gettext
+  import RiichiAdvancedWeb.GameComponents
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
@@ -20,7 +21,6 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
     |> assign(:ruleset, params["ruleset"])
     |> assign(:nickname, Map.get(params, "nickname", ""))
     |> assign(:display_name, params["ruleset"])
-    |> assign(:lang, Map.get(params, "lang", "en"))
     |> assign(:available_tutorials, Map.get(Constants.tutorials(), params["ruleset"], []))
     |> assign(:clicked_index, nil)
     |> assign(:state, %Game{
@@ -90,7 +90,7 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
     ~H"""
     <div id="container" phx-hook="ClickListener">
       <header class="tutorial-menu-header">
-        <h3><%= t(@lang, "Tutorials for ruleset: ") %><b><%= dt(@lang, @display_name) %></b></h3>
+        <h3><%= t(@lang, "Tutorials for ruleset:") %> <b><%= dt(@lang, @display_name) %></b></h3>
       </header>
       <div class="tutorial-menu-container">
         <%= if Enum.empty?(@available_tutorials) do %>
@@ -121,7 +121,7 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
         </button>
       </footer>
       <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" lang={@lang} />
+        <.menu_buttons lang={@lang} back_button={true} client_settings={@client_settings}/>
       </div>
       <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
       <div class="ruleset">
@@ -182,7 +182,6 @@ defmodule RiichiAdvancedWeb.TutorialMenuLive do
     {:noreply, socket}
   end
 
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
 
   def handle_event(_event, _assigns, socket) do
     {:noreply, socket}

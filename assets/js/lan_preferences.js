@@ -17,12 +17,14 @@ export function liveViewStorage(name) {
   }
 }
 
-export function readLanPreferences() {
+export function readLanPreferences(storage) {
+  const prefs = Object.fromEntries(names.map(name => [name, storage.getItem(key(name))]));
   try {
-    return Object.fromEntries(names.map(name => [name, localStorage.getItem(key(name))]));
+    prefs.tile_back_color = JSON.parse(storage.getItem("ra_client_settings_v1"))?.tile_back_color ?? null;
   } catch {
-    return {};
+    // A malformed color preference should not reset the other settings.
   }
+  return prefs;
 }
 
 const savedModsKey = ruleset => key("mods:" + ruleset);

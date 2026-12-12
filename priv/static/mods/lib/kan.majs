@@ -43,13 +43,22 @@ cond do
     define_const kakan_call_style, %{}
 end
 
+def do_kan_draw do
+  if no_tiles_remaining do
+    advance_turn
+  else
+    if !shift_dead_wall do shift_tile_to_dead_wall(1) end
+    if !replace_from_dead_wall do draw(1, "opposite_end") else draw end
+  end
+end
+
 unless !ankan_only do
   define_button daiminkan,
     display_name: !kan_name,
     show_when: not_our_turn
       and not_no_tiles_remaining
       and someone_else_just_discarded
-      and status_missing("initial_flowers") # for default_flowers mod
+      and status_missing(+@disable_button_statuses)
       and not_is_winner # for bloody end mod
       and call_available,
     precedence_over: ["chii", "pon"],
@@ -63,12 +72,7 @@ unless !ankan_only do
         set_status("double_kan")
       end
       set_status("kan")
-      if no_tiles_remaining do
-        advance_turn
-      else
-        if !shift_dead_wall do shift_tile_to_dead_wall(1) end
-        if !replace_from_dead_wall do draw(1, "opposite_end") else draw end
-      end
+      do_kan_draw
     end
 end
 
@@ -78,7 +82,7 @@ define_button ankan,
     and not_no_tiles_remaining
     and not_just_discarded
     and not_just_called
-    and status_missing("initial_flowers") # for default_flowers mod
+    and status_missing(+@disable_button_statuses)
     and not_is_winner # for bloody end mod
     and self_call_available,
   call: [[0, 0, 0]],
@@ -90,12 +94,7 @@ define_button ankan,
       set_status("double_kan")
     end
     set_status("kan")
-    if no_tiles_remaining do
-      advance_turn
-    else
-      if !shift_dead_wall do shift_tile_to_dead_wall(1) end
-      if !replace_from_dead_wall do draw(1, "opposite_end") else draw end
-    end
+    do_kan_draw
   end
 
 unless !ankan_only do
@@ -106,7 +105,7 @@ unless !ankan_only do
       and not_no_tiles_remaining
       and not_just_discarded
       and not_just_called
-      and status_missing("initial_flowers") # for default_flowers mod
+      and status_missing(+@disable_button_statuses)
       and not_is_winner # for bloody end mod
       and can_upgrade_call,
     call: [[0, 0, 0]],
@@ -121,12 +120,7 @@ unless !ankan_only do
       upgrade_call
       unset_status("can_chankan")
       discard_passed
-      if no_tiles_remaining do
-        advance_turn
-      else
-        if !shift_dead_wall do shift_tile_to_dead_wall(1) end
-        if !replace_from_dead_wall do draw(1, "opposite_end") else draw end
-      end
+      do_kan_draw
     end
 end
 

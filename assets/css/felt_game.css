@@ -15,7 +15,7 @@
 
 @supports selector(:has(*)) {
   @supports (width: 1cqw) {
-    main #container.mobile-game.felt-game {
+    main #container.felt-game {
       --felt-ink: #f3f4e9;
       --felt-muted: #c3d6cd;
       --felt-accent: #efca87;
@@ -42,10 +42,6 @@
       background: radial-gradient(ellipse at 48% 35%, #357467, #286153 48%, #1c483c);
       box-shadow: inset 0 0 0 1px #a89770, inset 0 0 0 3px #142e29a0;
       font-variant-numeric: tabular-nums;
-    }
-
-    #container.felt-game > .game-board-frame {
-      container-name: felt-board;
     }
 
     #container.felt-game > .hand.self {
@@ -98,7 +94,7 @@
       column-gap: 5px;
     }
 
-    main #container.mobile-game.felt-game[data-fixed-rack] {
+    main #container.felt-game[data-fixed-rack] {
       --hand-tile-width: clamp(
         22px,
         calc((100cqw - 24px - var(--hand-capacity) * 1px) / var(--hand-capacity)),
@@ -349,17 +345,12 @@
 
     #container.felt-game .hand .exposed-tiles-group {
       position: relative;
-      padding: 0;
-      background: none;
     }
 
     #container.felt-game .hand .exposed-tiles-marker {
       position: absolute;
       left: 50%;
       bottom: calc(100% + 0.34 * var(--tile-size));
-      width: auto;
-      height: auto;
-      color: var(--felt-accent);
       transform: translateX(-50%) rotate(calc(-1 * var(--felt-seat-angle, 0deg)));
     }
 
@@ -623,7 +614,7 @@
     }
 
     @media (min-aspect-ratio: 6/5) {
-      main #container.mobile-game.felt-game {
+      main #container.felt-game {
         --felt-actions-width: clamp(144px, calc(16.5cqw + 10px), calc(250 * var(--game-ui-unit)));
         --felt-list-top: calc(var(--felt-edge) + var(--game-tool-size) + var(--felt-side-gap));
         --felt-list-bottom: calc(var(--felt-list-top) + var(--felt-seat-count) * var(--felt-list-row));
@@ -1124,11 +1115,11 @@
     }
 
     @media (min-width: 1200px) and (min-height: 760px) and (min-aspect-ratio: 6/5) {
-      main:has(#container.mobile-game.felt-game) {
+      main:has(#container.felt-game) {
         width: min(100%, 235svh);
       }
 
-      main #container.mobile-game.felt-game {
+      main #container.felt-game {
         --game-ui-space: min(100svh, 62.5svw);
         --game-ui-unit: clamp(1px, calc((var(--game-ui-space) + 360px
           + clamp(0px, 1.75 * (var(--game-ui-space) - 900px), 360px)) / 990), 2.55px);
@@ -1179,7 +1170,7 @@
         transform-origin: calc(-2.375 * var(--tile-size)) calc(-2.875 * var(--tile-size));
       }
 
-      main #container.mobile-game.felt-game {
+      main #container.felt-game {
         grid-template:
           "header" auto "players" auto "board" minmax(0, 1fr)
           "actions" var(--game-tool-size) "keys" auto "hand" auto / minmax(0, 1fr);

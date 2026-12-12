@@ -6,111 +6,24 @@ defmodule RiichiAdvancedWeb.TrainerLive do
   alias RiichiAdvanced.GameState.American
   alias RiichiAdvanced.GameState.Buttons
   alias RiichiAdvanced.GameState.Conditions
-  alias RiichiAdvanced.GameState.Game
   alias RiichiAdvanced.GameState.Kyoku
-  alias RiichiAdvanced.GameState.Player
   alias RiichiAdvanced.GameState.Rules
   alias RiichiAdvanced.GameState.Scoring
   alias RiichiAdvanced.Match
-  alias RiichiAdvanced.ModLoader
   alias RiichiAdvanced.Riichi
-  alias RiichiAdvanced.RoomState
   alias RiichiAdvanced.Utils
-  alias RiichiAdvancedWeb.LanPreferences
   alias RiichiAdvancedWeb.ScoringTestLive
   use RiichiAdvancedWeb, :live_view
+  import RiichiAdvancedWeb.GameComponents
   import RiichiAdvancedWeb.Translations
   require Logger
 
-  def mount(params, session, socket) do
-    params = LanPreferences.with_defaults(params, socket)
+  def mount(_params, session, socket) do
     socket = socket
-    |> assign(:session_id, session["session_id"])
-    |> assign(:messages, [])
-    |> assign(:messages_state, nil)
-    |> assign(:nickname, Map.get(params, "nickname", ""))
-    |> assign(:lang, Map.get(params, "lang", "en"))
-    |> assign(:initial_ruleset, Map.get(params, "ruleset", "riichi"))
-    |> assign(:config, ModLoader.default_config())
-    |> assign(:generating, false)
-    |> assign(:rules_loading, true)
-    |> assign(:question_error, false)
-    |> assign(:correct, nil)
-    |> assign(:seat, :east)
-    |> assign(:state, %Game{
-      ruleset: "riichi",
-      room_code: "",
-      winners: %{},
-      winner_seats: [],
-      winner_index: 0,
-      timer: -1,
-      visible_screen: nil,
-      players: Map.new([:east, :south, :west, :north], fn seat -> {seat, %Player{}} end),
-      delta_scores: %{},
-      delta_scores_reason: nil,
-      available_seats: [:east, :south, :west, :north],
-      txns: [],
-      kyoku: 0,
-      next_dealer: nil,
-      rules_text: %{},
-      rules_text_order: [],
-      game_active: true,
-      turn: :east,
-      actions: [],
-      wall: [],
-      wall_index: 0,
-      interruptible_actions: %{},
-      marking: Map.new([:east, :south, :west, :north], fn seat -> {seat, []} end),
-      mutex: nil,
-      smt_solver: nil,
-      log_loading_mode: true,
-    })
-    |> assign(:room_state, %{
-      scoring_test: true,
-      ruleset: "riichi",
-      mods: %{},
-      categories: [],
-      room_code: "",
-      rules_pid: nil,
-    })
-    |> assign(:ruleset, nil)
-    |> assign(:yaku, [])
-    |> assign(:yaku_list_names, [])
-    |> assign(:minipoint_name, "Fu")
-    |> assign(:minipoints, 0)
-    |> assign(:win_source, :discard)
-    |> assign(:hand, [])
-    |> assign(:hand_length, 13) # excludes winning tile
-    |> assign(:calls, [])
-    |> assign(:display_calls, [])
-    |> assign(:rules_ref, nil)
-    |> assign(:ruleset_json, "{}")
-    |> assign(:hand_str, "")
-
-    if connected?(socket) do
-      uuid = Ecto.UUID.generate()
-      socket = assign(socket, :uuid, uuid)
-      {:ok, _pid} = Mutex.start_link(name: Utils.via_registry("mutex", "trainer", uuid))
-      {:ok, _pid} = ExSMT.Solver.start_link(name: Utils.via_registry("smt_solver", "trainer", uuid), room_code: uuid, ruleset: "trainer")
-      [{mutex, _}] = Utils.registry_lookup("mutex", "trainer", uuid)
-      [{smt_solver, _}] = Utils.registry_lookup("smt_solver", "trainer", uuid)
-      socket = assign(socket, :room_state, %{ socket.assigns.room_state |
-        ruleset: "riichi",
-        room_code: uuid,
-      })
-      socket = assign(socket, :state, %{ socket.assigns.state | mutex: mutex, smt_solver: smt_solver })
-      messages_init = RiichiAdvanced.MessagesState.link_player_socket(socket.root_pid, socket.assigns.session_id)
-      socket = if Map.has_key?(messages_init, :messages_state) do
-        socket = assign(socket, :messages_state, messages_init.messages_state)
-        # subscribe to message updates
-        Phoenix.PubSub.subscribe(RiichiAdvanced.PubSub, "messages:" <> socket.assigns.session_id)
-        GenServer.cast(messages_init.messages_state, :poll_messages)
-        socket
-      else socket end
-      {:ok, socket}
-    else
-      {:ok, socket}
-    end
+    |> ScoringTestLive.init_practice(session, "trainer")
+    |> assign(initial_ruleset: socket.assigns.ruleset, rules_loading: true,
+      question_error: false, correct: nil, display_calls: [])
+    {:ok, socket}
   end
 
   def render(assigns) do
@@ -221,7 +134,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
         <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
       </div>
       <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" lang={@lang} />
+        <.menu_buttons lang={@lang} back_button={true} client_settings={@client_settings}/>
       </div>
       <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
       <div class="ruleset">
@@ -235,59 +148,18 @@ defmodule RiichiAdvancedWeb.TrainerLive do
   defp switch_to_ruleset(socket, ruleset) do
     ruleset = if ruleset != "custom" and List.keymember?(Constants.available_rulesets(), ruleset, 0), do: ruleset, else: "riichi"
     if socket.assigns.rules_ref == nil or ruleset != socket.assigns.room_state.ruleset do
-      socket
-      |> assign(:room_state, %{socket.assigns.room_state | ruleset: ruleset, mods: %{}})
-      |> reload_rules()
+      socket |> reset_question() |> ScoringTestLive.switch_to_ruleset(ruleset)
     else
       socket
     end
   end
 
-  defp reload_rules(socket) do
+  defp reset_question(socket) do
     socket
     |> cancel_async(:load_generated_hand)
     |> assign(rules_loading: true, generating: false, correct: nil, question_error: false,
       hand: [], calls: [], display_calls: [], hand_str: "", minipoints: 0,
       state: %{socket.assigns.state | visible_screen: nil})
-    |> assign(:room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-  end
-
-  def retrieve_yaku_lists(socket) do
-    rules_ref = socket.assigns.rules_ref
-    score_rules = Rules.get(rules_ref, "score_calculation", %{})
-    point_names = %{
-      "yaku_lists" => Map.get(score_rules, "point_name", ""),
-      "extra_yaku_lists" => Map.get(score_rules, "point_name", ""),
-    }
-    prev_selections = socket.assigns.yaku
-    |> Enum.filter(& &1.selected == true)
-    |> MapSet.new(& &1.name)
-    parse_yaku = fn list_name ->
-      Rules.get(rules_ref, list_name, [])
-      |> Enum.map(fn yaku = %{"display_name" => name, "value" => value} -> %{
-        name: name,
-        desc: Map.get(yaku, "desc", ""),
-        value: if is_list(value) do Enum.at(value, 0) else value end,
-        list_name: list_name,
-        value_name: Map.get(point_names, list_name, if is_list(value) do Enum.at(value, 1) else "" end),
-        selected: MapSet.member?(prev_selections, name),
-        index: 0,
-      } end)
-    end
-    yaku_lists = Map.get(score_rules, "yaku_lists", [])
-    extra_yaku_lists = Map.get(score_rules, "extra_yaku_lists", [])
-    yaku_list_names = yaku_lists ++ extra_yaku_lists
-
-    socket = socket
-    |> assign(:yaku_list_names, yaku_list_names)
-    |> assign(:yaku, 
-      Enum.flat_map(yaku_list_names, parse_yaku)
-      |> Enum.uniq()
-      |> Enum.with_index()
-      |> Enum.map(fn {yaku, i} -> %{yaku | index: i} end)
-    ) 
-    |> assign(:minipoint_name, Map.get(score_rules, "minipoint_name", "Fu"))
-    socket
   end
 
   defp skip_buttons(state) do
@@ -485,89 +357,22 @@ defmodule RiichiAdvancedWeb.TrainerLive do
 
   def handle_event("double_clicked", _assigns, socket), do: {:noreply, socket}
   def handle_event("right_clicked", _assigns, socket), do: {:noreply, socket}
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
   def handle_event("switch_ruleset", %{"ruleset" => ruleset}, socket) do
     {:noreply, push_patch(socket, to: ~p"/trainer?ruleset=#{ruleset}&lang=#{socket.assigns.lang}&nickname=#{socket.assigns.nickname}")}
   end
 
-  def handle_event("save_config", %{"value" => value}, socket), do: {:noreply, socket |> assign(:config, value) |> reload_rules()}
-
-  def handle_event("toggle_mod", %{"mod" => mod, "enabled" => enabled}, socket) do
-    enabled = enabled == "true"
-    socket = assign(socket, :room_state, RoomState.toggle_mod(socket.assigns.room_state, mod, not enabled))
-    {:noreply, reload_rules(socket)}
-  end
-
-  def handle_event("change_mod_config", assigns, socket) do
-    %{"mod" => mod, "name" => name} = assigns
-    ix = String.to_integer(assigns[name])
-    socket = assign(socket, :room_state, RoomState.change_mod_config(socket.assigns.room_state, mod, name, ix))
-    {:noreply, reload_rules(socket)}
-  end
-
-  def handle_event("toggle_category", %{"category" => category}, socket) do
-    socket = assign(socket, :room_state, RoomState.toggle_category(socket.assigns.room_state, category))
-    {:noreply, reload_rules(socket)}
-  end
-
-  def handle_event("reset_mods_to_default", _assigns, socket) do
-    socket = assign(socket, :room_state, RoomState.reset_mods_to_default(socket.assigns.room_state))
-    {:noreply, reload_rules(socket)}
-  end
-
-  def handle_event("randomize_mods", _assigns, socket) do
-    socket = assign(socket, :room_state, RoomState.randomize_mods(socket.assigns.room_state))
-    {:noreply, reload_rules(socket)}
-  end
-
-  def handle_event("import_mods", %{"mods" => mods_json}, socket) do
-    case RoomState.decode_mods(mods_json) do
-      nil -> {:reply, %{ok: false}, socket}
-      mods ->
-        socket = assign(socket, :room_state, RoomState.import_mods(socket.assigns.room_state, mods))
-        {:reply, %{ok: true}, reload_rules(socket)}
+  def handle_event(event, params, socket)
+      when event in ~w(save_config toggle_mod change_mod_config toggle_category reset_mods_to_default randomize_mods import_mods) do
+    case ScoringTestLive.handle_event(event, params, socket) do
+      {:noreply, socket} -> {:noreply, reset_question(socket)}
+      {:reply, %{ok: true} = reply, socket} -> {:reply, reply, reset_question(socket)}
+      error -> error
     end
   end
 
-  def handle_event("export_mods", params, socket) do
-    mods = RoomState.get_enabled_mods(socket.assigns.room_state)
-    if params["local"] do
-      {:reply, %{mods: mods}, socket}
-    else
-      {:noreply, push_event(socket, "export-mods", %{mods: Jason.encode!(mods)})}
-    end
-  end
-
-  # for yaku_selection_component
-  def handle_event("toggle_yaku", %{"index" => index, "selected" => selected}, socket) do
-    selected = selected == "true"
-    case Integer.parse(index) do
-      {ix, _rest} -> 
-        socket = assign(socket, :yaku, List.update_at(socket.assigns.yaku, ix, &Map.put(&1, :selected, not selected)))
-        {:noreply, socket}
-      :error -> {:noreply, socket}
-    end
-  end
-  def handle_event("change_yaku_value", %{"index" => index, "yaku-value" => value}, socket) do
-    with {ix, _rest} <- Integer.parse(index),
-         {value, _rest} <- Integer.parse(value) do {ix, value} end
-    |> case do
-      {ix, value} ->
-        socket = assign(socket, :yaku, List.update_at(socket.assigns.yaku, ix, &Map.put(&1, :value, value)))
-        {:noreply, socket}
-      :error -> {:noreply, socket}
-    end
-  end
-  def handle_event("clear_yaku", _assigns, socket) do
-    yaku = socket.assigns.yaku
-    socket = assign(socket, :yaku, Enum.map(yaku, &Map.put(&1, :selected, false)))
-    {:noreply, socket}
-  end
-  def handle_event("change_minipoints_value", %{"value" => minipoints}, socket) do
-    case Integer.parse(minipoints) do
-      {minipoints, _rest} -> {:noreply, assign(socket, :minipoints, minipoints)}
-      :error -> {:noreply, socket}
-    end
+  def handle_event(event, params, socket)
+      when event in ~w(export_mods toggle_yaku change_yaku_value clear_yaku change_minipoints_value) do
+    ScoringTestLive.handle_event(event, params, socket)
   end
 
   def handle_event("ready_for_next_round", _assigns, socket) do
@@ -603,7 +408,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
     socket = socket
     |> assign(result)
     |> assign(generating: false, correct: nil, minipoints: 0, hand_str: hand_str, yaku: [])
-    |> retrieve_yaku_lists()
+    |> ScoringTestLive.retrieve_yaku_lists("Fu")
     {:noreply, socket}
   end
 
@@ -616,61 +421,13 @@ defmodule RiichiAdvancedWeb.TrainerLive do
     end
   end
 
-  # :"ETS-TRANSFER" is sent when we inherit a new rules_ref
-  def handle_info({:"ETS-TRANSFER", rules_ref, pid, _extra}, %{assigns: %{room_state: %{rules_pid: %Task{pid: pid}}}} = socket) do
-    # make a clone after applying config
-    ruleset = Rules.get(rules_ref, :ruleset, nil)
-    # check if it's a different ruleset
-    # reset mods and other state if so
-    socket = if ruleset != socket.assigns.ruleset do
-      socket = socket
-      |> assign(:ruleset, ruleset)
-      # get mod list
-      default_mods = Rules.get(rules_ref, "default_mods", [])
-      {mods, categories} = Rules.parse_available_mods(Rules.get(rules_ref, "available_mods", []), default_mods)
-      # mock room state
-      room_state = %{
-        scoring_test: true,
-        ruleset: ruleset,
-        mods: mods,
-        categories: categories,
-        room_code: socket.assigns.uuid,
-        rules_ref: rules_ref,
-        rules_pid: nil,
-      }
-      socket = assign(socket, :room_state, RoomState.start_update_rules_task(room_state))
-      socket
+  def handle_info({:"ETS-TRANSFER", rules_ref, pid, _}, %{assigns: %{room_state: %{rules_pid: %Task{pid: pid}}}} = socket) do
+    ruleset = Rules.get(rules_ref, :ruleset)
+    if ruleset != socket.assigns.ruleset do
+      {:noreply, ScoringTestLive.load_default_mods(socket, ruleset, rules_ref)}
     else
-      ruleset_json = Rules.get(rules_ref, :ruleset_json, nil)
-      |> JQ.query_string_with_string!(ModLoader.convert_to_jq(socket.assigns.config))
-      {:ok, rules_ref} = Rules.load_rules(ruleset_json, ruleset)
-
-      # IO.puts("Dropping old rules_ref (length #{String.length(Rules.get(socket.assigns.rules_ref, :ruleset_json, "{}"))})")
-      if socket.assigns.rules_ref != nil do :ets.delete(socket.assigns.rules_ref) end
-      socket = assign(socket, :rules_ref, rules_ref)
-      # IO.puts("Adding new rules_ref (length #{String.length(Rules.get(socket.assigns.rules_ref, :ruleset_json, "{}"))})")
-
-      socket = retrieve_yaku_lists(socket)
-
-      seats = Rules.available_seats(rules_ref)
-      state = socket.assigns.state
-      |> Map.put(:ruleset, ruleset)
-      |> Map.put(:rules_ref, rules_ref)
-      |> Map.put(:available_seats, seats)
-      |> Map.put(:rules_text, %{})
-      |> Map.put(:rules_text_order, [])
-      |> Map.put(:players, Map.new(seats, fn seat -> {seat, %Player{}} end))
-      |> Map.put(:marking, Map.new(seats, fn seat -> {seat, []} end))
-      |> Actions.trigger_event("after_initialization", %{seat: :east}) # to populate rules tabs
-      |> Actions.trigger_event("after_start", %{seat: :east}) # to populate tile alliases
-      socket = assign(socket, state: state, rules_loading: false,
-        hand_length: min(17, Rules.get(rules_ref, "starting_tiles", 13)))
-      socket = assign(socket, :rules_text, state.rules_text)
-      socket = assign(socket, :rules_text_order, state.rules_text_order)
-      socket = assign(socket, :ruleset_json, Rules.get(rules_ref, :ruleset_json, "{}"))
-      socket
+      {:noreply, socket |> ScoringTestLive.load_scoring_rules(rules_ref, "Fu") |> assign(:rules_loading, false)}
     end
-    {:noreply, socket}
   end
 
   def handle_info({:"ETS-TRANSFER", rules_ref, _pid, _extra}, socket) do
@@ -678,15 +435,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
     {:noreply, socket}
   end
 
-  def handle_info(%{topic: topic, event: "messages_updated", payload: %{"state" => state}}, socket) do
-    if topic == "messages:" <> socket.assigns.session_id do
-      socket = assign(socket, :messages, state.messages)
-      {:noreply, socket}
-    else
-      {:noreply, socket}
-    end
-  end
-
+  def handle_info(%{event: "messages_updated"} = message, socket), do: ScoringTestLive.handle_info(message, socket)
   def handle_info(_info, socket), do: {:noreply, socket}
 
   def handle_params(params, _uri, socket) do

@@ -14,7 +14,7 @@ define_button chankan,
     and someone_else_just_called
     and status("can_chankan", as: "caller")
     and +@riichi_chankan_allowed
-    and status_missing("initial_flowers") # for default_flowers mod
+    and status_missing(+@disable_button_statuses)
     and not_is_winner # for bloody end mod
     and match(["hand", "calls", "last_called_tile"], ["win"]),
   precedence_over: ["chii", "pon", "daiminkan"]

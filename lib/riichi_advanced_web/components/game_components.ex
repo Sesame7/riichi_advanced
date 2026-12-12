@@ -1,4 +1,5 @@
 defmodule RiichiAdvancedWeb.GameComponents do
+  alias RiichiAdvanced.Constants
   alias RiichiAdvanced.GameState
   alias RiichiAdvanced.GameState.Marking
   alias RiichiAdvanced.GameState.Rules
@@ -8,6 +9,7 @@ defmodule RiichiAdvancedWeb.GameComponents do
   alias RiichiAdvancedWeb.HandComponent
   use Phoenix.Component
   use Gettext, backend: RiichiAdvancedWeb.Gettext
+  import Phoenix.LiveView
   import RiichiAdvancedWeb.GamePanelComponents
   import RiichiAdvancedWeb.Translations
 
@@ -21,12 +23,28 @@ defmodule RiichiAdvancedWeb.GameComponents do
     "Automatically declare all flowers." => "Auto flowers"
   }
 
+  def on_mount(:default, params, _session, socket) do
+    prefs = (get_connect_params(socket) || %{})["preferences"]
+    prefs = if is_map(prefs), do: prefs, else: %{}
+    nickname = Map.get(params, "nickname", prefs["nickname"])
+    lang = Map.get(params, "lang", prefs["lang"])
+    ruleset = Map.get(params, "ruleset", prefs["ruleset"])
+    socket = socket
+    |> assign(:lang, if(List.keymember?(Constants.langs(), lang, 1), do: lang, else: "en"))
+    |> assign(:nickname, if(is_binary(nickname), do: nickname, else: ""))
+    |> assign(:ruleset, if(List.keymember?(Constants.available_rulesets(), ruleset, 0), do: ruleset, else: "riichi"))
+    |> assign(:client_settings, client_settings(prefs["tile_back_color"]))
+    |> attach_hook(__MODULE__, :handle_event, &handle_event/3)
+    {:cont, socket}
+  end
+
   attr :state, :any, required: true
   attr :ruleset, :any, required: true
   attr :seat, :any, required: true
   attr :game_state, :any, required: true
   attr :viewer, :any, required: true
   attr :lang, :any, required: true
+  attr :client_settings, :any, required: true
   attr :display_riichi_sticks, :any, required: true
   attr :display_honba, :any, required: true
   attr :waiting_on_timer, :any, required: true
@@ -68,15 +86,12 @@ defmodule RiichiAdvancedWeb.GameComponents do
     ~H"""
     <div
       id="container"
-      class={[@ruleset == "minefield" && "minefield", @mobile_layout && "mobile-game felt-game"]}
+      class={[@ruleset == "minefield" && "minefield", @mobile_layout && "felt-game"]}
       style={@mobile_layout_style}
       data-fixed-rack={@fixed_rack?}
       data-riichi-cut={@mobile_layout and @riichi_cut}
       phx-hook="ClickListener"
     >
-      <%= if Rules.has_key?(@state.rules_ref, "custom_style") do %>
-        <.live_component module={RiichiAdvancedWeb.CustomStyleComponent} id="custom-tiles" style={Rules.get(@state.rules_ref, "custom_style", %{})}/>
-      <% end %>
       <input id="mobile-zoom-checkbox" type="checkbox" class="mobile-zoom-checkbox" phx-update="ignore" data-game-display-toggle>
       <label for="mobile-zoom-checkbox">
         <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" stroke="#f4f0eb" fill="#f4f0eb" viewBox="0 0 24 24">
@@ -311,30 +326,9 @@ defmodule RiichiAdvancedWeb.GameComponents do
               display_honba={@display_honba} />
             <.game_dice :if={@mobile_layout and @display_wall} dice={@state.dice} label={t(@lang, "Dice")} />
           </div>
-          <.live_component
-            module={RiichiAdvancedWeb.MenuButtonsComponent}
-            id="menu-buttons"
-            log_button={true}
-            lang={@lang}
-            compact_game={@mobile_layout}
-          >
-            <button
-              :if={@mobile_layout and not is_nil(@wait_assist)}
-              type="button"
-              class="game-option"
-              role="switch"
-              aria-label={t(@lang, "Wait preview")}
-              aria-checked={to_string(@wait_assist)}
-              phx-click="toggle_wait_assist"
-            >
-              <.game_icon name={:preview} /><span>{game_menu_label(@lang, "Wait preview")}</span>
-            </button>
-            <:secondary :if={@mobile_layout}>
-              <.game_panel_button controls="messages" label={t(@lang, "Game messages")} class="game-option" icon={:messages}>
-                <span>{game_menu_label(@lang, "Game messages")}</span>
-              </.game_panel_button>
-            </:secondary>
-          </.live_component>
+          <.menu_buttons lang={@lang} back_button={true} log_button={true}
+            client_settings={Map.merge(@client_settings, Rules.get(@state.rules_ref, "custom_style", %{}))}
+            compact_game={@mobile_layout} wait_assist={@wait_assist} />
         </div>
         <div :if={not @mobile_layout} class="game-display-options">
           <label for="tile-numbers-checkbox" class="game-bottom-element">123</label>
@@ -775,4 +769,108 @@ defmodule RiichiAdvancedWeb.GameComponents do
     end
   end
 
+  attr :back_button, :boolean, default: false
+  attr :log_button, :boolean, default: false
+  attr :client_settings, :map, default: %{}
+  attr :lang, :string, required: true
+  attr :compact_game, :boolean, default: false
+  attr :wait_assist, :any, default: nil
+  slot :inner_block
+  def menu_buttons(assigns) do
+    ~H"""
+    <div class={["menu-buttons", @compact_game && "game-toolbar"]}>
+      <.live_component module={RiichiAdvancedWeb.CustomStyleComponent} id="custom-style" style={@client_settings}/>
+      <%= if @compact_game do %>
+        <.game_panel_button controls="game-tools-menu" label={t(@lang, "More")} class="game-toolbar-more">
+          <.game_icon name={:more} />
+        </.game_panel_button>
+        <.game_panel id="game-tools-menu" title={t(@lang, "More")} lang={@lang} class="game-menu game-tools-menu" show_header={false}>
+          <.language_picker lang={@lang} labelled={true} />
+          <div class="game-menu-primary">
+            <button :if={not is_nil(@wait_assist)} type="button" class="game-option" role="switch"
+              aria-label={t(@lang, "Wait preview")} aria-checked={to_string(@wait_assist)} phx-click="toggle_wait_assist">
+              <.game_icon name={:preview} /><span>{game_menu_label(@lang, "Wait preview")}</span>
+            </button>
+            <.game_panel_button controls="game-leave-panel" label={t(@lang, "Leave game")} class="game-option game-option-leave" icon={:leave}>
+              <span>{game_menu_label(@lang, "Leave game")}</span>
+            </.game_panel_button>
+          </div>
+          <div class="game-menu-secondary">
+            <.game_panel_button controls="messages" label={t(@lang, "Game messages")} class="game-option" icon={:messages}>
+              <span>{game_menu_label(@lang, "Game messages")}</span>
+            </.game_panel_button>
+            <button type="button" class="game-option" phx-click="log" aria-label={t(@lang, "Copy replay")}>
+              <.game_icon name={:copy} /><span>{game_menu_label(@lang, "Copy replay")}</span>
+            </button>
+          </div>
+          <textarea id="game-log-copy" data-game-log-copy phx-update="ignore" rows="2" readonly hidden aria-label={t(@lang, "Copy replay")}></textarea>
+        </.game_panel>
+        <.game_panel id="game-leave-panel" title={t(@lang, "Leave game")} lang={@lang} class="game-menu">
+          <p>{t(@lang, "Return to the room?")}</p>
+          <div class="game-confirm-buttons">
+            <button type="button" class="game-option" data-close-game-panel>{t(@lang, "Cancel")}</button>
+            <button type="button" class="game-option game-option-leave" phx-click="back">
+              <.game_icon name={:leave} />{t(@lang, "Leave game")}
+            </button>
+          </div>
+        </.game_panel>
+      <% else %>
+        <input id="show-client-settings-checkbox" type="checkbox" class="show-client-settings-checkbox" phx-update="ignore">
+        <label for="show-client-settings-checkbox" class="button">
+          <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="none" viewBox="0 0 24 24">
+            <path stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13v-2a1 1 0 0 0-1-1h-.757l-.707-1.707.535-.536a1 1 0 0 0 0-1.414l-1.414-1.414a1 1 0 0 0-1.414 0l-.536.535L14 4.757V4a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v.757l-1.707.707-.536-.535a1 1 0 0 0-1.414 0L4.929 6.343a1 1 0 0 0 0 1.414l.536.536L4.757 10H4a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h.757l.707 1.707-.535.536a1 1 0 0 0 0 1.414l1.414 1.414a1 1 0 0 0 1.414 0l.536-.535 1.707.707V20a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-.757l1.707-.708.536.536a1 1 0 0 0 1.414 0l1.414-1.414a1 1 0 0 0 0-1.414l-.535-.536.707-1.707H20a1 1 0 0 0 1-1Z"/>
+            <path stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+          </svg>
+        </label>
+        <div class="client-settings-container" id="client-settings">
+          <form class="client-settings" phx-change="change_client_settings">
+            <%= t(@lang, "Color") %>:
+            <select name="tile_back">
+              <option :for={{name, color, _} <- Constants.tile_colors()} value={color}
+                selected={color == @client_settings["tile_back_color"]}>{dt(@lang, name)}</option>
+            </select>
+            <br>
+            <%= t(@lang, "(WIP)") %>
+          </form>
+        </div>
+        <button class="language-dropdown-container">
+          <.language_picker lang={@lang} labelled={false} />
+          <div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" stroke="#000000" fill="#f4f0eb" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m13 19 3.5-9 3.5 9m-6.125-2h5.25M3 7h7m0 0h2m-2 0c0 1.63-.793 3.926-2.239 5.655M7.5 6.818V5m.261 7.655C6.79 13.82 5.521 14.725 4 15m3.761-2.345L5 10m2.761 2.655L10.2 15"/>
+            </svg>
+          </div>
+        </button>
+        {render_slot(@inner_block)}
+        <button :if={@back_button} class="back" phx-cancellable-click="back">{t(@lang, "Back")}</button>
+        <button :if={@log_button} class="log" phx-cancellable-click="log">{t(@lang, "Copy replay")}</button>
+      <% end %>
+    </div>
+    """
+  end
+
+  defp language_picker(assigns) do
+    ~H"""
+    <form class="language-dropdown" phx-change="change_language">
+      <label :if={@labelled} for="language-dropdown">
+        <.game_icon name={:language} /><span>{t(@lang, "Language")}</span>
+      </label>
+      <select id="language-dropdown" name="lang" aria-label={t(@lang, "Language")} data-remember-preference>
+        <option :for={{name, code} <- Constants.langs()} value={code} selected={code == @lang}>{name}</option>
+      </select>
+    </form>
+    """
+  end
+
+  defp client_settings(color) do
+    if List.keymember?(Constants.tile_colors(), color, 1), do: %{"tile_back_color" => color}, else: %{}
+  end
+
+  defp handle_event("change_client_settings", %{"tile_back" => color}, socket) do
+    settings = client_settings(color)
+    {:halt, socket |> assign(:client_settings, settings) |> push_event("save-client-settings", settings)}
+  end
+  defp handle_event("change_language", _, %{view: RiichiAdvancedWeb.GameLive} = socket), do: {:cont, socket}
+  defp handle_event("change_language", %{"lang" => lang}, socket), do: {:halt, assign(socket, :lang, lang)}
+  defp handle_event(_event, _assigns, socket), do: {:cont, socket}
 end

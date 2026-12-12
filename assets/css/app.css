@@ -61,6 +61,7 @@ main {
   --tile-back: #f0974c;
   --tile-back-side: #f0974c;
   --bg-color: #0f6f2f;
+  --bg-color-light: #609060;
   position: relative;
   z-index: 1;
   overflow: visible;
@@ -95,6 +96,7 @@ main div.messages-outer-container {
   border-radius: calc(0.25 * var(--tile-size));
   overflow: hidden;
   background: #3f3f3f;
+  z-index: -3; /* behind menu buttons */
 }
 main div.messages-container {
   display: flex;
@@ -255,7 +257,7 @@ textarea::-webkit-scrollbar {
   display: none; /* Safari/Chrome */
 }
 /* buttons */
-button, .button, .language-dropdown-container {
+button, .button, label.button {
   font-family: "Open Sans", Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   background: var(--tile-front);
   color: black;
@@ -269,11 +271,12 @@ button, .button, .language-dropdown-container {
   text-align: center;
   transform: translateY(calc(var(--tile-size) / -8));
 }
-button:active, button.pressed, .button:active, .button.pressed, .language-dropdown-container:active {
+:is(button, .button:not(label)):is(:active, .pressed), input[type="checkbox"]:checked + label.button {
+  background: var(--tile-front);
   filter: drop-shadow(0 calc(var(--tile-size) / 8) 0 var(--tile-front-side));
   transform: translateY(0);
 }
-button:active::before {
+:is(button, .button, label.button)::before {
   /* add a clickable area above the button */
   content: "";
   position: absolute;
@@ -284,7 +287,8 @@ button:active::before {
   left: 0;
 }
 /* numeric input */
-input[type="number"] { -moz-appearance: textfield; }    input[type=number]::-webkit-inner-spin-button,
+input[type="number"] { -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   appearance: none;
   -webkit-appearance: none;
@@ -674,6 +678,16 @@ div.pond.kamicha {
     & div.tile {
       --tile-scale-factor: var(--mobile-scale-factor);
       &.drag-item { top: 0 !important; }
+    }
+  }
+  /* hover-zoom view of call buttons */
+  input.mobile-zoom-checkbox:not(:checked) ~ div.call-buttons-container {
+    & button {
+      padding: 0 calc(0.25 * var(--tile-size));
+      padding-top: calc(0.125 * var(--tile-size));
+    }
+    & div.tile {
+      --tile-scale-factor: var(--mobile-scale-factor);
     }
   }
   input.mobile-zoom-checkbox:not(:checked) ~ div.hand.self > div.tiles {
@@ -1990,17 +2004,24 @@ div.call-buttons > button {
   background: var(--tile-back);
   filter: none;
   transform: none;
+  &:active {
+    background: var(--tile-back);
+    filter: drop-shadow(0 calc(var(--tile-size) / 8) 0 var(--tile-front-side));
+    transform: skew(-15deg);
+  }
 }
 div.buttons > button.small-text {
   font-size: calc(0.33 * var(--tile-size));
   max-width: calc(6 * var(--tile-size));
 }
-div.buttons > button {
+div.buttons > button, div.buttons > button:active {
   height: unset;
+  background: var(--tile-back);
+  filter: none;
   transform: skew(-15deg);
 }
 div.call-buttons > button {
-  padding-top: calc(0.25 * var(--tile-size));
+  padding-top: calc(0.125 * var(--tile-size));
 }
 
 /* hand piano keys for mobile */
@@ -2391,7 +2412,7 @@ div.revealed-tiles {
   font-size: calc(0.5 * var(--tile-size));
   top: calc(-1.5 * var(--tile-size));
   left: 0;
-  z-index: -1;
+  z-index: 10; /* in front of menu buttons */
 }
 
 /* scryed tiles */
@@ -2643,7 +2664,7 @@ div.display-wall-hover {
   padding: 0 calc(0.125 * var(--tile-size));
   border-radius: calc(0.125 * var(--tile-size));
   font-size: calc(0.7 * var(--tile-size));
-  bottom: calc(-1.5 * var(--tile-size));
+  top: calc(16.5 * var(--tile-size));
   right: calc(0.75 * var(--tile-size));
 }
 div.display-wall-container {
@@ -3007,7 +3028,8 @@ div.yaku > div.han-counter::before,
 div.total-points-display::before,
 div.total-score-display::before,
 div.total-score-name-display::before {
-  background-image: url(/images/brush-bg.svg);
+  background-color: var(--tile-back);
+  mask: url(/images/brush-bg.svg) no-repeat center / contain;
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
@@ -3102,7 +3124,8 @@ div.game-modal > div.delta-score-reason {
 div.game-modal > div.delta-score-reason::before {
   position: absolute;
   content: "";
-  background-image: url(/images/brush-bg.svg);
+  background-color: var(--tile-back);
+  mask: url(/images/brush-bg.svg) no-repeat center / contain;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   transform-origin: 50% calc(50% + var(--tile-size));
@@ -3422,7 +3445,8 @@ div.placement > div.placement-place {
 div.placement > div.placement-place::before {
   position: absolute;
   content: "";
-  background-image: url(/images/brush-bg.svg);
+  background-color: var(--tile-back);
+  mask: url(/images/brush-bg.svg) no-repeat center / contain;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   left: -40%;
@@ -3440,7 +3464,7 @@ div.placement span.placement-score {
 /* ruleset textbox */
 div.ruleset {
   position: absolute;
-  top: calc(100svh + (2 * var(--tile-size)) + 1.2em);
+  top: calc(100svh - (2 * var(--tile-size)) + 1.2em);
   left: calc(50% - min(90vw, 80svh) / 2);
   width: min(90vw, 80svh);
   height: calc(20 * var(--tile-size));
@@ -3717,6 +3741,7 @@ div.title {
   display: flex;
   column-gap: calc(2 * var(--tile-size));
   user-select: none;
+  z-index: -3; /* behind menu buttons/client settings */
 }
 div.title > div {
   position: absolute;
@@ -3761,7 +3786,8 @@ div.title > div.title-advanced::before {
   z-index: -1;
 }
 div.title > div.title-riichi::before {
-  background-image: url(/images/brush-bg.svg);
+  background-color: var(--tile-back);
+  mask: url(/images/brush-bg.svg) no-repeat center / contain;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   z-index: -1;
@@ -3783,11 +3809,12 @@ div#container > div.index-version a {
 }
 div#container > div.index-bottom-buttons {
   position: absolute;
+  white-space: nowrap;
   right: 0;
   bottom: 0;
 }
 div#container > div.index-bottom-buttons > button {
-  font-size: calc(0.67 * var(--tile-size));
+  font-size: calc(0.6 * var(--tile-size));
 }
 div#container > form {
   position: absolute;
@@ -3805,7 +3832,7 @@ div#container > form {
   align-items: space-around;
   gap: 0;
 }
-div#container > form::before {
+div#container > form.ruleset-selection-form::before {
   content: "";
   position: absolute;
   width: calc(16.5 * var(--tile-size));
@@ -3814,7 +3841,7 @@ div#container > form::before {
   left: calc(0.25 * var(--tile-size));
   border-radius: calc(0.25 * var(--tile-size));
   z-index: -1;
-  background: #609060;
+  background: var(--bg-color-light);
 }
 div#container > form.ruleset-selection-form input, div#container > form.ruleset-selection-form button {
   font-size: calc(0.75 * var(--tile-size));
@@ -3865,8 +3892,8 @@ div#container > form.ruleset-selection-form > div.ruleset-selection {
     justify-content: center;
     align-items: center;
     gap: calc(0.0625 * var(--tile-size));
-    &.riichi-ruleset-selection { flex-basis: 50%; text-align: right; justify-content: flex-end; }
-    &.other-ruleset-selection { flex-basis: 47.5%; text-align: left; justify-content: flex-start; }
+    &.riichi-ruleset-selection { max-width: 50%; flex-basis: 50%; text-align: right; justify-content: flex-end; }
+    &.other-ruleset-selection { max-width: 47.5%; flex-basis: 47.5%; text-align: left; justify-content: flex-start; }
     &.unimplemented-selection {
       margin-left: calc(0.75 * var(--tile-size)); 
       padding: 0 calc(0.5 * var(--tile-size));
@@ -3907,7 +3934,7 @@ div#container > form.about-page {
   left: 0;
   padding: calc(0.5 * var(--tile-size));
   border-radius: calc(0.25 * var(--tile-size));
-  background: #609060;
+  background: var(--bg-color-light);
   color: white;
   font-size: calc(0.5 * var(--tile-size));
   z-index: 2;
@@ -3988,7 +4015,7 @@ div.lobby > div.rooms {
   position: relative;
   padding: calc(0.5 * var(--tile-size));
   border-radius: calc(0.25 * var(--tile-size));
-  background: #609060;
+  background: var(--bg-color-light);
   width: calc(100% - 1 * var(--tile-size));
   height: calc(100% - 3 * var(--tile-size));
   top: calc(1 * var(--tile-size));
@@ -4164,33 +4191,9 @@ div.room > header > div.room-header-bottom {
     }
   }
 }
-div.room > input#room-settings-toggle {
-  & ~ label.room-settings-toggle-back {
-    position: absolute;
-    top: calc(-1.5 * var(--tile-size));
-    width: calc(1.1 * var(--tile-size));
-    height: calc(0.8 * var(--tile-size));
-    font-size: calc(0.5 * var(--tile-size));
-    line-height: 1.6;
-    z-index: 100;
-    display: none;
-    box-shadow: 0 calc(var(--tile-size) / -8) black; /* hide the button underneath when pressed */
-  }
-  &:checked ~ label.room-settings-toggle-back {
-    display: block;
-  }
-}
-/* landscape */
-@media (min-aspect-ratio: 6/5) {
-  div.room > input#room-settings-toggle ~ label.room-settings-toggle-back {
-    left: calc(-1.6 * var(--tile-size) + 100% + var(--messages-width));
-  }
-}
-/* portrait (mobile) */
-@media (max-aspect-ratio: 6/5) {
-  div.room > input#room-settings-toggle ~ label.room-settings-toggle-back {
-    right: calc(0.75 * var(--tile-size));
-  }
+#room-settings-toggle:not(:checked) ~ .top-right-container .room-settings-toggle-back,
+#room-settings-toggle:checked ~ .top-right-container button.back {
+  display: none;
 }
 
 div.room div.tips-component {
@@ -4493,19 +4496,24 @@ div.top-right-container {
   flex-direction: row;
   justify-content: flex-end;
   column-gap: calc(0.25 * var(--tile-size));
-  z-index: -1; /* behind revealed tiles */
+  z-index: 100;
 }
 div.menu-buttons {
   display: flex;
   flex-direction: row-reverse;
   column-gap: calc(0.25 * var(--tile-size));
 }
-div.menu-buttons .language-dropdown-container {
+div.menu-buttons > :is(button, .button) {
+  height: calc(0.8 * var(--tile-size));
+  font-size: calc(0.5 * var(--tile-size));
+  line-height: 1.6;
+}
+div.menu-buttons > button.language-dropdown-container {
   position: relative;
   box-sizing: border-box;
   padding: 2px 6px;
 }
-div.menu-buttons .language-dropdown-container form.language-dropdown > select {
+div.menu-buttons > button.language-dropdown-container form.language-dropdown > select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -4516,7 +4524,7 @@ div.menu-buttons .language-dropdown-container form.language-dropdown > select {
   height: 100%;
   cursor: pointer;
 }
-div.menu-buttons .language-dropdown-container form.language-dropdown {
+div.menu-buttons > button.language-dropdown-container form.language-dropdown {
   position: absolute;
   top: 0;
   left: 0;
@@ -4529,10 +4537,10 @@ div.menu-buttons .language-dropdown-container form.language-dropdown {
   height: 120%; /* so you can click the drop shadow part */
   cursor: pointer;
 }
-div.menu-buttons .language-dropdown-container form.language-dropdown select#language-dropdown option {
+div.menu-buttons > button.language-dropdown-container form.language-dropdown select#language-dropdown option {
   color: black;
 }
-div.menu-buttons .language-dropdown-container form.language-dropdown + div {
+div.menu-buttons > button.language-dropdown-container form.language-dropdown + div {
   pointer-events: none;
   height: 100%;
   aspect-ratio: 1/1;
@@ -4551,11 +4559,35 @@ div.menu-buttons .language-dropdown-container form.language-dropdown + div {
     right: calc(-0.5 * var(--tile-size));
   }
 }
-/* menu buttons */
-div.menu-buttons :is(button, .language-dropdown-container) {
-  height: calc(0.8 * var(--tile-size));
-  font-size: calc(0.5 * var(--tile-size));
-  line-height: 1.6;
+/* client settings */
+div.client-settings-container {
+  position: absolute;
+  top: calc(1 * var(--tile-size));
+  right: 0;
+  background: var(--bg-color-light);
+  border: none;
+  border-radius: calc(0.25 * var(--tile-size));
+  padding: calc(0.25 * var(--tile-size));
+  width: calc(100% - 1 * var(--tile-size));
+  height: 0;
+  opacity: 0;
+  transition: height, opacity 0.1s ease;
+  pointer-events: none;
+  &, & select, & label {
+    font-size: calc(0.8 * var(--tile-size));
+  }
+}
+input#show-client-settings-checkbox:checked ~ div.client-settings-container {
+  height: calc(2 * var(--tile-size));
+  border: calc(0.25 * var(--tile-size)) solid var(--bg-color);
+  opacity: 1;
+  pointer-events: all;
+}
+/* portrait */
+@media (max-aspect-ratio: 6/5) {
+  div.client-settings-container {
+    width: calc(50% - 1 * var(--tile-size));
+  }
 }
 /* centerpiece status component */
 /* landscape */
@@ -4685,7 +4717,7 @@ div.tutorial-menu-container, div.tutorial-menu-buttons {
   overflow-y: scroll;
   scrollbar-width: none; /* Firefox */
   flex-grow: 1;
-  background: #609060;
+  background: var(--bg-color-light);
   border-radius: calc(0.5 * var(--tile-size));
   padding: calc(0.5 * var(--tile-size));
 }
@@ -4718,8 +4750,8 @@ footer.tutorial-menu-footer > button {
 div#container > form.tutorial-menu-container {
   top: 0;
   left: 0;
-  width: calc(100% - var(--tile-size));
-  height: calc(100% - var(--tile-size));
+  width: calc(100% - 0.25 * var(--tile-size));
+  height: calc(100% - 0.25 * var(--tile-size));
   transition: none;
   display: flex;
   flex-direction: column;
@@ -4737,6 +4769,7 @@ form.tutorial-menu-container > header > select.ruleset-dropdown {
   background-color: var(--tile-front);
   border: none;
   border-radius: calc(0.25 * var(--tile-size));
+  margin: 0;
   flex-grow: 1;
 }
 form.tutorial-menu-container > header > label {
@@ -4785,7 +4818,7 @@ div.majstest-container > div.mods-container {
   padding: calc(0.5 * var(--tile-size));
   top: calc(0.75 * var(--tile-size));
   left: 0;
-  background: #609060;
+  background: var(--bg-color-light);
   box-sizing: border-box;
   overflow-y: scroll;
   z-index: 2;
@@ -4865,7 +4898,7 @@ div.scoringtest-container div.config-container {
   height: calc(100% - 3.5 * var(--tile-size));
   border-radius: calc(0.25 * var(--tile-size));
   padding: calc(0.5 * var(--tile-size));
-  background: #609060;
+  background: var(--bg-color-light);
   box-sizing: border-box;
   overflow-y: scroll;
   scrollbar-width: none; /* Firefox */
@@ -4985,7 +5018,7 @@ div.trainer-container div.config-container {
   height: calc(100% - 3.5 * var(--tile-size));
   border-radius: calc(0.25 * var(--tile-size));
   padding: calc(0.5 * var(--tile-size));
-  background: #609060;
+  background: var(--bg-color-light);
   box-sizing: border-box;
   overflow-y: scroll;
   scrollbar-width: none; /* Firefox */
@@ -5109,7 +5142,7 @@ div.trainer-container .trainer-feedback:empty {
     width: auto;
     top: -36px;
   }
-  #container.trainer-view :is(.menu-buttons button, .language-dropdown-container) {
+  #container.trainer-view .menu-buttons > :is(button, .button) {
     min-height: 30px;
   }
   #container.trainer-view label[for="tile-numbers-checkbox"] {

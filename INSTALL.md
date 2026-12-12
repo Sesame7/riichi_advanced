@@ -13,7 +13,7 @@ npm ci --prefix assets
 HTTP_PORT=4004 mix phx.server
 ```
 
-同一局域网的设备可访问 `http://<主机IP>:4004/`。牌谱保存在 `priv/static/logs/`。本机已有的服务可用 `systemctl --user start riichi-mobile-4004.service` 启动。
+同一局域网的设备可访问 `http://<主机IP>:4004/`。牌谱保存在 `priv/static/logs/`。本机已有的 `riichi-mobile-4004.service` 已启用免登录开机启动，无需再手动运行 `mix phx.server`。
 
 ## 在 main 上同步上游
 

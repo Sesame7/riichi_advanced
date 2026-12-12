@@ -15,100 +15,45 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
   alias RiichiAdvanced.RoomState
   alias RiichiAdvanced.Utils
   use RiichiAdvancedWeb, :live_view
+  import RiichiAdvancedWeb.GameComponents
   import RiichiAdvancedWeb.Translations
 
-  def mount(params, session, socket) do
+  require Logger
+
+  @generation_jobs for n <- 1..5, do: {:load_generated_hand, n}
+
+  def mount(_params, session, socket) do
     socket = socket
-    |> assign(:session_id, session["session_id"])
-    |> assign(:messages, [])
-    |> assign(:messages_state, nil)
-    |> assign(:nickname, Map.get(params, "nickname", ""))
-    |> assign(:lang, Map.get(params, "lang", "en"))
-    |> assign(:config, ModLoader.default_config())
-    |> assign(:result, "")
-    |> assign(:loading, false)
-    |> assign(:generating, false)
-    |> assign(:seat, :east)
-    |> assign(:state, %Game{
-      ruleset: "riichi",
-      room_code: "",
-      winners: %{},
-      winner_seats: [],
-      winner_index: 0,
-      timer: -1,
-      visible_screen: nil,
-      players: Map.new([:east, :south, :west, :north], fn seat -> {seat, %Player{}} end),
-      delta_scores: %{},
-      delta_scores_reason: nil,
-      available_seats: [:east, :south, :west, :north],
-      txns: [],
-      kyoku: 0,
-      next_dealer: nil,
-      rules_text: %{},
-      rules_text_order: [],
-      game_active: true,
-      turn: :east,
-      actions: [],
-      wall: [],
-      wall_index: 0,
-      interruptible_actions: %{},
-      marking: Map.new([:east, :south, :west, :north], fn seat -> {seat, []} end),
-      mutex: nil,
-      smt_solver: nil,
-      log_loading_mode: true,
-    })
-    |> assign(:room_state, %{
-      scoring_test: true,
-      ruleset: "riichi",
-      mods: %{},
-      categories: [],
-      room_code: "",
-      rules_pid: nil,
-    })
-    |> assign(:ruleset, nil)
-    |> assign(:ruleset_json, nil)
-    |> assign(:yaku, [])
-    |> assign(:yaku_list_names, [])
-    |> assign(:yaku_lists, [])
-    |> assign(:extra_yaku_lists, [])
-    |> assign(:minipoint_name, "Fu")
-    |> assign(:minipoints, 0)
-    |> assign(:tiles, [])
-    |> assign(:hand, [])
-    |> assign(:hand_length, 13) # excludes winning tile
-    |> assign(:calls, [])
-    |> assign(:call_selection_ixs, [])
-    |> assign(:call_buttons, %{})
-    |> assign(:selected_call_button, nil)
-    |> assign(:rules_ref, nil)
-    |> assign(:ruleset_json, "{}")
-    |> assign(:hand_str, "")
-    |> assign(:generated_hands, [])
-    # |> assign(:hand, [:"4m", :"2m", :"3m", :"4p", :"4p", :"4p", :"5p", :"6p", :"7p", :"3s", :"4s", :"2s", :"2s", :"2s"])
+    |> init_practice(session, "scoringtest")
+    |> assign(loading: false, tiles: [], call_selection_ixs: [], call_buttons: %{},
+      selected_call_button: nil, generated_hands: [])
+    {:ok, socket}
+  end
+
+  def init_practice(socket, session, name) do
+    uuid = Ecto.UUID.generate()
+    state = %Game{ruleset: "riichi", room_code: "", timer: -1, game_active: true, log_loading_mode: true}
+    room = %{scoring_test: true, ruleset: "riichi", mods: %{}, categories: [],
+      room_code: uuid, rules_pid: nil}
+    socket = assign(socket, session_id: session["session_id"], messages: [], messages_state: nil,
+      config: ModLoader.default_config(), generating: false, seat: :east, state: state,
+      room_state: room, ruleset: nil, rules_ref: nil, ruleset_json: "{}",
+      yaku: [], yaku_list_names: [], minipoint_name: "Fu", minipoints: 0,
+      hand: [], hand_length: 13, calls: [], hand_str: "")
 
     if connected?(socket) do
-      uuid = Ecto.UUID.generate()
-      socket = assign(socket, :uuid, uuid)
-      {:ok, _pid} = Mutex.start_link(name: Utils.via_registry("mutex", "scoringtest", uuid))
-      {:ok, _pid} = ExSMT.Solver.start_link(name: Utils.via_registry("smt_solver", "scoringtest", uuid), room_code: uuid, ruleset: "scoringtest")
-      [{mutex, _}] = Utils.registry_lookup("mutex", "scoringtest", uuid)
-      [{smt_solver, _}] = Utils.registry_lookup("smt_solver", "scoringtest", uuid)
-      socket = assign(socket, :room_state, %{ socket.assigns.room_state |
-        ruleset: "riichi",
-        room_code: uuid,
-      })
-      socket = assign(socket, :state, %{ socket.assigns.state | mutex: mutex, smt_solver: smt_solver })
-      messages_init = RiichiAdvanced.MessagesState.link_player_socket(socket.root_pid, socket.assigns.session_id)
-      socket = if Map.has_key?(messages_init, :messages_state) do
-        socket = assign(socket, :messages_state, messages_init.messages_state)
-        # subscribe to message updates
-        Phoenix.PubSub.subscribe(RiichiAdvanced.PubSub, "messages:" <> socket.assigns.session_id)
-        GenServer.cast(messages_init.messages_state, :poll_messages)
-        socket
-      else socket end
-      {:ok, socket}
+      {:ok, mutex} = Mutex.start_link(name: Utils.via_registry("mutex", name, uuid))
+      {:ok, solver} = ExSMT.Solver.start_link(name: Utils.via_registry("smt_solver", name, uuid), room_code: uuid, ruleset: name)
+      socket = assign(socket, :state, %{state | mutex: mutex, smt_solver: solver})
+      case RiichiAdvanced.MessagesState.link_player_socket(socket.root_pid, socket.assigns.session_id) do
+        %{messages_state: messages} ->
+          Phoenix.PubSub.subscribe(RiichiAdvanced.PubSub, "messages:" <> socket.assigns.session_id)
+          GenServer.cast(messages, :poll_messages)
+          assign(socket, :messages_state, messages)
+        _ -> socket
+      end
     else
-      {:ok, socket}
+      socket
     end
   end
 
@@ -225,7 +170,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
         <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
       </div>
       <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" lang={@lang} />
+        <.menu_buttons lang={@lang} back_button={true} client_settings={@client_settings}/>
       </div>
       <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
       <div class="ruleset">
@@ -243,17 +188,42 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     |> Enum.flat_map(fn {_list_name, yaku} -> Enum.map(yaku, &{&1.name, [&1.value, &1.value_name]}) end)
   end
   
-  def switch_to_ruleset(socket, ruleset) when ruleset != socket.assigns.ruleset do
-    # mock room state
-    socket = assign(socket, :room_state, %{ socket.assigns.room_state |
-      ruleset: ruleset,
-      room_code: socket.assigns.uuid,
-    } |> RoomState.start_update_rules_task())
-    assign(socket, :state, %{socket.assigns.state | ruleset: ruleset})
+  def switch_to_ruleset(socket, ruleset) do
+    room = %{socket.assigns.room_state | ruleset: ruleset, mods: %{}}
+    assign(socket, :room_state, RoomState.start_update_rules_task(room))
   end
-  def switch_to_ruleset(socket, _ruleset), do: socket
 
-  def retrieve_yaku_lists(socket) do
+  def load_default_mods(socket, ruleset, rules_ref) do
+    defaults = Rules.get(rules_ref, "default_mods", [])
+    {mods, categories} = Rules.parse_available_mods(Rules.get(rules_ref, "available_mods", []), defaults)
+    room = socket.assigns.room_state
+    if room[:rules_ref], do: :ets.delete(room.rules_ref)
+    room = Map.merge(room, %{ruleset: ruleset, mods: mods, categories: categories, rules_ref: rules_ref, rules_pid: nil})
+    assign(socket, ruleset: ruleset, room_state: RoomState.start_update_rules_task(room))
+  end
+
+  def load_scoring_rules(socket, source, default_fu) do
+    ruleset = Rules.get(source, :ruleset)
+    json = Rules.get(source, :ruleset_json)
+    |> JQ.query_string_with_string!(ModLoader.convert_to_jq(socket.assigns.config))
+    :ets.delete(source)
+    {:ok, rules_ref} = Rules.load_rules(json, ruleset)
+    if socket.assigns.rules_ref, do: :ets.delete(socket.assigns.rules_ref)
+
+    seats = Rules.available_seats(rules_ref)
+    state = %{socket.assigns.state | ruleset: ruleset, rules_ref: rules_ref,
+      available_seats: seats, rules_text: %{}, rules_text_order: [],
+      players: Map.new(seats, &{&1, %Player{}}), marking: Map.new(seats, &{&1, []})}
+    |> Actions.trigger_event("after_initialization", %{seat: :east})
+    |> Actions.trigger_event("after_start", %{seat: :east})
+
+    socket
+    |> assign(state: state, rules_ref: rules_ref, ruleset_json: Rules.get(rules_ref, :ruleset_json, "{}"),
+      hand_length: min(17, Rules.get(rules_ref, "starting_tiles", 13)))
+    |> retrieve_yaku_lists(default_fu)
+  end
+
+  def retrieve_yaku_lists(socket, default_fu) do
     rules_ref = socket.assigns.rules_ref
     score_rules = Rules.get(rules_ref, "score_calculation", %{})
     point_names = %{
@@ -280,8 +250,6 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     yaku_list_names = yaku_lists ++ extra_yaku_lists
 
     socket = socket
-    |> assign(:yaku_lists, yaku_lists)
-    |> assign(:extra_yaku_lists, extra_yaku_lists)
     |> assign(:yaku_list_names, yaku_list_names)
     |> assign(:yaku, 
       Enum.flat_map(yaku_list_names, parse_yaku)
@@ -289,8 +257,23 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       |> Enum.with_index()
       |> Enum.map(fn {yaku, i} -> %{yaku | index: i} end)
     ) 
-    |> assign(:minipoint_name, Map.get(score_rules, "minipoint_name", nil))
+    |> assign(:minipoint_name, Map.get(score_rules, "minipoint_name", default_fu))
     socket
+  end
+
+  defp mock_winning_tile(state, seat, win_source, winning_tile) do
+    seat2 = Utils.get_seat(seat, :toimen)
+    seat2 = if seat2 in state.available_seats do seat2 else Utils.get_next_player_turn(seat, state.available_seats) end
+    state = if win_source == :discard do
+      state
+      |> GameState.update_player(seat2, &%{ &1 | pond: [winning_tile], discards: [winning_tile] })
+      |> Actions.register_discard(seat2, winning_tile, true, true)
+    else
+      state
+      |> Actions.register_discard(seat2, :"1m", true, true) # invalidate tenhou
+      |> GameState.update_player(seat, &%{ &1 | draw: [winning_tile] })
+    end
+    state
   end
 
   def score_hand(state, seat, hand, calls, is_ron?, selected_yaku \\ [], minipoints \\ 0)
@@ -326,20 +309,11 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       tile_behavior: %{ player.tile_behavior | tile_freqs: tile_freqs, attrs: all_attrs }
     } end)
     {winning_tile, hand} = List.pop_at(hand, -1)
-    payer = Utils.get_seat(seat, :toimen)
-    payer = if payer in state.available_seats do payer else Utils.get_next_player_turn(seat, state.available_seats) end
-    state = if is_ron? do
-      state
-      |> GameState.update_player(seat, &%{ &1 | hand: hand, calls: calls })
-      |> GameState.update_player(payer, &%{ &1 | discards: [winning_tile] })
-      |> Actions.register_discard(payer, winning_tile, true, true)
-    else
-      state
-      |> Actions.register_discard(payer, :"1m", true, true) # invalidate tenhou
-      |> GameState.update_player(seat, &%{ &1 | hand: hand, calls: calls, draw: [winning_tile] })
-    end
-    |> Map.put(:wall_index, div(length(state.wall) + length(state.available_seats) * 13, 2)) # avoid haitei/houtei/early win
+    state = GameState.update_player(state, seat, &%{ &1 | hand: hand, calls: calls })
     win_source = if is_ron? do :discard else :draw end
+    state = mock_winning_tile(state, seat, win_source, winning_tile)
+    # avoid haitei/houtei/early win
+    state = put_in(state.wall_index, div(length(state.wall) + length(state.available_seats) * 13, 2))
     scoring_key = case Rules.get(state.rules_ref, "scoring_logic", %{}) do
       %{"ron" => _} -> if is_ron? do "ron" else "tsumo" end
       %{"win" => _} -> "win"
@@ -395,13 +369,13 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     # find a tile that exists in the wall and is not a flower
     wall = Enum.drop(state.wall, state.wall_index)
     Enum.reduce_while(Enum.shuffle(eligible_tiles), {state, nil}, fn tile, {state, _} ->
-      case Enum.find_index(wall, & &1 == tile) do
+      case Enum.find_index(wall, &Utils.same_tile(tile, &1, state.players[seat].tile_behavior)) do
         nil -> {:cont, {state, nil}}
         tile_ix ->
           # swap-replace
           state = update_in(state.wall, &List.replace_at(&1, state.wall_index + tile_ix, Enum.at(state.wall, 0)))
           state = update_in(state.wall, &List.replace_at(&1, state.wall_index, tile))
-          state = GameState.update_player(state, seat, &%{ &1 | hand: &1.draw ++ &1.hand, draw: [] })
+          state = GameState.update_player(state, seat, &%{ &1 | hand: Utils.remove_attr(&1.draw, "_draw") ++ &1.hand, draw: [] })
           state = Actions.draw_tile(state, seat, 1)
           num_calls = length(state.players[seat].calls)
           state = make_hand_flowerless(state, seat)
@@ -461,7 +435,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       ai_state = put_in(ai_state.player, state.players[seat])
       {{_discard, index}, shanten} = cond do
         state.ruleset == "american" ->
-          closest_american_hands = American.calculate_closest_american_hands(state, seat, 5)
+          closest_american_hands = American.calculate_closest_american_hands(state, seat, 1)
           case AIPlayer.choose_american_discard(ai_state, playables, closest_american_hands) do
             {nil, _} -> {{nil, nil}, :infinity}
             t -> t
@@ -480,19 +454,24 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       end
       cond do
         state == nil ->
-          # IO.puts("could not discard, aborting")
+          # Logger.error("Failed to discard from hand #{inspect(state.players[seat].hand)}")
           {:halt, {nil, nil}}
         state.ruleset != "american" and ai_state.shanten != -1 and ai_state.shanten - 1 != shanten ->
-          # IO.puts("could not discard #{index}: failed to advance shanten (#{ai_state.shanten}->#{shanten}), aborting")
+          # Logger.error("Could not discard #{index} from hand #{inspect(state.players[seat].hand)}: failed to advance shanten (#{ai_state.shanten}->#{shanten}), aborting")
           {:halt, {nil, nil}}
         true ->
-          state = GameState.update_player(state, seat, &%{ &1 | hand: &1.draw ++ &1.hand, draw: [] })
+          state = GameState.update_player(state, seat, &%{ &1 | hand: Utils.remove_attr(&1.draw, "_draw") ++ &1.hand, draw: [] })
+          ai_state = put_in(ai_state.shanten, shanten)
           # calculate new waits based on shanten
           hand = state.players[seat].hand
           waits = if state.ruleset == "american" do
             case American.calculate_closest_american_hands(state, seat, 1) do
               [] -> [:"1j"]
-              [am_hand | _] -> am_hand.missing_tiles
+              [am_hand | _] ->
+                waits = am_hand.missing_tiles
+                if :"1f" in waits do
+                  [:"2f", :"3f", :"4f", :"1g", :"2g", :"3g", :"4g" | waits]
+                else waits end
             end
           else
             defn = Enum.at(defns, shanten, Enum.at(defns, 0, []))
@@ -500,30 +479,40 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
           end
           case waits do
             [] ->
-              # IO.puts("no waits, aborting")
+              # Logger.error("No waits for hand #{inspect(state.players[seat].hand)}, aborting")
               {:halt, {nil, nil}}
             waits when shanten > 0 ->
               # add any nonflower wait to our hand
               # IO.inspect(Utils.sort_tiles(waits), label: "waits")
               {state, wait} = obtain_nonflower_tile(state, seat, waits)
-              if wait == nil do {:halt, {nil, nil}} else {:cont, {state, ai_state}} end
+              if wait == nil do
+                # Logger.error("Failed to find a tile from #{inspect(waits)} to add to hand #{inspect(state.players[seat].hand)}, aborting")
+                {:halt, {nil, nil}}
+              else {:cont, {state, ai_state}} end
             waits ->
               # IO.inspect(Utils.sort_tiles(hand), label: "final hand")
               # IO.inspect(Utils.sort_tiles(waits), label: "final waits")
               # add the first wait to our hand that scores well
               state = Enum.reduce_while(Enum.shuffle(waits), state, fn winning_tile, state ->
                 {state, winning_tile} = obtain_nonflower_tile(state, seat, [winning_tile])
+                # IO.inspect(Utils.sort_tiles(waits), label: "winning_tile")
                 if winning_tile != nil do
                   scoring_logic = Rules.get(state.rules_ref, "scoring_logic", %{})
                   scoring_key = Enum.find([if win_source == :draw do "tsumo" else "ron" end, "win"], &Map.has_key?(scoring_logic, &1))
-                  state = Kyoku.win(state, seat, win_source, scoring_key)
-                  winner = state.winners[seat]
-                  # IO.inspect(winner, limit: :infinity)
+                  win_state = state
+                  |> mock_winning_tile(seat, win_source, winning_tile)
+                  |> Kyoku.win(seat, win_source, scoring_key)
+                  winner = win_state.winners[seat]
+                  # IO.inspect(Utils.sort_tiles(hand), label: "winning hand")
+                  # IO.inspect(winner.points, limit: :infinity)
                   enough? = winner.points >= min_han or winner.points2 > 0
-                  {if enough? do :halt else :cont end, state}
+                  if enough? do {:halt, win_state} else {:cont, state} end
                 else {:cont, state} end
               end)
-              {:halt, if Enum.empty?(state.winner_seats) do {nil, nil} else {state, ai_state} end}
+              {:halt, if Enum.empty?(state.winner_seats) do
+                Logger.error("Failed to find a final wait from #{inspect(waits)} to add to tenpai hand #{inspect(state.players[seat].hand)}, aborting")
+                {nil, nil}
+              else {state, ai_state} end}
           end
       end
     end)
@@ -544,13 +533,6 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       state = for seat2 <- state.available_seats, reduce: state do
         state -> GameState.update_player(state, seat2, &%{ &1 | hand: [], draw: [], status: MapSet.difference(&1.status, @removed_statuses) })
       end
-      state = for seat2 <- state.available_seats, reduce: state do
-        state ->
-          state = Actions.change_turn(state, seat2)
-          state = put_in(state.players[seat2].draw, [:"1x"])
-          state = Actions.play_tile(state, seat2, :"1x", 0, true)
-          state
-      end
       state = Actions.change_turn(state, seat)
       state = put_in(state.players[seat].draw, [])
 
@@ -558,19 +540,26 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
         nil ->
           # IO.puts("failed to generate hand")
           %{}
-        state ->
-          # IO.puts("successfully generated hand")
+        state -> 
           state = Map.put(state, :win_source, win_source)
           state = Map.put(state, :timer, -1)
           state = Map.put(state, :visible_screen, nil)
-          %{
-            state: state,
-            rules_ref: state.rules_ref,
-            hand: Utils.sort_tiles(state.players[seat].hand) ++ state.players[seat].draw,
-            calls: state.players[seat].calls,
-            win_source: win_source,
-            seat: seat,
-          }
+          winning_tile = state.winners[seat].winning_tile
+          if winning_tile == nil do
+            # Logger.error("Somehow failed to get a winning tile for hand #{inspect(state.players[seat].hand)}, win source is #{inspect(win_source)}, seat is #{inspect(seat)}, winner seats is #{inspect(state.winner_seats)}")
+            RiichiAdvanced.LogControlState.print_game_state(%{game_state: state})
+            %{}
+          else
+            # IO.puts("successfully generated hand")
+            %{
+              state: state,
+              rules_ref: state.rules_ref,
+              hand: Utils.sort_tiles(state.players[seat].hand) ++ [winning_tile],
+              calls: state.players[seat].calls,
+              win_source: win_source,
+              seat: seat,
+            }
+          end
       end
     end
   end
@@ -602,66 +591,45 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
 
   def handle_event("double_clicked", _assigns, socket), do: {:noreply, socket}
   def handle_event("right_clicked", _assigns, socket), do: {:noreply, socket}
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
   def handle_event("switch_ruleset", %{"ruleset" => ruleset}, socket), do: {:noreply, push_patch(socket, to: ~p"/scoringtest?ruleset=#{ruleset}")}
   def handle_event("save_config", %{"value" => value}, socket), do: {:noreply, socket |> assign(:config, value) |> assign(:room_state, RoomState.start_update_rules_task(socket.assigns.room_state))}
 
-  # reuse RoomState's functions for mod selection stuff
-  # ideally these functions would be in mod_selection_component.ex,
-  # but that would require passing in a lot of callbacks in order to update shared room state
-  # not sure if there is a cleaner way
-
   def handle_event("toggle_mod", %{"mod" => mod, "enabled" => enabled}, socket) do
-    enabled = enabled == "true"
-    socket = assign(socket, :room_state, RoomState.toggle_mod(socket.assigns.room_state, mod, not enabled))
-    socket = assign(socket, :room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-    {:noreply, socket}
+    update_mods(socket, RoomState.toggle_mod(socket.assigns.room_state, mod, enabled != "true"))
   end
 
-  def handle_event("change_mod_config", assigns, socket) do
-    %{"mod" => mod, "name" => name} = assigns
-    ix = String.to_integer(assigns[name])
-    socket = assign(socket, :room_state, RoomState.change_mod_config(socket.assigns.room_state, mod, name, ix))
-    socket = assign(socket, :room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-    {:noreply, socket}
+  def handle_event("change_mod_config", %{"mod" => mod, "name" => name} = params, socket) do
+    update_mods(socket, RoomState.change_mod_config(socket.assigns.room_state, mod, name, String.to_integer(params[name])))
   end
 
   def handle_event("toggle_category", %{"category" => category}, socket) do
-    socket = assign(socket, :room_state, RoomState.toggle_category(socket.assigns.room_state, category))
-    socket = assign(socket, :room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-    {:noreply, socket}
+    update_mods(socket, RoomState.toggle_category(socket.assigns.room_state, category))
   end
 
-  def handle_event("reset_mods_to_default", _assigns, socket) do
-    socket = assign(socket, :room_state, RoomState.reset_mods_to_default(socket.assigns.room_state))
-    socket = assign(socket, :room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-    {:noreply, socket}
+  def handle_event("reset_mods_to_default", _params, socket) do
+    update_mods(socket, RoomState.reset_mods_to_default(socket.assigns.room_state))
   end
 
-  def handle_event("randomize_mods", _assigns, socket) do
-    socket = assign(socket, :room_state, RoomState.randomize_mods(socket.assigns.room_state))
-    socket = assign(socket, :room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-    {:noreply, socket}
+  def handle_event("randomize_mods", _params, socket) do
+    update_mods(socket, RoomState.randomize_mods(socket.assigns.room_state))
   end
 
-  def handle_event("import_mods", %{"mods" => mods_json}, socket) do
-    # silent 200kB limit
-    socket = if byte_size(mods_json) <= 200 * 1024 do
-      case Jason.decode(mods_json) do
-        {:ok, mods} ->
-          socket = assign(socket, :room_state, RoomState.import_mods(socket.assigns.room_state, mods))
-          socket = assign(socket, :room_state, RoomState.start_update_rules_task(socket.assigns.room_state))
-          socket
-        _ -> socket
-      end
-    else socket end
-    {:noreply, socket}
+  def handle_event("import_mods", %{"mods" => json}, socket) do
+    case RoomState.decode_mods(json) do
+      nil -> {:reply, %{ok: false}, socket}
+      mods ->
+        room = RoomState.import_mods(socket.assigns.room_state, mods)
+        {:reply, %{ok: true}, assign(socket, :room_state, RoomState.start_update_rules_task(room))}
+    end
   end
 
-  def handle_event("export_mods", _assigns, socket) do
+  def handle_event("export_mods", params, socket) do
     mods = RoomState.get_enabled_mods(socket.assigns.room_state)
-    socket = push_event(socket, "export-mods", %{mods: Jason.encode!(mods)})
-    {:noreply, socket}
+    if params["local"] do
+      {:reply, %{mods: mods}, socket}
+    else
+      {:noreply, push_event(socket, "export-mods", %{mods: Jason.encode!(mods)})}
+    end
   end
 
   # for hand selection component
@@ -849,12 +817,15 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       Map.has_key?(assigns, "generate") ->
         state = socket.assigns.state
         hand_length = socket.assigns.hand_length
-        socket = for job <- 1..5, reduce: assign(socket, :generating, true) do
-          socket -> start_async(socket, {:load_generated_hand, job}, fn -> generate_new_hand_v2(state, hand_length) end)
+        socket = assign(socket, :generating, true)
+        socket = if socket.assigns.generated_hands == [] do
+          socket = for job <- @generation_jobs, reduce: socket do
+            socket -> start_async(socket, job, fn -> generate_new_hand_v2(state, hand_length) end)
+          end
+          start_async(socket, :load_generated_hand_abort, fn -> Process.sleep(5000) end)
+        else
+          load_pregenerated_hand(socket)
         end
-        socket = socket
-        |> start_async(:load_generated_hand_abort, fn -> Process.sleep(5000) end)
-        |> load_pregenerated_hand()
         {:noreply, socket}
       Map.has_key?(assigns, "ron") or Map.has_key?(assigns, "tsumo") ->
         # silent 4MB limit
@@ -891,9 +862,13 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     {:noreply, socket}
   end
 
+  defp update_mods(socket, room) do
+    {:noreply, assign(socket, :room_state, RoomState.start_update_rules_task(room))}
+  end
+
   def handle_async({:load_generated_hand, _job}, {:ok, %{hand: [_ | _], rules_ref: rules_ref} = result}, socket)
       when rules_ref == socket.assigns.rules_ref do
-    hands = [result | Enum.take(socket.assigns.generated_hands, 9)]
+    hands = [result | socket.assigns.generated_hands]
     {:noreply, socket |> assign(:generated_hands, hands) |> load_pregenerated_hand()}
   end
   def handle_async(:load_generated_hand_abort, {:ok, _}, socket), do: {:noreply, socket |> assign(:generating, false)}
@@ -905,64 +880,20 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     {:noreply, socket}
   end
 
-  def handle_async(_id, _result, socket) do
-    # IO.inspect({id, result}, label: "handle_async")
-    {:noreply, socket}
-  end
+  def handle_async(_id, _result, socket), do: {:noreply, socket}
 
-  # :"ETS-TRANSFER" is sent when we inherit a new rules_ref
-  def handle_info({:"ETS-TRANSFER", rules_ref, _from_pid, _extra}, socket) do
-    # make a clone after applying config
-    ruleset = Rules.get(rules_ref, :ruleset, nil)
-    # check if it's a different ruleset
-    # reset mods and other state if so
+  def handle_info({:"ETS-TRANSFER", rules_ref, pid, _}, %{assigns: %{room_state: %{rules_pid: %Task{pid: pid}}}} = socket) do
+    ruleset = Rules.get(rules_ref, :ruleset)
     socket = if ruleset != socket.assigns.ruleset do
-      IO.puts("Switching ruleset from #{socket.assigns.ruleset} to #{ruleset}")
-      socket = socket
-      |> assign(:ruleset, ruleset)
-      |> assign(:switching_ruleset, true)
-      # get mod list
-      default_mods = Rules.get(rules_ref, "default_mods", [])
-      {mods, categories} = Rules.parse_available_mods(Rules.get(rules_ref, "available_mods", []), default_mods)
-      # mock room state
-      room_state = %{
-        scoring_test: true,
-        ruleset: ruleset,
-        mods: mods,
-        categories: categories,
-        room_code: socket.assigns.uuid,
-        rules_ref: rules_ref,
-        rules_pid: nil,
-      }
-      socket = assign(socket, :room_state, RoomState.start_update_rules_task(room_state))
       socket
+      |> load_default_mods(ruleset, rules_ref)
+      |> assign(calls: [], call_selection_ixs: [], call_buttons: %{}, selected_call_button: nil)
     else
-      socket = if socket.assigns.switching_ruleset do
-        hand_length = min(17, Rules.get(rules_ref, "starting_tiles", 13))
-        socket
-        |> assign(:hand_length, hand_length)
-        |> assign(:hand, socket.assigns.hand |> Enum.take(hand_length + 1))
-        |> assign(:calls, [])
-        |> assign(:call_selection_ixs, [])
-        |> assign(:call_buttons, %{})
-        |> assign(:selected_call_button, nil)
-        |> assign(:switching_ruleset, false)
-      else socket end
-      ruleset_json = Rules.get(rules_ref, :ruleset_json, nil)
-      |> JQ.query_string_with_string!(ModLoader.convert_to_jq(socket.assigns.config))
-      {:ok, rules_ref} = Rules.load_rules(ruleset_json, ruleset)
-
-      # IO.puts("Dropping old rules_ref (length #{String.length(Rules.get(socket.assigns.rules_ref, :ruleset_json, "{}"))})")
-      if socket.assigns.rules_ref != nil do
-        try do
-          :ets.delete(socket.assigns.rules_ref)
-        rescue
-          ArgumentError -> :ok
-        end
-      end
-
-      socket = assign(socket, rules_ref: rules_ref, generated_hands: [], generating: false)
-      # IO.puts("Adding new rules_ref (length #{String.length(Rules.get(socket.assigns.rules_ref, :ruleset_json, "{}"))})")
+      socket = Enum.reduce([:put_state, :load_generated_hand_abort | @generation_jobs], socket, &cancel_async(&2, &1))
+      socket = load_scoring_rules(socket, rules_ref, nil)
+      rules_ref = socket.assigns.rules_ref
+      socket = assign(socket, generated_hands: [], generating: false, loading: false,
+        hand: Enum.take(socket.assigns.hand, socket.assigns.hand_length + 1))
 
       wall = Rules.get(rules_ref, "wall", [])
       socket = assign(socket, :tiles, Utils.sort_tiles(Enum.uniq(Enum.map(wall, &Utils.to_tile/1))))
@@ -978,26 +909,13 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
           {name, Map.put(button, "disambiguate", name)}
         else {name, button} end
       end)
-      socket = assign(socket, :call_buttons, call_buttons)
-
-      socket = retrieve_yaku_lists(socket)
-
-      seats = Rules.available_seats(rules_ref)
-      state = socket.assigns.state
-      |> Map.put(:rules_ref, rules_ref)
-      |> Map.put(:available_seats, seats)
-      |> Map.put(:rules_text, %{})
-      |> Map.put(:rules_text_order, [])
-      |> Map.put(:players, Map.new(seats, &{&1, %Player{}}))
-      |> Map.put(:marking, Map.new(seats, &{&1, []}))
-      |> Actions.trigger_event("after_initialization", %{seat: :east}) # to populate rules tabs
-      |> Actions.trigger_event("after_start", %{seat: :east}) # to populate tile alliases
-      socket = assign(socket, :state, state)
-      socket = assign(socket, :rules_text, state.rules_text)
-      socket = assign(socket, :rules_text_order, state.rules_text_order)
-      socket = assign(socket, :ruleset_json, Rules.get(rules_ref, :ruleset_json, "{}"))
-      socket
+      assign(socket, :call_buttons, call_buttons)
     end
+    {:noreply, socket}
+  end
+
+  def handle_info({:"ETS-TRANSFER", rules_ref, _pid, _extra}, socket) do
+    :ets.delete(rules_ref)
     {:noreply, socket}
   end
 
@@ -1028,8 +946,9 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
   def handle_info(_info, socket), do: {:noreply, socket}
 
   def handle_params(params, _uri, socket) do
-    socket = if connected?(socket) do
-      switch_to_ruleset(socket, Map.get(params, "ruleset", "riichi"))
+    ruleset = Map.get(params, "ruleset", "riichi")
+    socket = if connected?(socket) and (socket.assigns.rules_ref == nil or ruleset != socket.assigns.room_state.ruleset) do
+      switch_to_ruleset(socket, ruleset)
     else socket end
     {:noreply, socket}
   end

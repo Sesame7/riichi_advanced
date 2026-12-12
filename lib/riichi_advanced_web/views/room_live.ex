@@ -3,12 +3,11 @@ defmodule RiichiAdvancedWeb.RoomLive do
   alias RiichiAdvanced.RoomState.Room, as: Room
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.Utils, as: Utils
-  alias RiichiAdvancedWeb.LanPreferences
   use RiichiAdvancedWeb, :live_view
+  import RiichiAdvancedWeb.GameComponents
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
-    params = LanPreferences.with_defaults(params, socket)
     socket = socket
     |> assign(:session_id, session["session_id"])
     |> assign(:room_code, params["room_code"])
@@ -21,9 +20,7 @@ defmodule RiichiAdvancedWeb.RoomLive do
         "north" -> :north
         _       -> nil
       end)
-    |> assign(:nickname, Map.get(params, "nickname", ""))
     |> assign(:from, Map.get(params, "from", nil))
-    |> assign(:lang, Map.get(params, "lang", "en"))
     |> assign(:players, %{east: nil, south: nil, west: nil, north: nil})
     |> assign(:room_state, nil)
     |> assign(:messages, [])
@@ -205,9 +202,6 @@ defmodule RiichiAdvancedWeb.RoomLive do
           </div>
         <% end %>
       </div>
-      <label for="room-settings-toggle" class="button back room-settings-toggle-back">
-        <%= t(@lang, "Back") %>
-      </label>
       <div class="seats">
         <%= for seat <- @state.available_seats do %>
           <div class={["player-slot", @state.seats[seat] != nil && "filled"]}>
@@ -249,7 +243,9 @@ defmodule RiichiAdvancedWeb.RoomLive do
       <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
       <.live_component module={RiichiAdvancedWeb.ErrorWindowComponent} id="error-window" game_state={@room_state} error={@state.error} />
       <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" lang={@lang} />
+        <.menu_buttons lang={@lang} back_button={true} client_settings={@client_settings}>
+          <label for="room-settings-toggle" class="button room-settings-toggle-back">{t(@lang, "Back")}</label>
+        </.menu_buttons>
       </div>
       <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
       <div class="ruleset">
@@ -373,7 +369,6 @@ defmodule RiichiAdvancedWeb.RoomLive do
     {:noreply, socket}
   end
   
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
 
   def handle_event(_event, _assigns, socket) do
     {:noreply, socket}

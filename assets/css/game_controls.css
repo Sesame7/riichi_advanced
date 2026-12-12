@@ -455,20 +455,10 @@
     height: var(--game-ui-font);
   }
 
-  #container.felt-game .game-menu .language-dropdown-container {
-    position: static;
-    width: 100%;
-    height: auto;
-    padding: 0;
-    background: transparent;
-    color: inherit;
-    filter: none;
-    transform: none;
-  }
-
-  #container.felt-game .game-menu .language-dropdown-container form {
+  #container.felt-game .game-menu .language-dropdown {
     position: relative;
     display: grid;
+    width: 100%;
     align-items: center;
     grid-template-columns: auto minmax(min-content, 1fr);
     gap: 5px;
@@ -477,7 +467,7 @@
     font-size: var(--game-ui-small-font);
   }
 
-  #container.felt-game .game-menu .language-dropdown-container form::after {
+  #container.felt-game .game-menu .language-dropdown::after {
     content: "";
     position: absolute;
     inset-inline-end: 10px;
@@ -490,7 +480,7 @@
     pointer-events: none;
   }
 
-  #container.felt-game .game-menu .language-dropdown-container label {
+  #container.felt-game .game-menu .language-dropdown label {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -500,7 +490,7 @@
     text-align: start;
   }
 
-  #container.felt-game .game-menu .language-dropdown-container select {
+  #container.felt-game .game-menu .language-dropdown select {
     appearance: none;
     -webkit-appearance: none;
     box-sizing: border-box;
@@ -516,7 +506,7 @@
     text-align: start;
   }
 
-  #container.felt-game .game-menu .language-dropdown-container select option {
+  #container.felt-game .game-menu .language-dropdown select option {
     background: var(--game-control);
     color: var(--felt-ink);
   }
@@ -758,6 +748,7 @@
     align-items: center;
     gap: 2px;
     white-space: nowrap;
+    font-size: 10px;
     color: #d4e5da;
     font-weight: 650;
   }

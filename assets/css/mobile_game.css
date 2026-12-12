@@ -6,22 +6,11 @@
 .game-hud-round,
 .game-display-options,
 .game-actions,
-.menu-items,
+.rules-region,
 .exposed-tiles-group,
 .exposed-tiles-pile {
   display: contents;
 }
-
-/* Match the original flex order for the shared desktop menu. */
-.menu-buttons > .back {
-  order: 1;
-}
-
-.menu-buttons .log {
-  order: 2;
-}
-
-.rules-region { display: contents; }
 
 .exposed-tiles-marker {
   display: none;
@@ -29,27 +18,24 @@
 
 @supports selector(:has(*)) {
   @supports (width: 1cqw) {
-    body:has(#container.mobile-game) {
+    body:has(#container.felt-game),
+    body > div:has(#container.felt-game) {
       margin: 0;
     }
 
-    body:has(#container.mobile-game)::after,
-    main:has(#container.mobile-game)::before {
+    body:has(#container.felt-game)::after,
+    main:has(#container.felt-game)::before {
       display: none;
     }
 
-    body > div:has(#container.mobile-game) {
-      margin: 0;
-    }
-
-    main:has(#container.mobile-game) {
+    main:has(#container.felt-game) {
       width: min(100%, 1680px);
       height: 100svh;
       margin: 0 auto;
       aspect-ratio: auto;
     }
 
-    main #container.mobile-game {
+    main #container.felt-game {
       --draw-gap: 6px;
       --game-ui-unit: 1px;
       --game-tool-size: calc(44 * var(--game-ui-unit));
@@ -62,30 +48,24 @@
       width: auto;
       height: auto;
       display: grid;
-      grid-template:
-        "header" auto
-        "board" minmax(0, 1fr)
-        "actions" auto
-        "keys" auto
-        "hand" auto / minmax(0, 1fr);
       gap: 4px 8px;
       container-type: size;
     }
 
-    #container.mobile-game > input.mobile-zoom-checkbox + label {
+    #container.felt-game > input.mobile-zoom-checkbox + label {
       display: none;
     }
 
-    #container.mobile-game > .game-board-frame {
+    #container.felt-game > .game-board-frame {
       grid-area: board;
       display: grid;
       place-items: center;
       min-height: 0;
       min-width: 0;
-      container-type: size;
+      container: felt-board / size;
     }
 
-    #container.mobile-game .game-board {
+    #container.felt-game .game-board {
       /* The table and its overlays still use the original 16-tile coordinate space. */
       --tile-size: min(calc(100cqw / 18.5), calc(100cqh / 17));
       display: flex;
@@ -97,59 +77,50 @@
       font-size: calc(0.5 * var(--tile-size));
     }
 
-    #container.mobile-game .game-board > .display-am-hand-hover {
+    #container.felt-game .game-board > .display-am-hand-hover {
       transform: none;
     }
 
-    #container.mobile-game .compass .score-counter:not(.scientific) {
+    #container.felt-game .compass .score-counter:not(.scientific) {
       font-size: max(10px, 0.5 * var(--tile-size));
     }
 
-    #container.mobile-game > .hand.self {
+    #container.felt-game > .hand.self {
       grid-area: hand;
       position: relative;
       inset: auto;
       width: 100%;
-      flex-flow: row wrap-reverse;
       align-items: end;
       justify-content: center;
       transform-style: flat;
-      gap: 4px 8px;
-      --meld-tile-size: clamp(15px, 5cqh, 25px);
     }
 
-    #container.mobile-game > .hand.self > .tiles {
+    #container.felt-game > .hand.self > .tiles {
       --tile-size: var(--hand-tile-size);
-      flex: 0 0 auto;
       width: fit-content;
       max-width: 100%;
-      /* The clearance also separates wrapped calls from raised hand tiles. */
-      margin: calc(0.5 * var(--tile-size)) 0 0;
-      flex-flow: row wrap;
-      justify-content: center;
+      margin: 0;
       row-gap: calc(0.5 * var(--tile-size) + 4px);
     }
 
-    #container.mobile-game > .hand.self > .tiles::before,
-    #container.mobile-game > .hand.self > .tiles::after {
+    #container.felt-game > .hand.self > .tiles::before,
+    #container.felt-game > .hand.self > .tiles::after {
       content: none;
     }
 
-    #container.mobile-game > .hand.self > .tiles > .tile {
+    #container.felt-game > .hand.self > .tiles > .tile {
       --tile-scale-factor: 1;
       order: 0;
     }
 
-    #container.mobile-game > .hand.self > .tiles > div:not(.draw) + .draw:not(.drag-item) {
+    #container.felt-game > .hand.self > .tiles > div:not(.draw) + .draw:not(.drag-item) {
       margin-left: var(--draw-gap);
     }
 
-    #container.mobile-game > .hand.self > .calls {
-      --tile-size: var(--meld-tile-size);
+    #container.felt-game > .hand.self > .calls {
       position: relative;
       inset: auto;
       width: auto;
-      flex: 0 0 auto;
       max-width: 100%;
       box-sizing: border-box;
       align-items: flex-end;
@@ -157,27 +128,19 @@
       z-index: 0;
       gap: calc(0.4 * var(--tile-size)) 0;
       margin: 0;
-      padding: calc(0.25 * var(--tile-size) + 2px) 4px 3px;
-      border-radius: 5px;
-      background: #19231c;
       transform: none;
     }
 
-    #container.mobile-game > .hand.self > .calls:has(.tile.sideways + .tile.sideways) {
-      padding-top: calc(1.75 * var(--tile-size));
-    }
-
-    #container.mobile-game > .hand.self > .calls:not(:has(.tile)),
-    #container.mobile-game > .hand.self > .calls > .call.aside:not(:has(.tile)),
-    #container.mobile-game .game-board .hand > .flowers:not(:has(.tile)) {
+    #container.felt-game > .hand.self > .calls:not(:has(.tile)),
+    #container.felt-game > .hand.self > .calls > .call.aside:not(:has(.tile)) {
       display: none;
     }
 
-    #container.mobile-game > .hand.self > .calls .tile {
+    #container.felt-game > .hand.self > .calls .tile {
       --tile-scale-factor: 1;
     }
 
-    #container.mobile-game > .hand.self > .calls .call.aside {
+    #container.felt-game > .hand.self > .calls .call.aside {
       max-width: 100%;
       height: auto;
       padding-inline-start: 4px;
@@ -185,112 +148,58 @@
       transform: none;
     }
 
-    #container.mobile-game > .hand.self > .flowers {
-      --tile-size: clamp(12px, 0.8 * var(--meld-tile-size), 20px);
-      gap: 3px;
-      background: #203728;
-    }
-
-    #container.mobile-game .game-board .hand {
+    #container.felt-game .game-board .hand {
       transform-style: flat;
     }
 
-    #container.mobile-game .game-board .hand > .calls {
-      z-index: 0;
-    }
-
-    #container.mobile-game .game-board .hand > .calls:not(.flowers) {
-      bottom: 0;
-    }
-
-    #container.mobile-game .game-board .hand > .flowers {
-      /* Anchor the pile beside the start of the seat's tiles in its rotated coordinates. */
-      left: calc(2 * var(--tile-size));
-      right: auto;
-      bottom: calc(100% + 0.15 * var(--tile-size));
-      width: max-content;
-      max-width: calc(7 * var(--tile-size));
-      flex-wrap: wrap;
-      gap: 3px;
-      align-items: flex-end;
-    }
-
-    #container.mobile-game .exposed-tiles-group {
+    #container.felt-game .exposed-tiles-group {
       display: flex;
       align-items: flex-end;
       gap: 2px;
-      padding: 2px;
-      border-radius: 3px;
-      background: #284434;
     }
 
-    #container.mobile-game .exposed-tiles-marker {
-      display: inline-grid;
-      place-items: center;
-      width: 14px;
-      height: calc(0.9 * var(--tile-size));
-      font-size: 10px;
-      font-weight: 700;
-      color: #f2edcc;
-    }
-
-    #container.mobile-game .exposed-tiles-pile {
+    #container.felt-game .exposed-tiles-pile {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
     }
 
-    #container.mobile-game .game-board .exposed-tiles-pile > .tile {
-      --tile-scale-factor: 0.8;
-    }
-
-    #container.mobile-game > .game-header {
+    #container.felt-game > .game-header {
       grid-area: header;
       display: flex;
       align-items: center;
       min-width: 0;
       height: var(--game-tool-size);
       box-sizing: border-box;
-      gap: 8px;
-      padding: 0 calc(var(--game-tool-size) + 10px) 0 var(--felt-edge);
     }
 
-    #container.mobile-game .game-header :is(.revealed-tiles, .top-right-container) {
+    #container.felt-game .game-header :is(.revealed-tiles, .top-right-container) {
       position: static;
       width: auto;
       height: auto;
       z-index: auto;
     }
 
-    #container.mobile-game .game-header .revealed-tiles {
+    #container.felt-game .game-header .revealed-tiles {
       min-width: 0;
       flex-wrap: nowrap;
       overflow-x: auto;
       padding-block: calc(0.3 * var(--tile-size));
     }
 
-    #container.mobile-game .game-header .top-right-container {
+    #container.felt-game .game-header .top-right-container {
       flex: 0 0 auto;
       align-items: center;
     }
 
-    #container.mobile-game .game-header .centerpiece-status-bar {
-      display: block;
-      flex-shrink: 0;
-      transform: scale(1.35);
-      transform-origin: left center;
-      margin-inline: 0 calc(1.3 * var(--tile-size));
-      height: var(--tile-size);
-    }
-
-    #container.mobile-game .game-toolbar {
+    #container.felt-game .game-toolbar {
       display: flex;
       flex-direction: row;
       column-gap: 4px;
       z-index: 90;
     }
 
-    #container.mobile-game > .game-actions {
+    #container.felt-game > .game-actions {
       grid-area: actions;
       display: flex;
       flex-direction: column;
@@ -301,17 +210,17 @@
       --tile-size: clamp(16px, 5cqh, calc(24 * var(--game-ui-unit)));
     }
 
-    #container.mobile-game > .game-actions:not(:has(button)),
-    #container.mobile-game > .game-actions > :is(.buttons, .call-buttons-container):not(:has(button)) {
+    #container.felt-game > .game-actions:not(:has(button)),
+    #container.felt-game > .game-actions > :is(.buttons, .call-buttons-container):not(:has(button)) {
       display: none;
     }
 
-    #container.mobile-game > .game-actions > :is(.buttons, .call-buttons-container) {
+    #container.felt-game > .game-actions > :is(.buttons, .call-buttons-container) {
       position: static;
       z-index: auto;
     }
 
-    #container.mobile-game > .game-actions > .buttons {
+    #container.felt-game > .game-actions > .buttons {
       flex: 0 0 auto;
       flex-flow: row wrap;
       justify-content: center;
@@ -320,20 +229,20 @@
       max-height: 24cqh;
     }
 
-    #container.mobile-game > .game-actions > .call-buttons-container {
+    #container.felt-game > .game-actions > .call-buttons-container {
       min-height: 0;
       flex-flow: column nowrap;
       overflow: auto;
       align-items: center;
     }
 
-    #container.mobile-game .game-actions .call-buttons {
+    #container.felt-game .game-actions .call-buttons {
       flex-flow: row wrap;
       justify-content: center;
       gap: 6px;
     }
 
-    #container.mobile-game .game-actions :is(.button, .call-button) {
+    #container.felt-game .game-actions :is(.button, .call-button) {
       min-width: var(--game-tool-size);
       min-height: var(--game-tool-size);
       height: auto;
@@ -347,22 +256,20 @@
       transform: none;
     }
 
-    #container.mobile-game > .hand-piano-container {
+    #container.felt-game > .hand-piano-container {
       display: none;
     }
 
-    #container.mobile-game .win-result {
+    #container.felt-game .win-result {
       display: grid;
       grid-template-rows: minmax(0, 1fr) auto;
       box-sizing: border-box;
       inset: 0;
       width: 100%;
       height: 100%;
-      border-radius: 7px;
-      background: #0d1b13ed;
     }
 
-    #container.mobile-game .win-result > .game-modal {
+    #container.felt-game .win-result > .game-modal {
       position: static;
       display: grid;
       grid-template-rows: auto minmax(0, 1fr) auto;
@@ -373,25 +280,25 @@
       gap: calc(8 * var(--game-ui-unit));
     }
 
-    #container.mobile-game .win-result > .game-modal:active,
-    #container.mobile-game .win-result > .game-modal:active + .timer {
+    #container.felt-game .win-result > .game-modal:active,
+    #container.felt-game .win-result > .game-modal:active + .timer {
       opacity: 1;
       pointer-events: auto;
     }
 
-    #container.mobile-game .win-result > .game-modal::before,
-    #container.mobile-game .win-result :is(.yakus, .score-display)::before,
-    #container.mobile-game .win-result .yakus::after {
+    #container.felt-game .win-result > .game-modal::before,
+    #container.felt-game .win-result :is(.yakus, .score-display)::before,
+    #container.felt-game .win-result .yakus::after {
       display: none;
     }
 
-    #container.mobile-game .win-result .winning-hand-container {
+    #container.felt-game .win-result .winning-hand-container {
       display: grid;
       align-items: start;
       padding-block: calc(0.75 * var(--tile-size)) calc(0.25 * var(--tile-size));
     }
 
-    #container.mobile-game .win-result .winning-hand {
+    #container.felt-game .win-result .winning-hand {
       display: flex;
       grid-area: 1 / 1;
       position: relative;
@@ -400,12 +307,12 @@
       row-gap: calc(0.9 * var(--tile-size));
     }
 
-    #container.mobile-game .win-result .winning-hand-container:not(:hover) > .separated-hand,
-    #container.mobile-game .win-result .winning-hand-container:hover > .winning-hand:not(.separated-hand) {
+    #container.felt-game .win-result .winning-hand-container:not(:hover) > .separated-hand,
+    #container.felt-game .win-result .winning-hand-container:hover > .winning-hand:not(.separated-hand) {
       visibility: hidden;
     }
 
-    #container.mobile-game .win-result .yakus {
+    #container.felt-game .win-result .yakus {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
       align-content: start;
@@ -419,11 +326,11 @@
       overscroll-behavior: contain;
     }
 
-    #container.mobile-game .win-result:not(.inactive) .yakus {
+    #container.felt-game .win-result:not(.inactive) .yakus {
       pointer-events: auto;
     }
 
-    #container.mobile-game .win-result .yaku {
+    #container.felt-game .win-result .yaku {
       order: 0;
       justify-content: space-between;
       align-items: baseline;
@@ -436,19 +343,19 @@
       line-height: 1.25;
     }
 
-    #container.mobile-game .win-result .yaku-text {
+    #container.felt-game .win-result .yaku-text {
       top: auto;
       overflow-wrap: anywhere;
       font-size: inherit;
     }
 
-    #container.mobile-game .win-result .yaku-text::before,
-    #container.mobile-game .win-result .han-counter::before,
-    #container.mobile-game .win-result .score-display > div::before {
+    #container.felt-game .win-result .yaku-text::before,
+    #container.felt-game .win-result .han-counter::before,
+    #container.felt-game .win-result .score-display > div::before {
       display: none;
     }
 
-    #container.mobile-game .win-result .han-counter {
+    #container.felt-game .win-result .han-counter {
       flex: none;
       height: auto;
       margin: 0;
@@ -458,7 +365,7 @@
       transform: none;
     }
 
-    #container.mobile-game .win-result .score-display {
+    #container.felt-game .win-result .score-display {
       position: static;
       justify-content: center;
       align-items: baseline;
@@ -468,38 +375,36 @@
       font-size: clamp(13px, 0.6 * var(--tile-size), calc(18 * var(--game-ui-unit)));
     }
 
-    #container.mobile-game .win-result .total-points-display,
-    #container.mobile-game .win-result .total-score-name-display {
+    #container.felt-game .win-result .total-points-display,
+    #container.felt-game .win-result .total-score-name-display {
       font-size: inherit;
     }
 
-    #container.mobile-game .win-result .total-score-name-display {
+    #container.felt-game .win-result .total-score-name-display {
       position: static;
       order: 0;
       transform: none;
     }
 
-    #container.mobile-game .win-result .total-score-display {
+    #container.felt-game .win-result .total-score-display {
       font-size: clamp(22px, 1.1 * var(--tile-size), calc(32 * var(--game-ui-unit)));
     }
 
-    #container.mobile-game .win-result > .timer {
+    #container.felt-game .win-result > .timer {
       position: static;
       display: grid;
       place-items: center;
       justify-self: end;
-      margin: 0 4px 4px 0;
       box-sizing: border-box;
       min-width: var(--game-tool-size);
       height: var(--game-tool-size);
       padding-inline: calc(10 * var(--game-ui-unit));
       border-radius: calc(6 * var(--game-ui-unit));
-      background: var(--tile-front);
       color: #1d281e;
       font-size: calc(14 * var(--game-ui-unit));
     }
 
-    #container.mobile-game > .ruleset {
+    #container.felt-game > .ruleset {
       top: calc(100% + 12px);
       left: 0;
       width: 100%;
@@ -507,19 +412,11 @@
     }
 
     @media (max-aspect-ratio: 6/5) {
-      #container.mobile-game > .game-actions:has(button) {
-        height: 52px;
-      }
-
-      #container.mobile-game > .game-actions:has(.call-buttons-container button) {
-        height: min(28cqh, 150px);
-      }
-
-      #container.mobile-game > .game-actions > .buttons {
+      #container.felt-game > .game-actions > .buttons {
         max-height: 48px;
       }
 
-      #container.mobile-game > .game-board-frame {
+      #container.felt-game > .game-board-frame {
         border-radius: 8px;
       }
     }

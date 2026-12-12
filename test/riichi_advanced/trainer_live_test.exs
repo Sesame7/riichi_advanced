@@ -54,11 +54,10 @@ defmodule RiichiAdvanced.TrainerLiveTest do
     :ets.insert(rules_ref, [{:ruleset, "sanma"}, {:ruleset_json, json}])
     socket = %Socket{assigns: %{
       __changed__: %{}, config: "{}", ruleset: "sanma", rules_ref: nil,
-      switching_ruleset: false, state: %Game{}, yaku: []
+      state: %Game{}, yaku: []
     }}
 
-    {:noreply, socket} = ScoringTestLive.handle_info({:"ETS-TRANSFER", rules_ref, self(), nil}, socket)
-    state = socket.assigns.state
+    state = ScoringTestLive.load_scoring_rules(socket, rules_ref, nil).assigns.state
     assert state.available_seats == [:east, :south, :west]
     assert Enum.sort(Map.keys(state.players)) == Enum.sort(state.available_seats)
     assert Enum.sort(Map.keys(state.marking)) == Enum.sort(state.available_seats)

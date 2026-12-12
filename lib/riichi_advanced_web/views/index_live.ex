@@ -3,17 +3,13 @@ defmodule RiichiAdvancedWeb.IndexLive do
   alias RiichiAdvanced.LobbyState, as: LobbyState
   alias RiichiAdvanced.LobbyState.Lobby, as: Lobby
   alias RiichiAdvanced.Utils, as: Utils
-  alias RiichiAdvancedWeb.LanPreferences
   use RiichiAdvancedWeb, :live_view
+  import RiichiAdvancedWeb.GameComponents
   import RiichiAdvancedWeb.Translations
 
-  def mount(params, session, socket) do
-    params = LanPreferences.with_defaults(params, socket)
+  def mount(_params, session, socket) do
     socket = socket
     |> assign(:session_id, session["session_id"])
-    |> assign(:nickname, Map.get(params, "nickname", ""))
-    |> assign(:lang, Map.get(params, "lang", "en"))
-    |> assign(:ruleset, Map.get(params, "ruleset", "riichi"))
     |> assign(:messages, [])
     |> assign(:messages_state, nil)
     |> assign(:show_room_code_buttons, false)
@@ -94,7 +90,7 @@ defmodule RiichiAdvancedWeb.IndexLive do
         <button phx-click="goto_logs"><%= t(@lang, "Logs") %></button>
       </div>
       <div class="top-right-container">
-        <.live_component module={RiichiAdvancedWeb.MenuButtonsComponent} id="menu-buttons" lang={@lang} back_button={false} />
+        <.menu_buttons lang={@lang} client_settings={@client_settings}/>
       </div>
       <.live_component module={RiichiAdvancedWeb.MessagesComponent} id="messages" messages={@messages} messages_state={@messages_state} lang={@lang} />
     </div>
@@ -108,7 +104,6 @@ defmodule RiichiAdvancedWeb.IndexLive do
 
   def handle_event("double_clicked", _assigns, socket), do: {:noreply, socket}
   def handle_event("right_clicked", _assigns, socket), do: {:noreply, socket}
-  def handle_event("change_language", %{"lang" => lang}, socket), do: {:noreply, assign(socket, :lang, lang)}
 
   def handle_event("edit_preferences", %{"_target" => ["ruleset"], "ruleset" => ruleset, "nickname" => nickname}, socket) do
     params = Map.put(socket.assigns.url_params, "ruleset", ruleset)

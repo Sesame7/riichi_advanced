@@ -201,13 +201,14 @@ defmodule RiichiAdvanced.AIPlayer do
     difficulties = closest_american_hands
     |> Enum.map(&{&1.difficulty, hand_length - map_size(&1.pairing_r), &1})
     |> Enum.sort(&<=/2)
-    # remove all hands that are 30 difficulty more than the lowest difficulty one
+    # remove all hands that are 8 difficulty more than the lowest difficulty one
     {d, _, _} = Enum.at(difficulties, 0, {100, 10000, []})
     closest_american_hands = difficulties
-    |> Enum.reject(fn {d2, _, _} -> d2 > d + 30 end)
+    |> Enum.reject(fn {d2, _, _} -> d2 > d + 8 end)
     |> Enum.map(fn {_, _, hand} -> hand end)
     only_one_hand = case closest_american_hands do [_] -> true; _ -> false end
-    if d <= 30 or only_one_hand do
+    # threshold is 32 difficulty to start calling
+    if d <= 32 or only_one_hand do
       closest_american_hands
       # since we're calling, filter for open hands only (might be none if a concealed hand is closer)
       |> Enum.reject(& &1.yaku.concealed)
@@ -282,10 +283,7 @@ defmodule RiichiAdvanced.AIPlayer do
     state = if state.ruleset == "chinitsu" do
       win = Rules.translate_match_definitions(state.rules_ref, "win", true)
       win = if win == nil or win == [] do [] else win end
-      tenpai_14 = Rules.translate_match_definitions(state.rules_ref, "tenpai_14", true)
-      tenpai_14 = if tenpai_14 == nil or tenpai_14 == [] do [] else tenpai_14 end
       state = Map.put(state, :win_defn, win)
-      state = Map.put(state, :tenpai_14, tenpai_14)
       state
     else state end
 
@@ -450,11 +448,13 @@ defmodule RiichiAdvanced.AIPlayer do
           num_manzu = hand |> Enum.filter(&Riichi.is_manzu?/1) |> length()
           num_pinzu = hand |> Enum.filter(&Riichi.is_pinzu?/1) |> length()
           num_souzu = hand |> Enum.filter(&Riichi.is_souzu?/1) |> length()
-          minimum = min(num_manzu, num_pinzu) |> min(num_souzu)
+          num_stars = if "void_stars" in player.buttons do hand |> Enum.filter(&Riichi.is_star?/1) |> length() else :infinity end
+          minimum = min(num_manzu, num_pinzu) |> min(num_souzu) |> min(num_stars)
           cond do
             num_manzu == minimum -> "void_manzu"
             num_pinzu == minimum -> "void_pinzu"
             num_souzu == minimum -> "void_souzu"
+            num_stars == minimum -> "void_stars"
           end
         state.ruleset == "american" ->
           cond do
@@ -508,7 +508,7 @@ defmodule RiichiAdvanced.AIPlayer do
           cond do
             "ron" in player.buttons and Match.match_hand(player.hand ++ [last_discard], player.calls, state.win_defn, player.tile_behavior) -> "ron"
             "tsumo" in player.buttons and Match.match_hand(player.hand ++ player.draw, player.calls, state.win_defn, player.tile_behavior) -> "tsumo"
-            "riichi" in player.buttons and Match.match_hand(player.hand ++ player.draw, player.calls, state.tenpai_14, player.tile_behavior) -> "riichi"
+            "riichi" in player.buttons and Match.match_hand(player.hand ++ player.draw, player.calls, state.tenpai_defn, player.tile_behavior) and length(Enum.uniq(Utils.strip_attrs(player.hand ++ player.draw))) >= 7 -> "riichi"
             "ankan" in player.buttons -> "ankan"
             true -> "skip"
           end
@@ -571,6 +571,7 @@ defmodule RiichiAdvanced.AIPlayer do
         "extra_turn" in player.buttons -> "extra_turn"
         "reveal" in player.buttons -> if "riichi" in last_discarder_status do "reveal" else "reveal_skip" end
         "lock_skip" in player.buttons -> "lock_skip"
+        "last_tile_draw" in player.buttons -> "last_tile_draw"
         "skip" in player.buttons and state.seat != turn -> "skip"
         true -> Enum.random(player.buttons -- ["kyuushu_kyuuhai"])
       end
