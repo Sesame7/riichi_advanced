@@ -74,11 +74,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
           <form>
             <select name="ruleset" class="ruleset-dropdown" phx-change="switch_ruleset">
               <%= for {ruleset, name, _desc} <- Constants.available_rulesets(), ruleset not in excluded_rulesets do %>
-                <%= if ruleset == @ruleset do %>
-                  <option value={ruleset} selected><%= name %></option>
-                <% else %>
-                  <option value={ruleset}><%= name %></option>
-                <% end %>
+                <option value={ruleset} selected={ruleset == @room_state.ruleset}><%= name %></option>
               <% end %>
             </select>
           </form>
@@ -117,7 +113,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
             honba={@state.honba} />
         </div>
         <div class="mods-container">
-          <.live_component module={RiichiAdvancedWeb.ModSelectionComponent}
+          <.live_component :if={@ruleset} module={RiichiAdvancedWeb.ModSelectionComponent}
             id="scoringtest-mods"
             lang={@lang}
             ruleset={@ruleset}
@@ -190,7 +186,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
   
   def switch_to_ruleset(socket, ruleset) do
     room = %{socket.assigns.room_state | ruleset: ruleset, mods: %{}}
-    assign(socket, :room_state, RoomState.start_update_rules_task(room))
+    assign(socket, ruleset: nil, room_state: RoomState.start_update_rules_task(room))
   end
 
   def load_default_mods(socket, ruleset, rules_ref) do

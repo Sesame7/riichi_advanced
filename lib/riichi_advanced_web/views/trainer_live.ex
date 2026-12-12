@@ -40,7 +40,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
           <form>
             <select name="ruleset" class="ruleset-dropdown" phx-change="switch_ruleset" aria-label={t(@lang, "Ruleset")}>
               <%= for {ruleset, name, _desc} <- Constants.available_rulesets(), ruleset != "custom" do %>
-                <option value={ruleset} selected={ruleset == @ruleset}><%= dt(@lang, name) %></option>
+                <option value={ruleset} selected={ruleset == @room_state.ruleset}><%= dt(@lang, name) %></option>
               <% end %>
             </select>
           </form>
@@ -94,7 +94,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
             minipoint_name={@minipoint_name} />
         </div>
         <div class="mods-container">
-          <.live_component module={RiichiAdvancedWeb.ModSelectionComponent}
+          <.live_component :if={@ruleset} module={RiichiAdvancedWeb.ModSelectionComponent}
             id="scoringtest-mods"
             lang={@lang}
             ruleset={@ruleset}
