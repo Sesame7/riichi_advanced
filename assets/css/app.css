@@ -680,6 +680,14 @@ div.pond.kamicha {
       &.drag-item { top: 0 !important; }
     }
   }
+  #container:has(.log-control) input.mobile-zoom-checkbox:not(:checked) ~ div.hand.self {
+    --mobile-scale-factor: 1.35;
+    & > div.flowers {
+      inset: auto auto calc(100% + 0.7 * var(--tile-size)) calc(2 * var(--tile-size));
+      width: auto;
+      transform-origin: bottom left;
+    }
+  }
   /* hover-zoom view of call buttons */
   input.mobile-zoom-checkbox:not(:checked) ~ div.call-buttons-container {
     & button {
@@ -4079,10 +4087,6 @@ div.room > header {
   display: flex;
   flex-flow: column nowrap;
   align-items: flex-end;
-  column-gap: calc(0.5 * var(--tile-size));
-  position: absolute;
-  width: 100%;
-  height: calc(3 * var(--tile-size));
   font-size: calc(1 * var(--tile-size));
 }
 div.room > header > div.room-header-title {
@@ -4228,11 +4232,7 @@ div.room > input#room-settings-toggle:checked + div.room-settings {
   scrollbar-gutter: stable;
 }
 div.room > div.seats {
-  position: relative;
   padding: calc(0.5 * var(--tile-size));
-  width: calc(100% - 1 * var(--tile-size));
-  top: calc(3.5 * var(--tile-size));
-  left: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -4264,6 +4264,9 @@ div.room > div.seats > div.player-slot > div.player-slot-label {
 }
 div.room > div.seats > div.player-slot > div.player-slot-name {
   flex-grow: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: left;
   padding-left: calc(0.125 * var(--tile-size));
   background-color: #0000003F;
@@ -5104,6 +5107,9 @@ div.trainer-container .trainer-feedback:empty {
   visibility: hidden;
 }
 .trainer-container .win-result {
+  --game-ui-unit: clamp(1px, 0.045 * var(--tile-size), 2px);
+  display: grid;
+  color: white;
   top: calc(1.5 * var(--tile-size));
   bottom: calc(3.25 * var(--tile-size));
   height: auto;
@@ -5143,7 +5149,8 @@ div.trainer-container .trainer-feedback:empty {
     top: -36px;
   }
   #container.trainer-view .menu-buttons > :is(button, .button) {
-    min-height: 30px;
+    box-sizing: border-box;
+    height: 30px;
   }
   #container.trainer-view label[for="tile-numbers-checkbox"] {
     top: -36px;

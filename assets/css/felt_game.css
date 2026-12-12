@@ -96,7 +96,7 @@
 
     main #container.felt-game[data-fixed-rack] {
       --hand-tile-width: clamp(
-        22px,
+        18px,
         calc((100cqw - 24px - var(--hand-capacity) * 1px) / var(--hand-capacity)),
         var(--felt-hand-width-limit)
       );
@@ -131,12 +131,7 @@
       max-inline-size: calc(100% - 8px);
     }
 
-    #container.felt-game > .hand.self .exposed-tiles-group[data-exposure="flower"]
-    .exposed-tiles-pile > .tile + .tile {
-      margin-inline-start: calc(-0.23 * var(--tile-size));
-    }
-
-    #container.felt-game > .hand.self .exposed-tiles-group[data-exposure="flower"] {
+    #container.felt-game .hand .exposed-tiles-group[data-exposure="flower"] {
       max-inline-size: 100%;
     }
 
@@ -150,8 +145,8 @@
       flex-wrap: nowrap;
     }
 
-    #container.felt-game .north-exposures .tile + .tile {
-      margin-inline-start: calc(-0.20 * var(--tile-size));
+    #container.felt-game .hand:is(.kamicha, .shimocha) .exposed-tiles-pile {
+      column-gap: calc(0.25 * var(--tile-size) + 1px);
     }
 
     #container.felt-game .north-exposures .tile[data-just-exposed] {
@@ -615,7 +610,7 @@
 
     @media (min-aspect-ratio: 6/5) {
       main #container.felt-game {
-        --felt-actions-width: clamp(144px, calc(16.5cqw + 10px), calc(250 * var(--game-ui-unit)));
+        --felt-actions-width: clamp(min(144px, 19.5cqw), calc(16.5cqw + 10px), calc(250 * var(--game-ui-unit)));
         --felt-list-top: calc(var(--felt-edge) + var(--game-tool-size) + var(--felt-side-gap));
         --felt-list-bottom: calc(var(--felt-list-top) + var(--felt-seat-count) * var(--felt-list-row));
         --felt-actions-bottom: 10px;
@@ -745,6 +740,10 @@
         /* The far wall uses the space directly inside this seat's concealed tiles. */
         inset-inline-start: calc(100% + 0.75 * var(--felt-seat-unit));
         inset-inline-end: auto;
+      }
+
+      #container.felt-game .game-board > .hand:is(.kamicha, .shimocha) > .north-exposures {
+        inset-block: calc(100% + 0.4 * var(--felt-seat-unit)) auto;
       }
 
       #container.felt-game .game-board > .hand.kamicha {
@@ -904,21 +903,26 @@
 
       #container.felt-game .game-board > .compass {
         /* Fit the panel inside the existing river spacing. */
-        --felt-compass-scale: 1;
         --felt-center-width: min(var(--felt-river-corridor),
           calc(var(--felt-compass-scale) * (var(--felt-compass-content-width) + var(--felt-river-gap))));
         --felt-center-height: min(calc(var(--felt-compass-scale) * var(--felt-compass-fit-height)),
           calc(2 * (var(--felt-end-river-inset) - var(--felt-river-gap))));
-        --felt-compass-wind-size: calc(var(--felt-compass-scale) * var(--felt-wind-size));
-        --felt-compass-side-width: calc(var(--felt-compass-wind-size) + 4px);
-        --felt-compass-track: calc(var(--felt-compass-scale) * var(--felt-compass-row));
         position: absolute;
         left: 50%;
         top: var(--felt-center-y);
         width: var(--felt-center-width);
         height: var(--felt-center-height);
-        box-sizing: border-box;
         translate: -50% -50%;
+      }
+    }
+
+    #container.felt-game {
+      .game-board > .compass {
+        --felt-compass-scale: 1;
+        --felt-compass-wind-size: calc(var(--felt-compass-scale) * var(--felt-wind-size));
+        --felt-compass-side-width: calc(var(--felt-compass-wind-size) + 4px);
+        --felt-compass-track: calc(var(--felt-compass-scale) * var(--felt-compass-row));
+        box-sizing: border-box;
         display: grid;
         grid-template:
           "kamicha toimen shimocha" var(--felt-compass-track)
@@ -933,14 +937,14 @@
         background: var(--felt-deep);
       }
 
-      #container.felt-game .game-board > .compass::before,
-      #container.felt-game .compass .score-box,
-      #container.felt-game .compass .centerpiece::before,
-      #container.felt-game .compass .direction:not(:has(.score-counter)) {
+      .game-board > .compass::before,
+      .compass .score-box,
+      .compass .centerpiece::before,
+      .compass .direction:not(:has(.score-counter)) {
         display: none;
       }
 
-      #container.felt-game .compass > .centerpiece {
+      .compass > .centerpiece {
         grid-area: round;
         position: static;
         display: grid;
@@ -952,11 +956,11 @@
         font-size: clamp(11px, 3.8cqh, 14px);
       }
 
-      #container.felt-game .compass .felt-round-summary {
+      .compass .felt-round-summary {
         font-size: calc(var(--felt-compass-scale) * var(--felt-round-font));
       }
 
-      #container.felt-game .compass > .direction {
+      .compass > .direction {
         display: flex;
         align-items: center;
         gap: 3px;
@@ -969,27 +973,27 @@
         transform-origin: center;
       }
 
-      #container.felt-game .compass > .direction[data-seat="self"] { grid-area: self; }
-      #container.felt-game .compass > .direction[data-seat="toimen"] {
+      .compass > .direction[data-seat="self"] { grid-area: self; }
+      .compass > .direction[data-seat="toimen"] {
         grid-area: toimen;
         transform: rotate(180deg);
       }
-      #container.felt-game .compass > .direction:is([data-seat="kamicha"], [data-seat="shimocha"]) {
+      .compass > .direction:is([data-seat="kamicha"], [data-seat="shimocha"]) {
         width: max-content;
         max-width: none;
       }
 
-      #container.felt-game .compass > .direction[data-seat="kamicha"] {
+      .compass > .direction[data-seat="kamicha"] {
         grid-area: kamicha;
         transform: rotate(90deg);
       }
 
-      #container.felt-game .compass > .direction[data-seat="shimocha"] {
+      .compass > .direction[data-seat="shimocha"] {
         grid-area: shimocha;
         transform: rotate(-90deg);
       }
 
-      #container.felt-game .compass .direction > .wind-marker {
+      .compass .direction > .wind-marker {
         position: static;
         display: grid;
         place-items: center;
@@ -1002,21 +1006,21 @@
         font-size: calc(var(--felt-compass-scale) * var(--felt-wind-font, 10px));
       }
 
-      #container.felt-game .compass .direction > .wind-marker.highlighted {
+      .compass .direction > .wind-marker.highlighted {
         background: var(--felt-accent);
         color: #253126;
       }
 
-      #container.felt-game .compass .direction > .wind-marker.bot:not(.highlighted) {
+      .compass .direction > .wind-marker.bot:not(.highlighted) {
         color: #ffb894;
       }
 
-      #container.felt-game .compass .direction > .riichi-tray {
+      .compass .direction > .riichi-tray {
         display: none;
       }
 
-      #container.felt-game .compass .direction > .score-counter,
-      #container.felt-game .compass .direction > .score-counter:hover {
+      .compass .direction > .score-counter,
+      .compass .direction > .score-counter:hover {
         position: static;
         width: calc(6ch + 0.72em);
         height: auto;
@@ -1030,17 +1034,19 @@
         font-weight: 650;
       }
 
-      #container.felt-game .compass .direction > .score-counter:is(.scientific, .scientific:hover) {
+      .compass .direction > .score-counter:is(.scientific, .scientific:hover) {
         font-size: calc(var(--felt-compass-scale) * 10px);
       }
 
-      #container.felt-game .compass .direction > .score-counter > b {
+      .compass .direction > .score-counter > b {
         font-size: inherit;
       }
 
-      #container.felt-game .compass .direction > .score-counter.relative { color: #b0edc3; }
-      #container.felt-game .compass .direction > .score-counter.negative { color: #ffac99; }
+      .compass .direction > .score-counter.relative { color: #b0edc3; }
+      .compass .direction > .score-counter.negative { color: #ffac99; }
+    }
 
+    @media (min-aspect-ratio: 6/5) {
       #container.felt-game > .game-actions {
         grid-area: board;
         justify-self: end;
@@ -1091,27 +1097,26 @@
         translate: -50% -50%;
         width: min(clamp(465px, 48cqw, calc(660 * var(--game-ui-unit))), calc(100cqw - 22px));
         height: auto;
-        max-height: min(clamp(285px, 42cqh, calc(400 * var(--game-ui-unit))), 100%);
+        max-height: 100%;
         --tile-size: clamp(18px, 8cqh, calc(28 * var(--game-ui-unit)));
       }
 
       #container.felt-game .game-results > .win-result > .game-modal {
         padding: calc(10 * var(--game-ui-unit)) var(--game-ui-font);
       }
+    }
 
-      #container.felt-game .game-results > .game-modal-container:not(.win-result) > .timer {
-        inset: auto 3px 1px auto;
-        display: grid;
-        place-items: center;
-        min-width: var(--game-tool-size);
-        min-height: var(--game-tool-size);
-        padding: 0 calc(8 * var(--game-ui-unit));
-        color: #253126;
-        background: var(--felt-accent);
-        border-radius: calc(7 * var(--game-ui-unit));
-        font-size: calc(12 * var(--game-ui-unit));
-      }
-
+    #container.felt-game .game-results > .game-modal-container:not(.win-result) > .timer {
+      inset: auto auto 1px calc(100% + 8px);
+      display: grid;
+      place-items: center;
+      min-width: var(--game-tool-size);
+      min-height: var(--game-tool-size);
+      padding: 0 calc(8 * var(--game-ui-unit));
+      color: #253126;
+      background: var(--felt-accent);
+      border-radius: calc(7 * var(--game-ui-unit));
+      font-size: calc(12 * var(--game-ui-unit));
     }
 
     @media (min-width: 1200px) and (min-height: 760px) and (min-aspect-ratio: 6/5) {
@@ -1162,6 +1167,20 @@
       }
     }
 
+    @media (aspect-ratio < 6/5), (aspect-ratio < 2/1) and (width < 1200px) {
+      #container.felt-game[data-fixed-rack] > .hand.self:has(> .flowers .tile) {
+        padding-block-start: calc(0.7 * var(--hand-tile-size) + 3px);
+      }
+
+      #container.felt-game[data-fixed-rack] > .hand.self > .flowers {
+        position: absolute;
+        grid-area: auto;
+        inset: 0 8px auto auto;
+        margin: 0;
+        max-inline-size: calc(100% - 16px);
+      }
+    }
+
     @media (aspect-ratio < 6/5) {
       #container.felt-game .pond-region:not(.four-rows) > .secondary-pond {
         width: calc(4.375 * var(--tile-size));
@@ -1194,6 +1213,19 @@
         left: calc(var(--tile-size) + max(0px, var(--game-rail-start) + var(--game-rail-width) + 6px - var(--board-gutter)));
       }
 
+      #container.felt-game .game-board > .hand:is(.kamicha, .shimocha) > .flowers {
+        position: absolute;
+        inset: auto auto calc(100% + 4px) 0;
+        --tile-size: min(4cqw, 4.35cqh);
+        max-width: calc(4 * var(--tile-size));
+        border: 0;
+        padding: 0;
+      }
+
+      #container.felt-game .game-board > .hand.toimen > .north-exposures {
+        inset-inline-end: calc(3 * var(--tile-size));
+      }
+
       #container.felt-game > .hand.self {
         padding-block-start: 15px;
       }
@@ -1202,28 +1234,25 @@
         padding-block-start: calc(0.7 * var(--hand-tile-size) + 3px);
       }
 
-      #container.felt-game[data-fixed-rack] > .hand.self > .flowers {
-        position: absolute;
-        grid-area: auto;
-        inset: 0 8px auto auto;
-        margin: 0;
-        max-inline-size: calc(100% - 16px);
-      }
-
       #container.felt-game[data-fixed-rack] > .hand.self > .north-exposures {
         inset: 1px 8px auto auto;
       }
 
-      #container.felt-game .compass .centerpiece {
-        display: grid;
-        place-content: center;
+      #container.felt-game .game-board > .compass {
+        --felt-compass-row: calc(1.1 * var(--tile-size));
+        --felt-wind-size: calc(0.66 * var(--tile-size));
+        --felt-wind-font: calc(0.5 * var(--tile-size));
+        --felt-score-font: calc(0.54 * var(--tile-size));
+        --felt-round-font: calc(0.47 * var(--tile-size));
       }
 
-      #container.felt-game .compass .felt-round-summary {
-        font-size: clamp(9px, calc(0.46 * var(--tile-size)), 13px);
+      #container.felt-game .game-results > .game-modal-container:not(.win-result) > .timer {
+        inset: calc(100% + 8px) 0 auto auto;
       }
 
       #container.felt-game > .game-actions:has(button) {
+        flex-direction: row;
+        align-items: end;
         align-self: end;
         justify-self: end;
         height: auto;
