@@ -35,7 +35,7 @@ config :riichi_advanced, RiichiAdvancedWeb.Endpoint,
 
 # Configure esbuild (the version is required)
 config :esbuild,
-  version: "0.17.11",
+  version: "0.28.2",
   riichi_advanced: [
     args:
       ~w(js/app.js js/safe_diff_worker.js css/app.css --bundle --target=es2017 --outdir=../priv/static/assets --external:/fonts/* --external:/images/*),
