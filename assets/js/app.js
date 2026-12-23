@@ -54,6 +54,11 @@ function endHandDrag(hook, event, touch) {
   const hits = el.ownerDocument.elementsFromPoint(clientX, clientY);
   const target = hits[0] ?? null;
   if (target?.closest("[data-wait-score-control]")) return restoreDraggedTile(el, event);
+  if (el.classList.contains("hand-selection-hand")) {
+    restoreDraggedTile(el, event);
+    if (hits.includes(el)) hook.pushEventTo(el, "reposition", {old: event.oldDraggableIndex, new: event.newDraggableIndex});
+    return;
+  }
   if (touch ? el.contains(target) : hits.includes(el)) {
     // The server sorts concealed tiles separately from the draw.
     const newIndex = touch
@@ -107,6 +112,7 @@ Hooks.SortableHand = {
     }, {capture: true, signal});
 
     this.sortable = new Sortable(this.el, {
+      draggable: this.el.classList.contains("hand-selection-hand") ? '[phx-cancellable-click="remove_hand_tile"]' : "> *",
       animation: 150,
       dragClass: "drag-item",
       ghostClass: "drag-ghost",
@@ -592,6 +598,12 @@ window.addEventListener("phx:export-mods", e => {
 });
 
 const storage = liveViewStorage("localStorage");
+Hooks.LoadHand = {
+  mounted() {
+    this.pushEvent("load_hand", storage.getItem("ra_scorer_hand") || "");
+  }
+};
+window.addEventListener("phx:save-hand", e => storage.setItem("ra_scorer_hand", e.detail.hand_str));
 window.addEventListener("phx:save-client-settings", e => {
   storage.setItem("ra_client_settings_v1", JSON.stringify(e.detail));
 });
@@ -622,4 +634,3 @@ liveSocket.connect()
 // >> liveSocket.enableLatencySim(1000)  // enabled for duration of browser session
 // >> liveSocket.disableLatencySim()
 // window.liveSocket = liveSocket
-

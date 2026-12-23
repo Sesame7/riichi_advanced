@@ -20,7 +20,10 @@ export function liveViewStorage(name) {
 export function readLanPreferences(storage) {
   const prefs = Object.fromEntries(names.map(name => [name, storage.getItem(key(name))]));
   try {
-    prefs.tile_back_color = JSON.parse(storage.getItem("ra_client_settings_v1"))?.tile_back_color ?? null;
+    const settings = JSON.parse(storage.getItem("ra_client_settings_v1"));
+    for (const field of ["tile_back_color", "tablecloth_color", "tablecloth_color_2"]) {
+      prefs[field] = settings?.[field] ?? null;
+    }
   } catch {
     // A malformed color preference should not reset the other settings.
   }

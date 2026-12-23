@@ -1,17 +1,17 @@
 defmodule RiichiAdvanced.GameState.Kyoku do
-  alias RiichiAdvanced.GameState.Actions, as: Actions
-  alias RiichiAdvanced.GameState.American, as: American
-  alias RiichiAdvanced.GameState.Buttons, as: Buttons
-  alias RiichiAdvanced.GameState.Log, as: Log
-  alias RiichiAdvanced.GameState.Payment, as: Payment
-  alias RiichiAdvanced.GameState.Rules, as: Rules
-  alias RiichiAdvanced.GameState.Scoring, as: Scoring
-  alias RiichiAdvanced.GameState.ScoringOld, as: ScoringOld
-  alias RiichiAdvanced.Match, as: Match
-  alias RiichiAdvanced.Riichi, as: Riichi
-  alias RiichiAdvanced.Types, as: Types
-  alias RiichiAdvanced.Types.Transaction, as: Transaction
-  alias RiichiAdvanced.Utils, as: Utils
+  alias RiichiAdvanced.GameState.Actions
+  alias RiichiAdvanced.GameState.American
+  alias RiichiAdvanced.GameState.Buttons
+  alias RiichiAdvanced.GameState.Log
+  alias RiichiAdvanced.GameState.Payment
+  alias RiichiAdvanced.GameState.Rules
+  alias RiichiAdvanced.GameState.Scoring
+  alias RiichiAdvanced.GameState.ScoringOld
+  alias RiichiAdvanced.Match
+  alias RiichiAdvanced.Riichi
+  alias RiichiAdvanced.Types
+  alias RiichiAdvanced.Types.Transaction
+  alias RiichiAdvanced.Utils
   import RiichiAdvanced.GameState
   require Logger
 
@@ -102,7 +102,9 @@ defmodule RiichiAdvanced.GameState.Kyoku do
     if not should_continue_round?(state) do
       {state, delta_scores, delta_scores_reason} = Scoring.adjudicate_draw_scoring(state)
       state = Map.put(state, :delta_scores, delta_scores)
-      state = Map.put(state, :delta_scores_reason, delta_scores_reason)
+      state = if state.delta_scores_reason == nil do
+        Map.put(state, :delta_scores_reason, delta_scores_reason)
+      else state end
       # run after_scoring actions
       state = Actions.trigger_event(state, "after_scoring", %{seat: state.turn})
       state
@@ -132,11 +134,11 @@ defmodule RiichiAdvanced.GameState.Kyoku do
     # run before_start actions
     # we need to run it here instead of in initialize_new_round
     # so that it can impact e.g. tobi calculations and log
-    should_end_game? = should_end_game?(state)
     do_next_round? = not should_continue_round?(state)
-    state = if do_next_round? and not should_end_game? do
+    state = if do_next_round? do
       Actions.trigger_event(state, "before_start", %{seat: state.turn})
     else state end
+
 
     # log game, unless we are viewing a log or if this is a tutorial
     state = if not state.log_seeking_mode and state.forced_events == nil and not Rules.get(state.rules_ref, "no_log", false) do
@@ -148,7 +150,7 @@ defmodule RiichiAdvanced.GameState.Kyoku do
 
     # finish or initialize new round if needed
     state = if do_next_round? do
-      if should_end_game? do
+      if should_end_game?(state) do
         finalize_game(state)
       else
         if not state.log_seeking_mode do
@@ -203,7 +205,7 @@ defmodule RiichiAdvanced.GameState.Kyoku do
 
     state = Map.put(state, :game_active, false)
     dealer = Riichi.get_east_player_seat(state.kyoku, state.available_seats)
-    state = Map.put(state, :next_dealer, Utils.next_turn(dealer))
+    state = Map.put(state, :next_dealer, Utils.get_next_player_turn(dealer, state.available_seats))
 
     # populate state.winners
     state = calculate_winner_details_v2(state, seat, win_source, scoring_key)
@@ -285,7 +287,7 @@ defmodule RiichiAdvanced.GameState.Kyoku do
       state = Map.put(state, :game_active, false)
 
       dealer = Riichi.get_east_player_seat(state.kyoku, state.available_seats)
-      state = Map.put(state, :next_dealer, Utils.next_turn(dealer))
+      state = Map.put(state, :next_dealer, Utils.get_next_player_turn(dealer, state.available_seats))
 
       state = if state.winner_index < map_size(state.winners) do
         # with bloody end rules enabled, winners might not have been shown
@@ -320,7 +322,7 @@ defmodule RiichiAdvanced.GameState.Kyoku do
     state = Map.put(state, :delta_scores, delta_scores)
     state = Map.put(state, :delta_scores_reason, if draw_name do draw_name else "Abortive Draw" end)
     dealer = Riichi.get_east_player_seat(state.kyoku, state.available_seats)
-    state = Map.put(state, :next_dealer, Utils.next_turn(dealer))
+    state = Map.put(state, :next_dealer, Utils.get_next_player_turn(dealer, state.available_seats))
 
     # run after_scoring actions
     state = Actions.trigger_event(state, "after_scoring", %{seat: state.turn})
@@ -343,9 +345,9 @@ defmodule RiichiAdvanced.GameState.Kyoku do
     else past_max_rounds end
   end
 
-  def finalize_game(state) do
+  def finalize_game(state, silent \\ false) do
     # trigger before_conclusion actions
-    state = Actions.trigger_event(state, "before_conclusion", %{seat: state.turn})
+    state = Actions.trigger_event(state, "before_conclusion", %{seat: state.turn, silent: silent})
 
     # IO.puts("Game concluded")
     state = Map.put(state, :visible_screen, :game_end)
@@ -374,7 +376,7 @@ defmodule RiichiAdvanced.GameState.Kyoku do
       |> Enum.reverse()
       |> Enum.find_index(&Utils.same_tile(winning_tile, &1))
       winning_tile_ix = length(arranged_hand) - winning_tile_ix - 1
-      winning_tile = Utils.add_attr(winning_tile, ["_winning_tile"])
+      winning_tile = Utils.add_attr(winning_tile, ["winning_tile", "am_winning_tile"])
       List.replace_at(arranged_hand, winning_tile_ix, winning_tile)
     else orig_hand end
   end
@@ -397,6 +399,7 @@ defmodule RiichiAdvanced.GameState.Kyoku do
 
     # if we're playing bloody end, record our opponents
     # TODO this is only used by ScoringOld, remove this once we remove that fallback in adjudicate_win_scoring
+    # i.e. the one that says IO.puts("WARNING: using old scoring method to calculate delta scores")
     opponents = if Rules.get(state.rules_ref, "bloody_end", false) do
       Enum.reject(state.available_seats, fn dir -> Map.has_key?(state.winners, dir) or dir == seat end)
     else state.available_seats -- [seat] end
@@ -432,105 +435,157 @@ defmodule RiichiAdvanced.GameState.Kyoku do
       {state, cxt}
     end)
     |> Payment.get_highest_scoring_txn(win_source == :worst_discard)
-
+    |> case do
+      nil -> {state, nil}
+      ret -> ret
+    end
     # kill the 0.5s timer if it's still sleeping
     if Task.yield(notify_task, 0) == nil do
       Task.shutdown(notify_task, :brutal_kill)
     end
 
-    # push message saying which joker maps to what, excluding obvious jokers
-    smt_hand_calls = cxt.smt_hand ++ Enum.concat(cxt.smt_calls)
-    if not Enum.empty?(cxt.nonobvious_joker_assignment) do
-      joker_assignment_message = cxt.nonobvious_joker_assignment
-      |> Enum.map_intersperse([%{text: ","}], fn {joker_ix, tile} -> [Utils.pt(Enum.at(smt_hand_calls, joker_ix)), %{text: "→"}, Utils.pt(tile)] end)
-      |> Enum.concat()
-      push_message(state, [%{text: "Using joker assignment"}] ++ joker_assignment_message)
-    end
-
-    # create a winner object
-    score = if Rules.get(state.rules_ref, "scoring_logic", nil) != nil do
-      state.txns |> Enum.filter(& &1.to == seat) |> Payment.consolidate_txns(true) |> Map.get(seat, %Transaction{}) |> Payment.get_txn_result()
+    if cxt == nil do
+      IO.puts("WARNING: tried to calculate_winner_details_v2 without a winning hand! hand was: #{inspect(state.players[seat].hand)}")
+      state
     else
-      {score, _points, _points2, _score_name} = ScoringOld.score_yaku(state, seat, cxt.yaku, [], is_dealer, win_source == :draw, cxt.minipoints)
-      score
+      # push message saying which joker maps to what, excluding obvious jokers
+      smt_hand_calls = cxt.smt_hand ++ Enum.concat(cxt.smt_calls)
+      if not Enum.empty?(cxt.nonobvious_joker_assignment) do
+        joker_assignment_message = cxt.nonobvious_joker_assignment
+        |> Enum.map_intersperse([%{text: ","}], fn {joker_ix, tile} -> [Utils.pt(Enum.at(smt_hand_calls, joker_ix)), %{text: "→"}, Utils.pt(tile)] end)
+        |> Enum.concat()
+        push_message(state, [%{text: "Using joker assignment"}] ++ joker_assignment_message)
+      end
+
+      # create a winner object
+      score = if Rules.get(state.rules_ref, "scoring_logic", nil) != nil do
+        state.txns |> Enum.filter(& &1.to == seat) |> Payment.consolidate_txns(true) |> Map.get(seat, %Transaction{}) |> Payment.get_txn_result()
+      else
+        {score, _points, _points2, _score_name} = ScoringOld.score_yaku(state, seat, cxt.yaku, [], is_dealer, win_source == :draw, cxt.minipoints)
+        score
+      end
+
+      # # get assigned_hand and assigned_calls
+      # # need to use smt_hand since it might be different from orig_hand in the case of tenhou
+      # # still need to pass orig_calls in order to filter out flowers
+      # {assigned_hand, assigned_calls, _, _} = JokerSolver.apply_joker_assignment(cxt.smt_hand, orig_calls, cxt.winning_tile, cxt.joker_assignment)
+
+      # arrange the hand for display on yaku screen
+      arranged_hand = Utils.sort_tiles(state.players[seat].hand, cxt.joker_assignment)
+
+      winning_tile = cxt.winning_tile
+      |> Utils.remove_attr(["discard", "draw", "highlight", "winning_tile"])
+      |> Utils.add_attr(["winning_tile"])
+      assigned_winning_tile = cxt.assigned_winning_tile
+      |> Utils.remove_attr(["discard", "draw", "highlight", "winning_tile"])
+      |> Utils.add_attr(["winning_tile"])
+      arranged_winning_tile =
+        with {id, _attrs} <- winning_tile,
+             {_id, attrs} <- assigned_winning_tile,
+             do: {id, attrs}
+      # we need to take the attributes from the assigned (no jokers) hand/calls and put them onto actual (jokers) hand/calls
+      smt_hand = for {t1, t2} <- Enum.zip(cxt.smt_hand, cxt.assigned_hand ++ [arranged_winning_tile]) do
+        {tile, _} = Utils.to_attr_tile(t1)
+        {_, attrs} = Utils.to_attr_tile(t2)
+        Utils.add_attr(tile, attrs)
+      end
+      {flowers, calls} = Enum.split_with(cxt.assigned_calls, fn {call_name, _call} -> call_name in Riichi.flower_names() end)
+      arranged_calls = for {c1, {name, c2}} <- Enum.zip(cxt.smt_calls, calls) do
+        {name, for {t1, t2} <- Enum.zip(c1, c2) do
+          {tile, _} = Utils.to_attr_tile(t1)
+          {_, attrs} = Utils.to_attr_tile(t2)
+          Utils.add_attr(tile, attrs)
+        end}
+      end
+      smt_calls = arranged_calls |> Enum.map(&Utils.call_to_tiles/1)
+      
+      # arrange the hand more nicely when you hover over it
+      tile_behavior = state.players[seat].tile_behavior
+      {separated_hand, separated_calls} = cond do
+        state.log_seeking_mode -> {arranged_hand, state.players[seat].calls} # no need to arrange hands when running tests
+        state.ruleset == "american" ->
+          score_rules = Rules.get(state.rules_ref, "score_calculation", %{})
+          arrange_american_yaku = Map.get(score_rules, "arrange_american_yaku", false)
+          if arrange_american_yaku do
+            hand = separate_american_winner_hand(
+              state.players[seat].hand, state.players[seat].calls, tile_behavior, cxt.winning_tile,
+              cxt.yaku, Rules.get(state.rules_ref, "yaku", []))
+            {hand, []}
+          else {arranged_hand, state.players[seat].calls} end
+        true ->
+          separated_hand = Match.separate_standard_winner_hand(
+            smt_hand,
+            smt_calls,
+            state.players[seat].calls,
+            tile_behavior,
+            cxt.joker_assignment,
+            Rules.get(state.rules_ref, :shanten_definitions).win
+          )
+          {separated_hand, arranged_calls}
+      end
+
+      score_rules = Rules.get(state.rules_ref, "score_calculation", %{})
+      # hand_tile_count includes quads, flowers, but not winning tile
+      hand_tile_count = length(state.players[seat].hand) + Enum.sum(Enum.map(state.players[seat].calls, fn {_name, call} -> length(call) end))
+      winner = cxt
+      |> Map.merge(%{
+          # things that modify_winner modifies should be overwritten by current winner object
+          displayed_score: score,
+          score_denomination: Map.get(score_rules, "score_denomination", ""),
+          point_name: Map.get(score_rules, "point_name", ""),
+          point2_name: Map.get(score_rules, "point2_name", ""),
+          shuugi_name: Map.get(score_rules, "shuugi_name", ""),
+          minipoint_name: Map.get(score_rules, "minipoint_name", ""),
+          right_display: cond do
+            not Map.has_key?(score_rules, "right_display") -> nil
+            score_rules["right_display"] == "points"       -> cxt.points
+            score_rules["right_display"] == "points2"      -> cxt.points2
+            score_rules["right_display"] == "shuugi"       -> cxt.shuugi
+            score_rules["right_display"] == "minipoints"   -> cxt.minipoints
+            true                                           -> nil
+          end,
+          right_display_name: cond do
+            not Map.has_key?(score_rules, "right_display") -> nil
+            score_rules["right_display"] == "points"       -> Map.get(score_rules, "point_name", "")
+            score_rules["right_display"] == "points2"      -> Map.get(score_rules, "point2_name", "")
+            score_rules["right_display"] == "shuugi"       -> Map.get(score_rules, "shuugi_name", "")
+            score_rules["right_display"] == "minipoints"   -> Map.get(score_rules, "minipoint_name", "")
+            true                                           -> nil
+          end,
+          winning_tile_text: case win_source do
+            :draw           -> Map.get(score_rules, "win_by_draw_label", "")
+            :second_discard -> Map.get(score_rules, "win_by_discard_label", "")
+            :worst_discard  -> Map.get(score_rules, "win_by_discard_label", "")
+            :discard        -> Map.get(score_rules, "win_by_discard_label", "")
+            :call           -> Map.get(score_rules, "win_by_discard_label", "")
+          end,
+        })
+      |> Map.merge(state.winners[seat])
+      |> Map.merge(%{
+          seat: seat,
+          player: state.players[seat],
+          yaku: cxt.yaku,
+          score: score,
+          opponents: opponents,
+          # hand to show in the yaku screen
+          arranged_hand: arranged_hand,
+          arranged_calls: arranged_calls ++ flowers,
+          smt_hand: smt_hand,
+          smt_calls: smt_calls,
+          nonflower_calls: calls,
+          flowers: flowers,
+          winning_tile: winning_tile,
+          hand_tile_count: hand_tile_count,
+          assigned_winning_tile: assigned_winning_tile,
+          arranged_winning_tile: arranged_winning_tile,
+          # hand to show on hover in the yaku screen
+          separated_hand: separated_hand,
+          separated_calls: separated_calls ++ flowers,
+          # flag to check if after_win has been called for this winner
+          needs_after_win: true,
+        })
+      state = update_in(state.winners, &Map.put(&1, seat, winner))
+      state
     end
-
-    # # get assigned_hand and assigned_calls
-    # # need to use smt_hand since it might be different from orig_hand in the case of tenhou
-    # # still need to pass orig_calls in order to filter out flowers
-    # {assigned_hand, assigned_calls, _, _} = JokerSolver.apply_joker_assignment(cxt.smt_hand, orig_calls, cxt.winning_tile, cxt.joker_assignment)
-
-    # arrange the hand for display on yaku screen
-    arranged_hand = Utils.sort_tiles(state.players[seat].hand, cxt.joker_assignment)
-
-    # arrange the hand more nicely when you hover over it
-    tile_behavior = state.players[seat].tile_behavior
-    separated_hand = cond do
-      state.log_seeking_mode -> arranged_hand # no need to arrange hands when running tests
-      state.ruleset == "american" ->
-        score_rules = Rules.get(state.rules_ref, "score_calculation", %{})
-        arrange_american_yaku = Map.get(score_rules, "arrange_american_yaku", false)
-        if arrange_american_yaku do
-          separate_american_winner_hand(
-            state.players[seat].hand, state.players[seat].calls, tile_behavior, cxt.winning_tile,
-            cxt.yaku, Rules.get(state.rules_ref, "yaku", []))
-        else arranged_hand end
-      true ->
-        Match.separate_standard_winner_hand(
-          cxt.smt_hand, cxt.smt_calls, state.players[seat].calls, tile_behavior, cxt.joker_assignment, Rules.get(state.rules_ref, :shanten_definitions).win)
-    end
-
-    score_rules = Rules.get(state.rules_ref, "score_calculation", %{})
-    winner = cxt
-    |> Map.merge(%{
-        # things that modify_winner modifies should be overwritten by current winner object
-        displayed_score: score,
-        score_denomination: Map.get(score_rules, "score_denomination", ""),
-        point_name: Map.get(score_rules, "point_name", ""),
-        point2_name: Map.get(score_rules, "point2_name", ""),
-        shuugi_name: Map.get(score_rules, "shuugi_name", ""),
-        minipoint_name: Map.get(score_rules, "minipoint_name", ""),
-        right_display: cond do
-          not Map.has_key?(score_rules, "right_display") -> nil
-          score_rules["right_display"] == "points"       -> cxt.points
-          score_rules["right_display"] == "points2"      -> cxt.points2
-          score_rules["right_display"] == "shuugi"       -> cxt.shuugi
-          score_rules["right_display"] == "minipoints"   -> cxt.minipoints
-          true                                           -> nil
-        end,
-        right_display_name: cond do
-          not Map.has_key?(score_rules, "right_display") -> nil
-          score_rules["right_display"] == "points"       -> Map.get(score_rules, "point_name", "")
-          score_rules["right_display"] == "points2"      -> Map.get(score_rules, "point2_name", "")
-          score_rules["right_display"] == "shuugi"       -> Map.get(score_rules, "shuugi_name", "")
-          score_rules["right_display"] == "minipoints"   -> Map.get(score_rules, "minipoint_name", "")
-          true                                           -> nil
-        end,
-        winning_tile_text: case win_source do
-          :draw           -> Map.get(score_rules, "win_by_draw_label", "")
-          :second_discard -> Map.get(score_rules, "win_by_discard_label", "")
-          :worst_discard  -> Map.get(score_rules, "win_by_discard_label", "")
-          :discard        -> Map.get(score_rules, "win_by_discard_label", "")
-          :call           -> Map.get(score_rules, "win_by_discard_label", "")
-        end,
-      })
-    |> Map.merge(state.winners[seat])
-    |> Map.merge(%{
-        seat: seat,
-        player: state.players[seat],
-        yaku: cxt.yaku,
-        score: score,
-        opponents: opponents,
-        # hand to show in the yaku screen
-        arranged_hand: arranged_hand,
-        arranged_calls: state.players[seat].calls,
-        # hand to show on hover in the yaku screen
-        separated_hand: separated_hand,
-        separated_calls: if state.ruleset == "american" do [] else state.players[seat].calls end,
-        # flag to check if after_win has been called for this winner
-        needs_after_win: true,
-      })
-    state = update_in(state.winners, &Map.put(&1, seat, winner))
-    state
   end
 end

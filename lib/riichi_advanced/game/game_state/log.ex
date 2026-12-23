@@ -18,6 +18,7 @@ end
 
 defmodule RiichiAdvanced.GameState.Log do
   alias RiichiAdvanced.GameState.Debug, as: Debug
+  alias RiichiAdvanced.GameState.Kyoku, as: Kyoku
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.Utils, as: Utils
 
@@ -250,13 +251,14 @@ defmodule RiichiAdvanced.GameState.Log do
 
   def output(state) do
     state = finalize_kyoku(state)
+    final_state = if state.visible_screen != :game_end do Kyoku.finalize_game(state, true) else state end
     out = %{
       ver: "v1",
       ref: state.ref,
       players: Enum.map(state.players, fn {seat, player} -> %{
         name: if player.nickname == nil do Atom.to_string(seat) else player.nickname end,
         score: player.score,
-        payout: player.score # TODO no uma?
+        payout: final_state.players[seat].score
       } end),
       rules: %{
         ruleset: state.ruleset,
@@ -275,11 +277,11 @@ defmodule RiichiAdvanced.GameState.Log do
   def output_to_file(state) do
     output_json = output(state)
     priv_path = Application.get_env(:riichi_advanced, :priv_dir, Application.app_dir(:riichi_advanced, "priv"))
-    |> Path.join("static/logs/#{state.ref}.json")
+    |> Path.join("logs/#{state.ref}.json")
     File.write!(priv_path, output_json)
 
     # also write to the _build priv dir
-    build_priv_path = Application.app_dir(:riichi_advanced, "/priv/static/logs/#{state.ref}.json")
+    build_priv_path = Application.app_dir(:riichi_advanced, "/priv/logs/#{state.ref}.json")
     if build_priv_path != priv_path do
       File.write!(build_priv_path, output_json)
     end

@@ -627,6 +627,9 @@ defmodule RiichiAdvanced.Constants do
       {"galaxy_basics", "Intro to galaxy mahjong", :west},
       {"galaxy_milky_way", "Milky Way", :south}
     ],
+    "hk" => [
+      {"hk_basics", "Intro to Hong Kong mahjong", :east},
+    ],
     "mcr" => [
       {"mcr_basics", "Intro to MCR", :west},
     ],
@@ -652,21 +655,41 @@ defmodule RiichiAdvanced.Constants do
   @tile_colors [
     {"Orange",      "#f0974c", "#f0974c"},
     {"Pink",        "pink", "pink"},
-    {"Red",         "crimson", "crimson"},
+    {"Red",         "firebrick", "firebrick"},
     {"Tan",         "tan", "tan"},
-    {"Yellow",      "lightyellow", "lightyellow"},
+    # {"Yellow",      "lightyellow", "lightyellow"},
     {"Gold",        "goldenrod", "goldenrod"},
     {"Mint Green",  "lightgreen", "lightgreen"},
     {"Dark Green",  "darkgreen", "darkgreen"},
-    {"Light Blue",  "lightblue", "lightblue"},
+    {"Light Blue",  "lightsteelblue", "lightsteelblue"},
     # {"Powder Blue", "aliceblue", "aliceblue"},
     # {"Dark Blue",   "navy", "navy"},
-    {"Purple",      "mediumpurple", "mediumpurple"},
+    {"Purple",      "rebeccapurple", "rebeccapurple"},
     {"Magenta",     "darkmagenta", "darkmagenta"},
     # {"Light Gray",  "lightgray", "lightgray"},
     # {"Dark Gray",   "darkgray", "darkgray"},
     # {"White",       "white", "white"},
   ]
   def tile_colors, do: @tile_colors
+
+  @tablecloth_colors [
+    {"Green",       "#0f6f2f", "#609060"},
+    {"Pink",        "pink", "lightpink"},
+    {"Red",         "firebrick", "crimson"},
+    {"Tan",         "tan", "linen"},
+    {"Yellow",      "khaki", "lightyellow"},
+    {"Gold",        "goldenrod", "darkkhaki"},
+    {"Mint Green",  "lightgreen", "palegreen"},
+    {"Dark Green",  "darkgreen", "darkolivegreen"},
+    {"Light Blue",  "lightsteelblue", "lightblue"},
+    {"Powder Blue", "paleturquoise", "aliceblue"},
+    {"Dark Blue",   "navy", "darkslateblue"},
+    {"Purple",      "rebeccapurple", "mediumpurple"},
+    {"Magenta",     "darkmagenta", "mediumorchid"},
+    {"Light Gray",  "lightgray", "silver"},
+    {"Dark Gray",   "darkgray", "slategray"},
+    {"White",       "white", "ghostwhite"},
+  ]
+  def tablecloth_colors, do: @tablecloth_colors
 
 end

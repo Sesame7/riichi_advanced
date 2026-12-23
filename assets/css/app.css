@@ -108,6 +108,7 @@ main div.messages-container {
 }
 main div.messages-container > div.messages {
   display: flex;
+  flex-flow: column;
   color: white;
   font-size: calc(0.4 * var(--tile-size));
   user-select: text;
@@ -257,7 +258,7 @@ textarea::-webkit-scrollbar {
   display: none; /* Safari/Chrome */
 }
 /* buttons */
-button, .button, label.button {
+button, .button, label.button, div.buttons[pressed]::before {
   font-family: "Open Sans", Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   background: var(--tile-front);
   color: black;
@@ -304,21 +305,17 @@ div.hand, div.tiles, div.calls, div.flowers, div.call, div.buttons, div.call-but
   align-items: flex-start; /* everything should stick to bottom of screen even when you have multiple rows of tiles */
   position: relative;
 }
-div.hand {
-  position: absolute;
-  transform-style: preserve-3d;
-  width: calc(100% - 2 * var(--tile-size));
-}
 div.call {
   align-items: flex-end;
 }
 div.self { z-index: 10; } /* your stuff goes above other people's stuff */
-div.hand { z-index: 20; } /* so if they overlap with calls, the hand goes on top */
-div.hand.self { z-index: 30; } /* your stuff goes above other people's stuff */
+div.hand:is(.self, .shimocha, .toimen, .kamicha) { z-index: 20; } /* so if they overlap with calls, the hand goes on top */
+div.hand:is(.self, .shimocha, .toimen, .kamicha).self { z-index: 30; } /* your stuff goes above other people's stuff */
 div.tiles, div.call.aside {
   flex-flow: row wrap-reverse;
   row-gap: calc(0.25 * var(--tile-size));
   max-width: calc(17.5 * 0.75 * var(--tile-size));
+  z-index: 1; /* somehow this is needed to make shimocha's hand trigger mouseenter events */
 }
 div.call.aside {
   justify-content: flex-end;
@@ -331,66 +328,74 @@ div.calls {
   right: 0;
   z-index: -1;
   width: 0;
+  &.kamicha { right: calc(0.25 * var(--tile-size)); }
 }
 div.call {
   /* we need this since the calls container is zero width */
   flex-shrink: 0;
 }
 div.flowers {
+  display: flex;
+  flex-flow: row-reverse nowrap;
+  position: absolute;
   right: calc(1.25 * var(--tile-size));
   bottom: calc(1.25 * var(--tile-size));
   z-index: -2;
 }
 /* reverse the z-index of calls so they overlap correctly */
-div.calls > div:nth-child(1) { z-index: -1; }
-div.calls > div:nth-child(2) { z-index: -2; }
-div.calls > div:nth-child(3) { z-index: -3; }
-div.calls > div:nth-child(4) { z-index: -4; }
-div.calls > div:nth-child(5) { z-index: -5; }
-div.calls > div:nth-child(6) { z-index: -6; }
-div.calls > div:nth-child(7) { z-index: -7; }
-div.calls > div:nth-child(8) { z-index: -8; }
-div.calls > div:nth-child(9) { z-index: -9; }
-div.calls > div:nth-child(10) { z-index: -10; }
-div.calls > div:nth-child(11) { z-index: -11; }
-div.calls > div:nth-child(12) { z-index: -12; }
-div.calls > div:nth-child(13) { z-index: -13; }
-div.calls > div:nth-child(14) { z-index: -14; }
-div.calls > div:nth-child(15) { z-index: -15; }
-div.calls > div:nth-child(16) { z-index: -16; }
-div.calls > div:nth-child(17) { z-index: -17; }
-div.calls > div:nth-child(18) { z-index: -18; }
-div.calls > div:nth-child(19) { z-index: -19; }
-div.calls > div:nth-child(20) { z-index: -20; }
-div.calls > div:nth-child(21) { z-index: -21; }
-div.calls > div:nth-child(22) { z-index: -22; }
-div.calls > div:nth-child(23) { z-index: -23; }
-div.calls > div:nth-child(24) { z-index: -24; }
+div.calls, div.flowers {
+  & > div:nth-child(1) { z-index: -1; }
+  & > div:nth-child(2) { z-index: -2; }
+  & > div:nth-child(3) { z-index: -3; }
+  & > div:nth-child(4) { z-index: -4; }
+  & > div:nth-child(5) { z-index: -5; }
+  & > div:nth-child(6) { z-index: -6; }
+  & > div:nth-child(7) { z-index: -7; }
+  & > div:nth-child(8) { z-index: -8; }
+  & > div:nth-child(9) { z-index: -9; }
+  & > div:nth-child(10) { z-index: -10; }
+  & > div:nth-child(11) { z-index: -11; }
+  & > div:nth-child(12) { z-index: -12; }
+  & > div:nth-child(13) { z-index: -13; }
+  & > div:nth-child(14) { z-index: -14; }
+  & > div:nth-child(15) { z-index: -15; }
+  & > div:nth-child(16) { z-index: -16; }
+  & > div:nth-child(17) { z-index: -17; }
+  & > div:nth-child(18) { z-index: -18; }
+  & > div:nth-child(19) { z-index: -19; }
+  & > div:nth-child(20) { z-index: -20; }
+  & > div:nth-child(21) { z-index: -21; }
+  & > div:nth-child(22) { z-index: -22; }
+  & > div:nth-child(23) { z-index: -23; }
+  & > div:nth-child(24) { z-index: -24; }
+}
 /* shimocha's calls overlap in the reverse order */
-div.shimocha div.calls > div:nth-child(1) { z-index: -24; }
-div.shimocha div.calls > div:nth-child(2) { z-index: -23; }
-div.shimocha div.calls > div:nth-child(3) { z-index: -22; }
-div.shimocha div.calls > div:nth-child(4) { z-index: -21; }
-div.shimocha div.calls > div:nth-child(5) { z-index: -20; }
-div.shimocha div.calls > div:nth-child(6) { z-index: -19; }
-div.shimocha div.calls > div:nth-child(7) { z-index: -18; }
-div.shimocha div.calls > div:nth-child(8) { z-index: -17; }
-div.shimocha div.calls > div:nth-child(9) { z-index: -16; }
-div.shimocha div.calls > div:nth-child(10) { z-index: -15; }
-div.shimocha div.calls > div:nth-child(11) { z-index: -14; }
-div.shimocha div.calls > div:nth-child(12) { z-index: -13; }
-div.shimocha div.calls > div:nth-child(13) { z-index: -12; }
-div.shimocha div.calls > div:nth-child(14) { z-index: -11; }
-div.shimocha div.calls > div:nth-child(15) { z-index: -10; }
-div.shimocha div.calls > div:nth-child(16) { z-index: -9; }
-div.shimocha div.calls > div:nth-child(17) { z-index: -8; }
-div.shimocha div.calls > div:nth-child(18) { z-index: -7; }
-div.shimocha div.calls > div:nth-child(19) { z-index: -6; }
-div.shimocha div.calls > div:nth-child(20) { z-index: -5; }
-div.shimocha div.calls > div:nth-child(21) { z-index: -4; }
-div.shimocha div.calls > div:nth-child(22) { z-index: -3; }
-div.shimocha div.calls > div:nth-child(23) { z-index: -2; }
-div.shimocha div.calls > div:nth-child(24) { z-index: -1; }
+div.shimocha div.calls, div.shimocha div.flowers {
+  & > div:nth-child(1) { z-index: -24; }
+  & > div:nth-child(2) { z-index: -23; }
+  & > div:nth-child(3) { z-index: -22; }
+  & > div:nth-child(4) { z-index: -21; }
+  & > div:nth-child(5) { z-index: -20; }
+  & > div:nth-child(6) { z-index: -19; }
+  & > div:nth-child(7) { z-index: -18; }
+  & > div:nth-child(8) { z-index: -17; }
+  & > div:nth-child(9) { z-index: -16; }
+  & > div:nth-child(10) { z-index: -15; }
+  & > div:nth-child(11) { z-index: -14; }
+  & > div:nth-child(12) { z-index: -13; }
+  & > div:nth-child(13) { z-index: -12; }
+  & > div:nth-child(14) { z-index: -11; }
+  & > div:nth-child(15) { z-index: -10; }
+  & > div:nth-child(16) { z-index: -9; }
+  & > div:nth-child(17) { z-index: -8; }
+  & > div:nth-child(18) { z-index: -7; }
+  & > div:nth-child(19) { z-index: -6; }
+  & > div:nth-child(20) { z-index: -5; }
+  & > div:nth-child(21) { z-index: -4; }
+  & > div:nth-child(22) { z-index: -3; }
+  & > div:nth-child(23) { z-index: -2; }
+  & > div:nth-child(24) { z-index: -1; }
+}
 div.call, div:not(.draw) + div.draw:not(.drag-item) {
   margin-left: calc(0.25 * var(--tile-size));
 }
@@ -406,30 +411,34 @@ div.winning-tile-text {
   left: -200%;
   color: white;
 }
-div.hand.self {
-  left: calc(2 * var(--tile-size));
-  bottom: 0;
-}
-div.hand.self > div.tiles > div.tile {
-  cursor: pointer;
-}
-div.hand.shimocha {
-  right: var(--tile-size);
-  transform: rotate(270deg);
-  transform-origin: top right;
-}
-div.hand.toimen {
-  top: 0;
-  transform: rotate(180deg);
-}
-div.hand.kamicha {
-  left: var(--tile-size);
-  transform: rotate(90deg) translateX(calc(2 * var(--tile-size)));
-  transform-origin: top left;
+div.hand:is(.self, .shimocha, .toimen, .kamicha) {
+  width: calc(100% - 2 * var(--tile-size));
+  position: absolute;
+  transform-style: preserve-3d;
+  &.self {
+    left: calc(2 * var(--tile-size));
+    bottom: 0;
+    & div.tiles > div.tile { cursor: pointer; }
+  }
+  &.shimocha {
+    right: var(--tile-size);
+    transform: rotate(270deg);
+    transform-origin: top right;
+  }
+  &.toimen {
+    top: 0;
+    transform: rotate(180deg);
+  }
+  &.kamicha {
+    left: var(--tile-size);
+    transform: rotate(90deg) translateX(calc(2 * var(--tile-size)));
+    transform-origin: top left;
+  }
 }
 div.hand.shimocha > div.tiles,
 div.hand.kamicha > div.tiles {
   flex-wrap: nowrap;
+  white-space: nowrap;
 }
 div.calls:hover { z-index: 100; }
 /* toimen's hand covers shimo's calls */
@@ -510,28 +519,11 @@ div.pond.highlight div.tile.transparent:last-child { --tile-brightness: 48%; }
 div.tile.transparent.inactive { opacity: 0.35; --tile-brightness: 60%; --tile-saturate: 100%; }
 div.tile.hidden { display: none; }
 
-/* tile numbers */
-div.tile::after { display: none; }
-div.tile.one::after { content: "1"; }
-div.tile.two::after { content: "2"; }
-div.tile.three::after { content: "3"; }
-div.tile.four::after { content: "4"; }
-div.tile.five::after { content: "5"; }
-div.tile.six::after { content: "6"; }
-div.tile.seven::after { content: "7"; }
-div.tile.eight::after { content: "8"; }
-div.tile.nine::after { content: "9"; }
-div.tile.ten::after { content: "10"; }
-div.tile.E::after { content: "E"; }
-div.tile.S::after { content: "S"; }
-div.tile.W::after { content: "W"; }
-div.tile.N::after { content: "N"; }
-div.tile.Wh::after { content: "Wh"; }
-div.tile.G::after { content: "G"; }
-div.tile.R::after { content: "R"; }
-input.tile-numbers-checkbox:checked ~ * div.tile::after {
+/* create a clickable area above the tile */
+div.tile::after {
+  content: "";
   display: flex;
-  align-items: center;
+  align-items: top;
   justify-content: flex-start;
   color: var(--number-color);
   text-shadow:
@@ -539,21 +531,42 @@ input.tile-numbers-checkbox:checked ~ * div.tile::after {
     -0.15em 0 0 var(--tile-front),
     0 0.15em 0 var(--tile-front),
     0 -0.15em 0 var(--tile-front);
-  border-radius: 50%;
+  border-radius: calc(0.25 * var(--tile-size));
   font-size: calc(0.25 * var(--tile-size));
   font-weight: 600;
-  vertical-align: top;
+
   position: absolute;
-  top: calc(0.04 * var(--tile-size));
-  left: calc(0.04 * var(--tile-size));
-  width: calc(0.25 * var(--tile-size));
-  height: calc(0.25 * var(--tile-size));
+  padding-top: calc(0.25 * var(--tile-size));
+  margin-left: calc(0.05 * var(--tile-size));
+  top: calc(-0.25 * var(--tile-size));
+  width: var(--tile-width);
+  height: calc(0.125 * var(--tile-size) + var(--tile-height));
   z-index: 1;
 }
-div#container > input.tile-numbers-checkbox:checked ~ * div.tile.sideways::after {
+div.tile.sideways::after {
   top: unset;
   bottom: calc(0.04 * var(--tile-size));
   transform: rotate(-90deg);
+}
+/* tile numbers */
+div#container > input.tile-numbers-checkbox:checked ~ * div.tile {
+  &.one::after { content: "1"; }
+  &.two::after { content: "2"; }
+  &.three::after { content: "3"; }
+  &.four::after { content: "4"; }
+  &.five::after { content: "5"; }
+  &.six::after { content: "6"; }
+  &.seven::after { content: "7"; }
+  &.eight::after { content: "8"; }
+  &.nine::after { content: "9"; }
+  &.ten::after { content: "10"; }
+  &.E::after { content: "E"; }
+  &.S::after { content: "S"; }
+  &.W::after { content: "W"; }
+  &.N::after { content: "N"; }
+  &.Wh::after { content: "Wh"; }
+  &.G::after { content: "G"; }
+  &.R::after { content: "R"; }
 }
 
 /* tile debug */
@@ -675,6 +688,7 @@ div.pond.kamicha {
   input.mobile-zoom-checkbox:not(:checked) ~ div.hand.self {
     width: calc(100% + 0.5 * var(--tile-size));
     left: 0;
+    bottom: 0;
     & div.tile {
       --tile-scale-factor: var(--mobile-scale-factor);
       &.drag-item { top: 0 !important; }
@@ -893,14 +907,26 @@ div.compass > div.centerpiece {
   color: white;
   transform-origin: 50% 50%;
 }
-div.compass > div.centerpiece::before {
-  position: absolute;
-  content: "";
-  background: #5F5F5F;
-  border: calc(0.55 * var(--tile-size)) ridge #5F5F5F;
-  left: calc(50% - (0.55 * var(--tile-size)));
-  top: calc(50% - (0.55 * var(--tile-size)));
-  z-index: -1;
+div.compass > div.centerpiece {
+  &::before, &::after {
+    position: absolute;
+    content: "";
+    background: #5F5F5F;
+    border: calc(0.55 * var(--tile-size)) solid #5F5F5F;
+    border-radius: calc(0.05 * var(--tile-size));
+    left: calc(50% - (0.55 * var(--tile-size)));
+    top: calc(50% - (0.55 * var(--tile-size)));
+    z-index: -1;
+  }
+  &::after {
+    border: calc(0.45 * var(--tile-size)) solid #5F5F5F;
+    left: calc(50% - (0.45 * var(--tile-size)));
+    top: calc(50% - (0.45 * var(--tile-size)));
+  }
+  &.self::before { border-bottom-color: var(--tile-back); }
+  &.shimocha::before { border-right-color: var(--tile-back); }
+  &.toimen::before { border-top-color: var(--tile-back); }
+  &.kamicha::before { border-left-color: var(--tile-back); }
 }
 div.compass > div.centerpiece > div.tiles-left:last-child {
   transform: translateY(calc(0.2 * var(--tile-size)));
@@ -1119,53 +1145,89 @@ div.tile.flat {
     conic-gradient(var(--tile-color) 0 0);
 }
 /* dora shine */
+@property --progress {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0;
+}
 @keyframes doraShine {
-  0% { transform: translate(-100%, -100%) rotate(135deg); }
-  100% { transform: translate(0%, 0%) rotate(135deg); }
+  0% { --progress: 0%; opacity: 1; }
+  50% { opacity: 0.8; }
+  100% { --progress: 100%; opacity: 1; }
 }
-div.tile.dora:not(.\31 x):not(.selected) {
-  position: relative;
-  --border-radius: calc(0.10 * var(--tile-size) * var(--tile-scale-factor));
-  overflow: hidden;
-}
-div.hand.self div.tile.dora:not(.\31 x):not(.selected),
-div.revealed-tiles div.tile.dora:not(.\31 x):not(.selected) {
-  clip-path: rect(calc(var(--tile-height) / -4) 100% 100% 0 round var(--border-radius));
-  overflow: visible;
-}
-div.hand.kamicha div.tile.dora:not(.\31 x):not(.selected) {
-  clip-path: rect(0 calc(var(--tile-width) / 0.75) 100% 0 round var(--border-radius));
-  overflow: visible;
-}
-div.hand.toimen div.tile.dora:not(.\31 x):not(.selected) {
-  clip-path: rect(calc(var(--tile-height) / -4) 100% 100% 0 round var(--border-radius));
-  overflow: visible;
-}
-div.hand.shimocha div.tile.dora:not(.\31 x):not(.selected) {
-  clip-path: rect(0 100% 100% calc(var(--tile-width) / -4) round var(--border-radius));
-  overflow: visible;
-}
-div.tile.dora:not(.\31 x):not(.selected) {
+div.tile.dora {
   &::before {
+    --progress: 0%;
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    animation: doraShine 3s infinite;
+    animation: doraShine 3s infinite ease-in-out;
     animation-delay: 0s;
-    width: 400%;
-    height: 400%;
-    background:
-      linear-gradient(0deg, transparent 25%, #ffffff7f 35%, transparent 45%),
-      linear-gradient(0deg, transparent 45%, #ffffff7f 65%, transparent 85%);
+    background: linear-gradient(135deg,
+      transparent calc(4 * (var(--progress) - 75%)),
+      #ffffff7f   calc(4 * (var(--progress) - 65%)),
+      #ffffff1f   calc(4 * (var(--progress) - 55%)),
+      #ffffff7f   calc(4 * (var(--progress) - 45%)),
+      transparent calc(4 * (var(--progress) - 35%)));
+    background-clip: content-box;
+    pointer-events: none;
+
+    --pad-top: 0;
+    --pad-bottom: 0;
+    --pad-left: 0;
+    --pad-right: 0;
+    --radius: 0;
+    padding: calc(var(--radius) * var(--tile-size));
+    border-radius: calc((0.125 + var(--radius)) * var(--tile-size));
+    top: calc(-1 * var(--radius) * var(--tile-size) - 0.25 * var(--tile-size) * var(--pad-top));
+    left: calc(-1 * var(--radius) * var(--tile-size) - 0.25 * var(--tile-size) * var(--pad-left));
+    width: calc(var(--tile-width) + 0.25 * var(--tile-size) * (var(--pad-left) + var(--pad-right)));
+    height: calc(var(--tile-height) + 0.25 * var(--tile-size) * (var(--pad-top) + var(--pad-bottom)));
   }
-  &.shadow::before {
+  &.sideways::before {
+    width: calc(var(--tile-height) + 0.25 * var(--tile-size) * (var(--pad-left) + var(--pad-right)));
+    height: calc(var(--tile-width) + 0.25 * var(--tile-size) * (var(--pad-top) + var(--pad-bottom)));
+  }
+  &:is(.dora2, .dora3, .dora4, .dora5) { z-index: 1; }
+  &:is(.dora2, .dora3, .dora4, .dora5)::before {
+    --radius: 0.4;
     background:
-      linear-gradient(0deg, transparent 15%, #2f2f2f3f 35%, transparent 45%),
-      linear-gradient(0deg, transparent 45%, #2f2f2f3f 65%, transparent 95%);
+      radial-gradient(circle closest-side, #ffffffbf 0%, #ffffff7f 10%, #ffffff3f 20%, transparent 100%),
+      radial-gradient(50% 8%, #ffffffbf 0%, #ffffff7f 50%, transparent 100%),
+      radial-gradient(closest-side, #ffffff3f 0%, #ffffff1f 25%, transparent 100%),
+      linear-gradient(135deg,
+        transparent calc(4 * (var(--progress) - 75%)),
+        #ffffff7f   calc(4 * (var(--progress) - 65%)),
+        #ffffff1f   calc(4 * (var(--progress) - 55%)),
+        #ffffff7f   calc(4 * (var(--progress) - 45%)),
+        transparent calc(4 * (var(--progress) - 35%)));
+    background-clip: border-box, border-box, border-box, content-box;
+    mix-blend-mode: screen;
+  }
+  &.dora3::before { --radius: 0.8; }
+  &.dora4::before { --radius: 1.2; }
+  &.dora5::before { --radius: 2; }
+  &.shadow::before {
+    background: linear-gradient(135deg,
+      transparent calc(8 * (var(--progress) - 75%)),
+      #2f2f2f7f   calc(8 * (var(--progress) - 65%)),
+      #2f2f2f1f   calc(8 * (var(--progress) - 55%)),
+      #2f2f2f7f   calc(8 * (var(--progress) - 45%)),
+      transparent calc(8 * (var(--progress) - 35%)));
+    background-clip: content-box;
   }
 }
-div.revealed-tiles > div.tile.dora:not(.\31 x):not(.selected)::before {
+
+div.hand.self div.tile.dora::before,
+div.revealed-tiles div.tile.dora::before { --pad-top: 1; }
+div.hand.kamicha div.tile.dora::before { --pad-right: 1; }
+div.hand.toimen div.tile.dora::before { --pad-top: 1; }
+div.hand.shimocha div.tile.dora::before { --pad-left: 1; }
+div.hand.kamicha div.tile.dora:is(.dora2, .dora3, .dora4, .dora5):not(:has(+ .draw)):not(:last-child) {
+  box-shadow: calc(var(--tile-width) / 16) 0 0 0 var(--tile-front-side);
+}
+
+div.revealed-tiles > div.tile.dora::before {
+  background: none;
   animation: none;
 }
 div.tile.sideways + div.tile.sideways {
@@ -1184,8 +1246,16 @@ div.tile:is(.markable, [data-discard-hint="tenpai"]):hover, div.tile.marked {
   --border-width: calc(0.1 * var(--tile-size));
   --border-color: var(--tile-back);
 }
-div.tile { background-position-x: calc(0 * var(--tile-size) * var(--tile-scale-factor) - var(--border-width)); background-position-y: calc(-1 * var(--tile-index) * var(--tile-size) * var(--tile-scale-factor) - var(--border-width)); }
-div.tile.sideways { width: var(--tile-height); height: var(--tile-width); background-position-x: calc(-0.75 * var(--tile-size) * var(--tile-scale-factor) - var(--border-width)); }
+div.tile {
+  background-position-x: calc(0 * var(--tile-size) * var(--tile-scale-factor) - var(--border-width));
+  --bg-y: calc(-1 * var(--tile-index) * var(--tile-size) * var(--tile-scale-factor) - var(--border-width));
+  background-position-y: var(--bg-y);
+}
+div.tile.sideways {
+  width: var(--tile-height);
+  height: var(--tile-width);
+  background-position-x: calc(-0.75 * var(--tile-size) * var(--tile-scale-factor) - var(--border-width));
+}
 div.tile.\30 m { --number-color: var(--aka-color); --tile-index: 0; }
 div.tile.\31 m { --tile-index: 1; }
 div.tile.\32 m { --tile-index: 2; }
@@ -1660,7 +1730,7 @@ div.tile.\34 \35 \60 z { --tile-index: 212; }
 div.tile.\35 \5e z { --tile-index: 39; }
 
 /* facedown tiles should match 1x */
-div.tile.facedown { --tile-index: 44; }
+div.tile.facedown:not(:hover) { --tile-index: 44; }
 
 /* custom coloring */
 div.tile.red { --tile-color: var(--aka-color); --number-color: var(--aka-color); }
@@ -1714,12 +1784,12 @@ div.tile.transrights {
 /* tile animations */
 @keyframes rainbowAnim {
   100% {
-    background-position-y: calc(-1 * var(--tile-index) * var(--tile-size) * var(--tile-scale-factor) - var(--border-width)), calc(2 * var(--tile-size));
+    background-position-y: var(--bg-y), calc(2 * var(--tile-size));
   }
 }
 div.tile.rainbow.anim {
   /* from https://stackoverflow.com/questions/56418763/ */
-  background-position-y: calc(-1 * var(--tile-index) * var(--tile-size) * var(--tile-scale-factor) - var(--border-width)), calc(1 * var(--tile-size));
+  background-position-y: var(--bg-y), calc(1 * var(--tile-size));
   animation: rainbowAnim 4s linear forwards infinite;
 }
 /* tile 3d */
@@ -1812,37 +1882,6 @@ div.shimocha div.tile:nth-child(27) { z-index: -26; }
 div.shimocha div.tile:nth-child(28) { z-index: -27; }
 div.shimocha div.tile:nth-child(29) { z-index: -28; }
 div.shimocha div.tile:nth-child(30) { z-index: -29; }
-/* self's tiles need to overlap in the forward order */
-div.self div.tile:nth-child(1) { z-index: 0; }
-div.self div.tile:nth-child(2) { z-index: 1; }
-div.self div.tile:nth-child(3) { z-index: 2; }
-div.self div.tile:nth-child(4) { z-index: 3; }
-div.self div.tile:nth-child(5) { z-index: 4; }
-div.self div.tile:nth-child(6) { z-index: 5; }
-div.self div.tile:nth-child(7) { z-index: 6; }
-div.self div.tile:nth-child(8) { z-index: 7; }
-div.self div.tile:nth-child(9) { z-index: 8; }
-div.self div.tile:nth-child(10) { z-index: 9; }
-div.self div.tile:nth-child(11) { z-index: 10; }
-div.self div.tile:nth-child(12) { z-index: 11; }
-div.self div.tile:nth-child(13) { z-index: 12; }
-div.self div.tile:nth-child(14) { z-index: 13; }
-div.self div.tile:nth-child(15) { z-index: 14; }
-div.self div.tile:nth-child(16) { z-index: 15; }
-div.self div.tile:nth-child(17) { z-index: 16; }
-div.self div.tile:nth-child(18) { z-index: 17; }
-div.self div.tile:nth-child(19) { z-index: 18; }
-div.self div.tile:nth-child(20) { z-index: 19; }
-div.self div.tile:nth-child(21) { z-index: 20; }
-div.self div.tile:nth-child(22) { z-index: 21; }
-div.self div.tile:nth-child(23) { z-index: 22; }
-div.self div.tile:nth-child(24) { z-index: 23; }
-div.self div.tile:nth-child(25) { z-index: 24; }
-div.self div.tile:nth-child(26) { z-index: 25; }
-div.self div.tile:nth-child(27) { z-index: 26; }
-div.self div.tile:nth-child(28) { z-index: 27; }
-div.self div.tile:nth-child(29) { z-index: 28; }
-div.self div.tile:nth-child(30) { z-index: 29; }
 
 /* all 3d effects should have reversed color for upside down tiles */
 div.tile.\31 x:not(.flat) {
@@ -1855,11 +1894,11 @@ div.tile.\31 x.sideways:not(.flat) {
 }
 div.hand.self div.tile.\31 x:not(.flat),
 div.pond.self div.tile.\31 x:not(.flat),
-div.pond.self div.tile.facedown:not(.flat) {
+div.pond.self div.tile.facedown:not(.flat):not(:hover) {
   box-shadow: 0 calc(var(--tile-height) / 8) 0 0 var(--tile-back-side),
               0 calc(var(--tile-height) / 4) 0 0 var(--tile-front-side);
 }
-div.hand.self div.tile.facedown:not(.flat) {
+div.hand.self div.tile.facedown:not(.flat):not(:hover) {
   box-shadow: 0 calc(var(--tile-height) / -8) 0 0 var(--tile-back-side),
               0 calc(var(--tile-height) / -4) 0 0 var(--tile-front-side);
 }
@@ -1890,11 +1929,9 @@ div.tiles div.tile.facedown:not(.flat) {
 }
 div.tile.removed {
   background: transparent;
-  box-shadow: none;
+  box-shadow: none !important;
   animation: tilePlayed 0.75s ease forwards;
-}
-div.tile.removed ~ div.tile.draw {
-  margin-left: 0;
+  &::before, &::after { display: none; }
 }
 /* tiles just discarded in pond */
 @keyframes slideUp {
@@ -1962,13 +1999,12 @@ div.hand.just-called-flower > div.flowers > .exposed-tiles-group:last-child .til
     transform: translateX(calc(-1 * var(--tile-height))) translateY(calc(-2 * var(--tile-width)));
   }
 }
-div.hand.just-upgraded > div.calls > div.call.just-upgraded div.tile.sideways + div.tile.last-sideways::before {
-  animation: slideDown 0.2s ease forwards;
+div.hand.just-upgraded > div.calls > div.call.just-upgraded div.tile.sideways + div.tile.sideways:not(:has(+ div.tile.sideways)) {
+  animation: slideDown 0.4s ease forwards;
 }
-div.hand.just-upgraded > div.calls > div.call.just-upgraded div.tile.sideways + div.tile.sideways + div.tile.last-sideways::before {
-  animation: slideDown2 0.2s ease forwards;
+div.hand.just-upgraded > div.calls > div.call.just-upgraded div.tile.sideways + div.tile.sideways + div.tile.sideways:not(:has(+ div.tile.sideways)) {
+  animation: slideDown2 0.4s ease forwards;
 }
-
 
 /* buttons, auto buttons, and call choice buttons */
 div.buttons, div.call-buttons-container {
@@ -2005,30 +2041,37 @@ div.call-buttons > div.call-button-separator {
   border-top: calc(0.25 * var(--tile-size)) solid transparent;
   border-bottom: calc(0.25 * var(--tile-size)) solid transparent;
 }
+div.buttons[pressed] {
+  & > button { display: none; }
+  &::before {
+    content: attr(data-waiting);
+  }
+}
 div.buttons > button,
-div.call-buttons > button {
+div.call-buttons > button,
+div.buttons[pressed]::before {
   font-size: calc(0.75 * var(--tile-size));
   padding: 0 calc(0.1625 * var(--tile-size));
   background: var(--tile-back);
+  cursor: pointer;
+}
+div.buttons > button,
+div.buttons[pressed]::before,
+div.buttons > button:active,
+div.buttons[pressed]:active::before {
   filter: none;
-  transform: none;
-  &:active {
-    background: var(--tile-back);
-    filter: drop-shadow(0 calc(var(--tile-size) / 8) 0 var(--tile-front-side));
-    transform: skew(-15deg);
-  }
+  background: var(--tile-back);
+  height: unset;
+  transform: skew(-15deg);
 }
 div.buttons > button.small-text {
   font-size: calc(0.33 * var(--tile-size));
   max-width: calc(6 * var(--tile-size));
 }
-div.buttons > button, div.buttons > button:active {
-  height: unset;
-  background: var(--tile-back);
-  filter: none;
-  transform: skew(-15deg);
-}
 div.call-buttons > button {
+  filter: none;
+  background: var(--tile-back);
+  transform: none;
   padding-top: calc(0.125 * var(--tile-size));
 }
 
@@ -2360,13 +2403,10 @@ div.auto-buttons {
 /* nearest american hands */
 div.display-am-hand-hover {
   position: absolute;
-  bottom: calc(-0.5 * var(--tile-size));
-  right: calc(6.5 * var(--tile-size));
-}
-div.display-am-hand-hover::before {
-  content: "(nearest hands)";
+  bottom: calc(-1.5 * var(--tile-size));
+  right: calc(0.75 * var(--tile-size));
   background: gray;
-  position: absolute;
+  height: calc(1 * var(--tile-size));
   padding: 0 calc(0.125 * var(--tile-size));
   border-radius: calc(0.125 * var(--tile-size));
   font-size: calc(0.7 * var(--tile-size));
@@ -2374,7 +2414,7 @@ div.display-am-hand-hover::before {
 }
 div.display-am-hand-container {
   position: absolute;
-  display: flex;
+  display: none;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
@@ -2391,6 +2431,10 @@ div.display-am-hand-container {
   z-index: 1000;
   pointer-events: none;
 }
+div.display-am-hand-hover:hover ~ div.display-am-hand-container.self,
+div.hand.kamicha:hover ~ div.display-am-hand-container.kamicha,
+div.hand.toimen:hover ~ div.display-am-hand-container.toimen,
+div.hand.shimocha:hover ~ div.display-am-hand-container.shimocha { display: flex; }
 div.display-am-hand {
   display: flex;
   flex-flow: row;
@@ -2549,11 +2593,11 @@ div.rules-wrapper > label {
   align-items: center;
   flex: 0 0 auto;
   min-height: calc(1 * var(--tile-size));
-}
-div.rules-wrapper > label.lang-en {
-  /* make text face right */
-  transform: rotate(180deg);
-  writing-mode: sideways-rl;
+  &.lang-en, &.lang-vi {
+    /* make text face right */
+    transform: rotate(180deg);
+    writing-mode: sideways-rl;
+  }
 }
 
 /*
@@ -2598,6 +2642,20 @@ div.rules-popover-container::before {
   box-sizing: border-box;
   z-index: -1;
   transition: border-width 0.1s cubic-bezier(0, 1, 0, 1);
+}
+/* this is displayed on yaku screen */
+div.rules-popover-container.small {
+  width: 100%;
+  left: 0;
+  top: calc(6 * var(--tile-size));
+  pointer-events: none;
+}
+div.rules-popover-container.small::before,
+div.rules-popover-container.small div.rules-popover {
+  height: calc(6.75 * var(--tile-size));
+  transition: none;
+  overflow: hidden;
+  background: linear-gradient(0deg, transparent 0%, #3f3f3f 10%);
 }
 input.rules-popover-radio:checked + label + div.rules-popover-container {
   width: 100%;
@@ -2940,6 +2998,10 @@ div.winning-hand-container {
 }
 div.winning-hand-container:not(:hover) div.hand.winning-hand:not(.separated-hand) { display: flex; }
 div.winning-hand-container:hover div.hand.winning-hand.separated-hand { display: flex; }
+div.winning-hand-container:has(~ div.yakus > div.yaku:hover) div.hand.winning-hand {
+  &:not(.separated-hand) { display: none; }
+  &.separated-hand { display: flex; }
+}
 div.hand.winning-hand {
   width: 100%;
   justify-content: center;
@@ -2972,7 +3034,7 @@ div.yakus {
   row-gap: calc(0.5 * var(--tile-size));
   margin-left: calc(0.5 * var(--tile-size));
   margin-right: calc(-0.5 * var(--tile-size));
-  margin-top: calc(1.75 * var(--tile-size));
+  margin-top: calc(1 * var(--tile-size));
   width: 100%;
   height: 90%;
 }
@@ -2997,9 +3059,17 @@ div.yaku > div.yaku-text::before {
   border-radius: calc(0.125 * var(--tile-size));
   white-space: nowrap;
 }
+div.game-modal-container:not(.inactive) div.yaku > div.yaku-text::before {
+  pointer-events: all;
+}
 div.yaku > div.yaku-text::before {
   filter: drop-shadow(calc(var(--tile-size) / -8) calc(var(--tile-size) / -16) 0 var(--tile-front-side))
           drop-shadow(calc(var(--tile-size) / -8) calc(var(--tile-size) / -16) 0 var(--tile-back-side));
+}
+div.yaku:hover > div.yaku-text::before {
+  filter: drop-shadow(calc(var(--tile-size) / -8) calc(var(--tile-size) / -16) 0 var(--tile-front-side))
+          drop-shadow(calc(var(--tile-size) / -8) calc(var(--tile-size) / -16) 0 var(--tile-back-side))
+          brightness(75%);
 }
 div.yaku {
   display: flex;
@@ -3037,12 +3107,14 @@ div.total-points-display::before,
 div.total-score-display::before,
 div.total-score-name-display::before {
   background-color: var(--tile-back);
-  mask: url(/images/brush-bg.svg) no-repeat center / contain;
+  mask: url(/images/brush-bg.svg) no-repeat center / 100% 100%;
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
 div.total-points-display:not(:first-of-type)::before,
 div.total-score-display::before {
+  background-color: transparent;
+  mask: none;
   background-image: url(/images/brush-bg2.svg);
 }
 div.yaku > div.han-counter::before {
@@ -3133,7 +3205,7 @@ div.game-modal > div.delta-score-reason::before {
   position: absolute;
   content: "";
   background-color: var(--tile-back);
-  mask: url(/images/brush-bg.svg) no-repeat center / contain;
+  mask: url(/images/brush-bg.svg) no-repeat center / 100% 100%;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   transform-origin: 50% calc(50% + var(--tile-size));
@@ -3203,7 +3275,7 @@ div.game-modal > div.score-ledger-container > table.score-ledger {
   position: absolute;
   z-index: 3;
   opacity: 0.9;
-  background: #0f6f2f;
+  background: var(--bg-color);
   color: white;
   border: calc(0.0625 * var(--tile-size)) solid white;
   border-radius: calc(0.5 * var(--tile-size));
@@ -3370,7 +3442,7 @@ div.game-modal-container > div.renchan-choice-container {
   bottom: calc(0.75 * var(--tile-size));
   z-index: 1;
 }
-div.game-modal-container > div.renchan-choice-container > label {
+div.game-modal-container:not(.inactive) > div.renchan-choice-container > label {
   font-size: calc(0.5 * var(--tile-size));
   color: white;
   width: calc(2.5 * var(--tile-size));
@@ -3454,7 +3526,7 @@ div.placement > div.placement-place::before {
   position: absolute;
   content: "";
   background-color: var(--tile-back);
-  mask: url(/images/brush-bg.svg) no-repeat center / contain;
+  mask: url(/images/brush-bg.svg) no-repeat center / 100% 100%;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   left: -40%;
@@ -3472,7 +3544,7 @@ div.placement span.placement-score {
 /* ruleset textbox */
 div.ruleset {
   position: absolute;
-  top: calc(100svh - (2 * var(--tile-size)) + 1.2em);
+  top: calc(100svh + (2 * var(--tile-size)) + 1.2em);
   left: calc(50% - min(90vw, 80svh) / 2);
   width: min(90vw, 80svh);
   height: calc(20 * var(--tile-size));
@@ -3743,6 +3815,26 @@ div.kamicha div.saki-card.tsuruta-himeko::after {
 
 
 
+/* index page */
+div.index-bottom-buttons {
+  position: absolute;
+  white-space: nowrap;
+  right: 0;
+  bottom: 0;
+}
+div.index-bottom-buttons > button {
+  font-size: calc(0.6 * var(--tile-size));
+}
+div.index-version,
+div.index-version a {
+  position: absolute;
+  font-size: calc(0.5 * var(--tile-size));
+  color: white;
+  left: 0;
+  bottom: 0;
+  text-decoration: none;
+}
+
 /* index/title screen and log menu screen */
 div.title {
   text-align: center;
@@ -3795,7 +3887,7 @@ div.title > div.title-advanced::before {
 }
 div.title > div.title-riichi::before {
   background-color: var(--tile-back);
-  mask: url(/images/brush-bg.svg) no-repeat center / contain;
+  mask: url(/images/brush-bg.svg) no-repeat center / 100% 100%;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   z-index: -1;
@@ -3806,29 +3898,15 @@ div.title > div.title-advanced::before {
   background-repeat: no-repeat;
   z-index: -1;
 }
-div#container > div.index-version,
-div#container > div.index-version a {
-  position: absolute;
-  font-size: calc(0.5 * var(--tile-size));
-  color: white;
-  left: 0;
-  bottom: 0;
-  text-decoration: none;
+div:is(#index-page, #about-page, #log-menu-page) {
+  width: 100%;
+  height: 100%;
 }
-div#container > div.index-bottom-buttons {
+div:is(#index-page, #about-page, #log-menu-page) > form {
   position: absolute;
-  white-space: nowrap;
-  right: 0;
-  bottom: 0;
-}
-div#container > div.index-bottom-buttons > button {
-  font-size: calc(0.6 * var(--tile-size));
-}
-div#container > form {
-  position: absolute;
-  width: calc(16.75 * var(--tile-size));
-  height: calc(8.25 * var(--tile-size));
-  padding: calc(0.125 * var(--tile-size));
+  width: 100%;
+  height: calc(7.5 * var(--tile-size));
+  padding: calc(0.5 * var(--tile-size));
   top: calc(50% - 1.75 * var(--tile-size));
   left: calc(-0.5 * var(--tile-size));
   color: white;
@@ -3840,7 +3918,7 @@ div#container > form {
   align-items: space-around;
   gap: 0;
 }
-div#container > form.ruleset-selection-form::before {
+div:is(#index-page, #about-page, #log-menu-page) > form::before {
   content: "";
   position: absolute;
   width: calc(16.5 * var(--tile-size));
@@ -3851,14 +3929,18 @@ div#container > form.ruleset-selection-form::before {
   z-index: -1;
   background: var(--bg-color-light);
 }
-div#container > form.ruleset-selection-form input, div#container > form.ruleset-selection-form button {
+div#index-page > form {
+  height: calc(8.25 * var(--tile-size));
+  padding: calc(0.125 * var(--tile-size));
+}
+div#index-page > form input, div#index-page > form button {
   font-size: calc(0.75 * var(--tile-size));
 }
-div#container > form.ruleset-selection-form > div.form-error {
+div#index-page > form > div.form-error {
   font-size: calc(0.5 * var(--tile-size));
   color: white;
 }
-div#container > form.ruleset-selection-form > input.nickname-input {
+div#index-page > form > input.nickname-input {
   width: calc(15.375 * var(--tile-size));
   margin-left: calc(0.5 * var(--tile-size));
   font-size: calc(0.75 * var(--tile-size));
@@ -3875,11 +3957,17 @@ div#container div.enter-buttons {
   justify-content: stretch;
   column-gap: calc(0.25 * var(--tile-size));
 }
+div#container.lobby div.enter-buttons {
+  position: absolute;
+  width: calc(16 * var(--tile-size));
+  margin: 0;
+  bottom: 0;
+}
 div#container div.enter-buttons > button {
   font-size: calc(0.8 * var(--tile-size));
   flex-grow: 1;
 }
-div#container > form.ruleset-selection-form > div.ruleset-selection {
+div#index-page > form > div.ruleset-selection {
   display: flex;
   flex-flow: row wrap;
   justify-content: center;
@@ -3893,6 +3981,7 @@ div#container > form.ruleset-selection-form > div.ruleset-selection {
   padding: 0 calc(0.25 * var(--tile-size));
   scrollbar-color: var(--bg-color) transparent;
   scrollbar-gutter: stable;
+  width: 100%;
   column-gap: 1%;
   & > div.ruleset-box {
     display: flex;
@@ -3901,7 +3990,7 @@ div#container > form.ruleset-selection-form > div.ruleset-selection {
     align-items: center;
     gap: calc(0.0625 * var(--tile-size));
     &.riichi-ruleset-selection { max-width: 50%; flex-basis: 50%; text-align: right; justify-content: flex-end; }
-    &.other-ruleset-selection { max-width: 47.5%; flex-basis: 47.5%; text-align: left; justify-content: flex-start; }
+    &.other-ruleset-selection { max-width: 49%; flex-basis: 49%; text-align: left; justify-content: flex-start; }
     &.unimplemented-selection {
       margin-left: calc(0.75 * var(--tile-size)); 
       padding: 0 calc(0.5 * var(--tile-size));
@@ -3918,40 +4007,23 @@ div#container > form.ruleset-selection-form > div.ruleset-selection {
     & > input[disabled] + label { opacity: 0.4; }
   }
 }
-div#container > form.log-selection-form {
+div#log-menu-page > form {
   display: flex;
   flex-flow: column nowrap;
   justify-content: center;
   align-items: center;
   row-gap: calc(0.25 * var(--tile-size));
 }
-div#container > form.log-selection-form > input,
-div#container > form.log-selection-form > button {
-  width: 100%;
+div#log-menu-page > form > input,
+div#log-menu-page > form > button {
+  left: calc(0.5 * var(--tile-size));
+  width: calc(100% - 1 * var(--tile-size));
 }
-div#container > form.log-selection-form > input {
+div#log-menu-page > form > input {
   font-size: 150%;
 }
 /* about page */
-div#container > form.about-page {
-  position: absolute;
-  margin: auto;
-  width: calc(100% - 0.25 var(--tile-size));
-  height: calc(7.5 * var(--tile-size));
-  top: calc(50% - 1.5 * var(--tile-size));
-  left: 0;
-  padding: calc(0.5 * var(--tile-size));
-  border-radius: calc(0.25 * var(--tile-size));
-  background: var(--bg-color-light);
-  color: white;
-  font-size: calc(0.5 * var(--tile-size));
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: space-around;
-  overflow-y: scroll;
-}
-div#container > form.about-page > ul.beta-testers {
+div#about-page > form > ul.beta-testers {
   display: flex;
   flex-flow: row wrap;
   justify-content: space-around;
@@ -3961,8 +4033,8 @@ div#container > form.about-page > ul.beta-testers {
   margin: 0.5em;
   user-select: text;
 }
-div#container > form.about-page > ul.beta-testers > li { padding: 0.1em 0.25em; }
-div#container > form.about-page > ul.beta-testers > li:nth-child(2n) { transform: translateY(-0.25em); }
+div#about-page > form > ul.beta-testers > li { padding: 0.1em 0.25em; }
+div#about-page > form > ul.beta-testers > li:nth-child(2n) { transform: translateY(-0.25em); }
 
 /* room code modal */
 div.room-code-modal {
@@ -4101,6 +4173,7 @@ div.room > header > div.room-header-bottom {
   justify-content: space-between;
   align-items: flex-end;
   width: 100%;
+  height: calc(2.5 * var(--tile-size));
   column-gap: calc(0.5 * var(--tile-size));
   font-size: calc(1 * var(--tile-size));
   margin-top: calc(0.25 * var(--tile-size));
@@ -4156,15 +4229,6 @@ div.room > header > div.room-header-bottom {
       user-select: text;
       -webkit-user-select: text;
     }
-  }
-  & > label.private-toggle-label {
-    font-size: calc(0.875 * var(--tile-size));
-    line-height: 1;
-    padding: calc(0.25 * var(--tile-size));
-    width: 10ex;
-  }
-  & svg {
-    vertical-align: sub;
   }
   & > div.room-header-right {
     position: relative;
@@ -4276,13 +4340,32 @@ div.room > div.seats > div.player-slot > div.player-slot-name.empty {
   opacity: 0.5;
 }
 div.room > div.seats > div.player-slot > button,
-div.room > div.seats > label.shuffle-seats,
+div.room > div.seats > div.room-toggles,
 div.room > div.seats > button.start-game-button {
   font-size: calc(1 * var(--tile-size));
 }
 div.room > div.seats > div.player-slot > button {
   width: calc(1.2 * var(--tile-size));
   height: calc(1.2 * var(--tile-size));
+}
+div.room > div.seats > div.room-toggles {
+  display: flex;
+  flex-flow: row nowrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: calc(0.25 * var(--tile-size));
+  & > label.shuffle-seats,
+  & > label.private-toggle-label {
+    font-size: calc(0.875 * var(--tile-size));
+    line-height: 1;
+    height: 1em;
+    padding: calc(0.25 * var(--tile-size));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+  & > label.private-toggle-label { flex-grow: 1; }
 }
 div.mods,
 div.room div.config,
@@ -4444,8 +4527,8 @@ div.mods > div.mods-inner-container form.mod-config-slider > datalist > option {
 }
 
 
-/* expand button for rulesets, mods, and custom ruleset entry */
-div#container > input.expand-checkbox + label {
+/* expand button for rulesets */
+div#index-page > input.expand-checkbox + label {
   position: absolute;
   font-size: calc(0.6 * var(--tile-size));
   color: white;
@@ -4460,30 +4543,30 @@ div#container > input.expand-checkbox + label {
   align-items: center;
   transition: top 0.5s, right 0.5s;
 }
-div#container > input.expand-checkbox.for-rulesets + label {
-  right: calc(-0.5 * var(--tile-size));
+div#index-page > input.expand-checkbox.for-rulesets + label {
+  left: calc(-0.5 * var(--tile-size));
   top: calc(6 * var(--tile-size));
 }
-div#container > input.expand-checkbox.for-rulesets:checked + label {
+div#index-page > input.expand-checkbox.for-rulesets:checked + label {
   top: calc(-0.5 * var(--tile-size));
 }
-div#container > input.expand-checkbox + label::before { content: "+"; }
-div#container > input.expand-checkbox:checked + label::before { content: "–"; }
-div#container > form,
-div#container > div.mods,
-div#container > div.custom-json {
+div#index-page > input.expand-checkbox + label::before { content: "+"; }
+div#index-page > input.expand-checkbox:checked + label::before { content: "–"; }
+div#index-page > form,
+div#index-page > div.mods,
+div#index-page > div.custom-json {
   transition: width 0.5s, height 0.5s, top 0.5s, left 0.5s;
   &::before { transition: width 0.5s, height 0.5s, top 0.5s, left 0.5s; }
 }
-div#container > input.expand-checkbox:checked ~ form {
+div#index-page > input.expand-checkbox:checked ~ form {
   height: calc(14.75 * var(--tile-size));
   top: calc(50% - 8.25 * var(--tile-size));
   &::before {
     height: calc(15 * var(--tile-size));
   }
 }
-div#container > input.expand-checkbox:checked ~ div.mods,
-div#container > input.expand-checkbox:checked ~ div.custom-json {
+div#index-page > input.expand-checkbox:checked ~ div.mods,
+div#index-page > input.expand-checkbox:checked ~ div.custom-json {
   height: calc(100% - 1.5 * var(--tile-size));
   width: calc(100% - 1 * var(--tile-size));
   top: calc(-1.25 * var(--tile-size));
@@ -4505,11 +4588,19 @@ div.menu-buttons {
   display: flex;
   flex-direction: row-reverse;
   column-gap: calc(0.25 * var(--tile-size));
+  width: 100%;
 }
-div.menu-buttons > :is(button, .button) {
+div.menu-buttons > :is(button, .button, label) {
   height: calc(0.8 * var(--tile-size));
   font-size: calc(0.5 * var(--tile-size));
   line-height: 1.6;
+  white-space: nowrap;
+  &.back-button {
+    flex: 0 1 4em;
+    padding: 0;
+    &::before { content: attr(data-back-text); top: 0.1em; }
+    &[pressed]::before { content: attr(data-pressed-text); }
+  }
 }
 div.menu-buttons > button.language-dropdown-container {
   position: relative;
@@ -4558,7 +4649,8 @@ div.menu-buttons > button.language-dropdown-container form.language-dropdown + d
 /* portrait (mobile) */
 @media (max-aspect-ratio: 6/5) {
   div.top-right-container {
-    width: calc(100% + var(--tile-size));
+    /* allow for 7 revealed tiles */
+    width: calc(100% - 7 * 0.75 * var(--tile-size));
     right: calc(-0.5 * var(--tile-size));
   }
 }
@@ -4581,7 +4673,7 @@ div.client-settings-container {
   }
 }
 input#show-client-settings-checkbox:checked ~ div.client-settings-container {
-  height: calc(2 * var(--tile-size));
+  height: auto;
   border: calc(0.25 * var(--tile-size)) solid var(--bg-color);
   opacity: 1;
   pointer-events: all;
@@ -4589,7 +4681,7 @@ input#show-client-settings-checkbox:checked ~ div.client-settings-container {
 /* portrait */
 @media (max-aspect-ratio: 6/5) {
   div.client-settings-container {
-    width: calc(50% - 1 * var(--tile-size));
+    width: calc(7.5 * var(--tile-size));
   }
 }
 /* centerpiece status component */
@@ -4600,17 +4692,16 @@ input#show-client-settings-checkbox:checked ~ div.client-settings-container {
   }
 }
 div.centerpiece-status-bar {
-  margin-right: calc(2 * var(--tile-size));
-  width: calc(1.5 * var(--tile-size));
+  width: calc(1.25 * var(--tile-size));
   color: white;
   transform: translateY(calc(-0.5 * var(--tile-size))) scale(2);
 }
 div.centerpiece-status-bar > div.tiles-left {
   position: absolute;
   font-size: calc(0.4 * var(--tile-size));
-  right: calc(-0.6 * var(--tile-size));
-  padding-left: calc(0.1 * var(--tile-size));
+  right: calc(-0.75 * var(--tile-size));
   bottom: 0;
+  padding-left: calc(0.03 * var(--tile-size));
   border-left: calc(0.02 * var(--tile-size)) solid white;
 }
 /* sometimes these get duplicated by network conditions, so only show the latest one */
@@ -4695,9 +4786,9 @@ div.tutorial-focus.mobile { display: none; }
   input.mobile-zoom-checkbox:not(:checked) ~ .game-board-frame > .game-board > div.tutorial-overlay div.tutorial-focus.mobile { display: block; }
   input.mobile-zoom-checkbox:not(:checked) ~ .game-board-frame > .game-board > div.tutorial-overlay div.tutorial-text {
     font-size: calc(0.75 * var(--tile-size));
-    --actual-x: max(0, calc(var(--y) - 6.5));
-    --actual-y: max(0, calc(var(--y) - 8));
-    --actual-width: calc(var(--y) + 4);
+    --actual-x: max(0, calc(var(--x) - 2));
+    --actual-y: max(0, calc(var(--y) - 4));
+    --actual-width: calc(var(--width) + 2);
   }
 }
 

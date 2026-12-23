@@ -35,6 +35,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
           "winning_hand" ->
             winning_tile = case get_winning_tile(state, context.seat, context.win_source) do
               nil  -> []
+              tile when state.ruleset == "american" -> [Utils.add_attr(tile, ["winning_tile", "am_winning_tile"])]
               tile -> [Utils.add_attr(tile, ["winning_tile"])]
             end
             [{hand ++ state.players[context.seat].hand ++ winning_tile, calls ++ Enum.reject(state.players[context.seat].calls, fn {call_name, _call} -> call_name in Riichi.flower_names() end)}]
@@ -117,7 +118,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
             state.players
             |> Enum.flat_map(fn {_seat, player} ->
               player.calls
-              |> Enum.filter(fn {_name, call} -> Utils.has_matching_tile?(call, [:"1j"]) end)
+              |> Enum.filter(fn {_name, call} -> Enum.any?(call, &Riichi.is_joker?/1) end)
               |> Enum.map(&Utils.get_joker_meld_tile(&1, player.tile_behavior))
             end)
             |> Enum.reject(&is_nil/1)
@@ -223,9 +224,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
   end
 
   def num_remaining_draws(state) do
-    state.wall
-    |> Enum.drop(state.wall_index)
-    |> Enum.count(&not Utils.has_attr?(&1, ["skip_draw"]))
+    state.wall_length - state.wall_index - state.skip_draws_in_wall
   end
 
   # actual booleans can be passed in if we're using a @constant as a condition
@@ -279,8 +278,8 @@ defmodule RiichiAdvanced.GameState.Conditions do
         IO.inspect(state.txns, charlists: :as_lists, limit: :infinity)
         true
       "our_turn"                    -> state.turn == context.seat
-      "our_turn_is_next"            -> state.turn == if state.reversed_turn_order do Utils.next_turn(context.seat) else Utils.prev_turn(context.seat) end
-      "our_turn_is_prev"            -> state.turn == if state.reversed_turn_order do Utils.prev_turn(context.seat) else Utils.next_turn(context.seat) end
+      "our_turn_is_next"            -> state.turn == if state.reversed_turn_order do Utils.get_next_player_turn(context.seat, state.available_seats) else Utils.get_prev_player_turn(context.seat, state.available_seats) end
+      "our_turn_is_prev"            -> state.turn == if state.reversed_turn_order do Utils.get_prev_player_turn(context.seat, state.available_seats) else Utils.get_next_player_turn(context.seat, state.available_seats) end
       "game_start"                  -> last_action == nil
       "no_discards_yet"             -> last_discard_action == nil
       "no_calls_yet"                -> last_call_action == nil
@@ -347,13 +346,13 @@ defmodule RiichiAdvanced.GameState.Conditions do
       "tile_revealed"            ->
         Enum.all?(opts, fn tile ->
           tile in state.revealed_tiles or if is_integer(tile) do
-            (tile - length(state.dead_wall)) in state.revealed_tiles
+            (tile - state.dead_wall_length) in state.revealed_tiles
           else false end
         end)
       "tile_not_revealed"        ->
         Enum.all?(opts, fn tile ->
           tile not in state.revealed_tiles and if is_integer(tile) do
-            (tile - length(state.dead_wall)) not in state.revealed_tiles
+            (tile - state.dead_wall_length) not in state.revealed_tiles
           else true end
         end)
       "no_tiles_remaining"       -> num_remaining_draws(state) <= 0
@@ -391,21 +390,21 @@ defmodule RiichiAdvanced.GameState.Conditions do
         dora_indicator = from_named_tile(state, context, Enum.at(opts, 0, :"1m"))
         if dora_indicator != nil do
           num = Enum.at(opts, 1, 1)
-          doras = Map.get(Rules.get(state.rules_ref, "dora_indicators"), Utils.tile_to_string(dora_indicator), []) |> Enum.map(&Utils.to_tile/1)
+          doras = Map.get(Rules.get(state.rules_ref, :dora_indicators, %{}), Utils.strip_attrs(dora_indicator), [])
           Utils.count_tiles(cxt_player.hand, doras) == num
         else false end
       "winning_dora_count"       ->
         dora_indicator = from_named_tile(state, context, Enum.at(opts, 0, :"1m"))
         if dora_indicator != nil do
           num = Enum.at(opts, 1, 1)
-          doras = Map.get(Rules.get(state.rules_ref, "dora_indicators"), Utils.tile_to_string(dora_indicator), []) |> Enum.map(&Utils.to_tile/1)
+          doras = Map.get(Rules.get(state.rules_ref, :dora_indicators), Utils.strip_attrs(dora_indicator), [])
           Utils.count_tiles(cxt_player.cache.winning_hand, doras) == num
         else false end
       "winning_reverse_dora_count" ->
         dora_indicator = from_named_tile(state, context, Enum.at(opts, 0, :"1m"))
         if dora_indicator != nil do
           num = Enum.at(opts, 1, 1)
-          doras = Map.get(Rules.get(state.rules_ref, "reverse_dora_indicators"), Utils.tile_to_string(dora_indicator), []) |> Enum.map(&Utils.to_tile/1)
+          doras = Map.get(Rules.get(state.rules_ref, :reverse_dora_indicators), Utils.strip_attrs(dora_indicator), [])
           Utils.count_tiles(cxt_player.cache.winning_hand, doras) == num
         else false end
       "match"                    ->
@@ -414,8 +413,6 @@ defmodule RiichiAdvanced.GameState.Conditions do
         tile_behavior = cxt_player.tile_behavior
         Enum.any?(hand_calls, fn {hand, calls} -> Match.match_hand(hand, calls, match_definitions, tile_behavior) end)
       "winning_hand_consists_of" ->
-        # TODO do we really need tile_mapping here if winning_hand is actually the assigned hand in yaku checks?
-        tile_mappings = cxt_player.tile_behavior.mappings
         tiles = Enum.map(opts, &Utils.to_tile/1)
         non_flower_calls = Enum.reject(cxt_player.calls, fn {call_name, _call} -> call_name in Riichi.flower_names() end)
         winning_hand = cxt_player.hand ++ Enum.flat_map(non_flower_calls, &Utils.call_to_tiles/1)
@@ -423,14 +420,14 @@ defmodule RiichiAdvanced.GameState.Conditions do
         winning_tile = if winning_tile == nil do context.winning_tile else winning_tile end
         winning_tile = if winning_tile == nil do [] else [winning_tile] end
         # IO.inspect({winning_hand ++ winning_tile, tiles}, label: "winning_hand_consists_of", limit: :infinity)
-        Enum.all?(winning_hand ++ winning_tile, &Utils.has_matching_tile?(Enum.concat([&1], Map.get(tile_mappings, &1, [])), tiles))
+        Enum.all?(winning_hand ++ winning_tile, &Utils.has_matching_tile?([&1], tiles))
       "winning_hand_not_tile_consists_of" ->
         tile_mappings = cxt_player.tile_behavior.mappings
         tiles = Enum.map(opts, &Utils.to_tile/1)
         non_flower_calls = Enum.reject(cxt_player.calls, fn {call_name, _call} -> call_name in Riichi.flower_names() end)
         winning_hand = cxt_player.hand ++ Enum.flat_map(non_flower_calls, &Utils.call_to_tiles/1)
         Enum.all?(winning_hand, &Utils.has_matching_tile?(Enum.concat([&1], Map.get(tile_mappings, &1, [])), tiles))
-      "all_saki_cards_drafted"   -> Map.has_key?(state, :saki) and Saki.check_if_all_drafted(state)
+      "all_saki_cards_drafted"   -> state.saki != nil and Saki.check_if_all_drafted(state)
       "has_existing_yaku"        ->
         yaku = Scoring.dedup_yaku(context.yaku)
         by_name = Enum.all?(opts, fn
@@ -459,7 +456,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
       "has_points"              ->
         totals = context.yaku
         |> Enum.map(fn {_name, value} -> value end)
-        |> Enum.reduce([], &Scoring.add_yaku_values/2)
+        |> Enum.reduce([], &Utils.add_yaku_values/2)
         denomination = Enum.at(opts, 1, nil)
         if denomination == nil do
           # just take the first denomination
@@ -584,6 +581,24 @@ defmodule RiichiAdvanced.GameState.Conditions do
             tile_behavior = state.players[context.seat].tile_behavior
             Enum.any?(targets, fn target -> Utils.has_matching_tile?([target], tagged_tiles, tile_behavior) end)
         end
+      "dora_tagged"         ->
+        tag = Enum.at(opts, 0, "missing_tag")
+        case state.tags[tag] do
+          nil -> false
+          tagged_tiles ->
+            indicator_map = Rules.get(state.rules_ref, :dora_indicators, %{})
+            targets = List.wrap(Enum.at(opts, 1, ["tile"]))
+            |> Enum.flat_map(&case &1 do
+              "last_discard" -> if last_discard_action != nil do [last_discard_action.tile] else [] end
+              "last_called_tile" -> if last_call_action != nil do [last_call_action.called_tile] else [] end
+              "draw" -> state.players[context.seat].draw
+              "tile" -> [context.tile]
+              _ -> [from_named_tile(state, context, &1)]
+            end)
+            |> Enum.flat_map(&Map.get(indicator_map, Utils.strip_attrs(&1), []))
+            tile_behavior = state.players[context.seat].tile_behavior
+            Enum.any?(targets, fn target -> Utils.has_matching_tile?([target], tagged_tiles, tile_behavior) end)
+        end
       "has_attr"              ->
         targets = get_hand_calls_spec(state, context, [Enum.at(opts, 0, "tile")])
         |> Enum.map(fn {hand, _calls} -> hand end)
@@ -612,7 +627,6 @@ defmodule RiichiAdvanced.GameState.Conditions do
       "dice_equals"         -> Enum.sum(state.dice) in opts
       "die1_equals"         -> Enum.at(state.dice, 0) in opts
       "die2_equals"         -> Enum.at(state.dice, 1) in opts
-      # TODO turn these into just "equals" etc
       "counter_equals"      -> Map.get(cxt_player.counters, Enum.at(opts, 0, "counter"), 0) in Enum.map(Enum.drop(opts, 1), &Actions.interpret_amount(state, context, &1))
       "counter_at_least"    -> Map.get(cxt_player.counters, Enum.at(opts, 0, "counter"), 0) >= Actions.interpret_amount(state, context, Enum.at(opts, 1, 0))
       "counter_at_most"     -> Map.get(cxt_player.counters, Enum.at(opts, 0, "counter"), 0) <= Actions.interpret_amount(state, context, Enum.at(opts, 1, 0))
@@ -655,7 +669,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
       "dead_wall_ends_here"        ->
         dice_roll = Enum.sum(state.dice)
         break_dir = Riichi.get_break_direction(dice_roll, state.kyoku, context.seat, state.available_seats)
-        wall_length = length(state.wall) + length(state.dead_wall)
+        wall_length = state.wall_length + state.dead_wall_length
         end_dir = cond do
           wall_length < 2*(17 - dice_roll) -> break_dir
           wall_length < 2*(34 - dice_roll) -> Utils.prev_turn(break_dir)
@@ -673,10 +687,8 @@ defmodule RiichiAdvanced.GameState.Conditions do
       "current_turn_is"     -> state.turn == from_seat_spec(state, context, Enum.at(opts, 0, "self"))
       "hand_is_dead"        ->
         seat = from_seat_spec(state, context, Enum.at(opts, 0, "self"))
-        am_match_definitions = Rules.get(state.rules_ref, "win_definition", [])
-        American.check_dead_hand(state, seat, am_match_definitions)
+        American.check_dead_hand(state, seat)
       "all_calls_deaden_hand" ->
-        am_match_definitions = Rules.get(state.rules_ref, "win_definition", [])
         for {button_name, {:call, choices}} <- state.players[context.seat].button_choices,
             {called_tile, call_choices} <- choices,
             call_choice <- call_choices,
@@ -688,7 +700,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
             # since get_viable_am_match_definitions only uses length of hand,
             # we can just drop the first length(call_choice) tiles instead of removing those from hand
             update_player(state, context.seat, &%{ &1 | hand: Enum.drop(&1.hand, length(call_choice)), calls: &1.calls ++ [call] })
-            |> American.get_viable_am_match_definitions(context.seat, am_match_definitions)
+            |> American.get_viable_am_match_definitions(context.seat)
             |> Enum.empty?()
         end
       "is_ai"               -> is_pid(Map.get(state, context.seat))
@@ -729,7 +741,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
           point_name = Enum.at(opts, 2, Rules.get(state.rules_ref, "score_calculation")["point_name"])
           min_points = Enum.at(opts, 1, 1)
           min_minipoints = Enum.at(opts, 3, 0)
-          # TODO is this efficient? can we batch in any way?
+          # atozuke = not all waits score enough points
           not Enum.all?(waits, &Scoring.seat_scores_points(
             state,
             point_name, min_points, min_minipoints,
@@ -858,7 +870,7 @@ defmodule RiichiAdvanced.GameState.Conditions do
   def cached_check_cnf_condition(state, clause, context \\ %{}, clause_cache \\ %{}, debug_label \\ nil, toplevel \\ true)
   def cached_check_cnf_condition(state, clause, context, clause_cache, debug_label, toplevel) when is_list(clause) do
     context = if toplevel do
-      Map.put(context, :key, Map.take(context, [:seat, :calls_spec]))
+      Map.put(context, :key, Map.take(context, [:seat, :calls_spec, :upgrade_name]))
     else context end
     {cond_spec, allowed_falses} = case clause do
       [n | cond_spec] when is_integer(n) -> {cond_spec, length(cond_spec) - n}

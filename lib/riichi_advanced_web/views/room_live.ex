@@ -5,6 +5,7 @@ defmodule RiichiAdvancedWeb.RoomLive do
   alias RiichiAdvanced.Utils, as: Utils
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.GameComponents
+  import RiichiAdvancedWeb.GameModalComponents
   import RiichiAdvancedWeb.Translations
 
   def mount(params, session, socket) do
@@ -78,7 +79,7 @@ defmodule RiichiAdvancedWeb.RoomLive do
         starting_seat = Map.get(socket.assigns, :starting_seat)
         starting_seat = if starting_seat == nil do Enum.find(state.available_seats, fn seat -> state.seats[seat] == nil end) else starting_seat end
         if starting_seat in state.available_seats and state.seats[starting_seat] == nil do
-          GenServer.cast(socket.assigns.room_state, {:sit, socket.assigns.session_id, socket.assigns.session_id, starting_seat})
+          GenServer.cast(socket.assigns.room_state, {:sit, socket.assigns.session_id, starting_seat})
         end
       end
 
@@ -106,22 +107,6 @@ defmodule RiichiAdvancedWeb.RoomLive do
             </button>
             <input id="room-invite-url" phx-update="ignore" type="url" aria-labelledby="copy-room-invite" readonly hidden />
           </div>
-          <input id="private-toggle" type="checkbox" phx-click="private_toggled" phx-value-enabled={if @state.private do "true" else "false" end} checked={not @state.private}>
-          <label for="private-toggle" class="private-toggle-label">
-            <%= if @state.private do %>
-              <%= t(@lang, "Private") %>
-              <br/>
-              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" viewBox="0 0 24 24">
-                <path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v3m-3-6V7a3 3 0 1 1 6 0v4m-8 0h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/>
-              </svg>
-            <% else %>
-              <%= t(@lang, "Public") %>
-              <br/>
-              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" viewBox="0 0 24 24">
-                <path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14v3m4-6V7a3 3 0 1 1 6 0v4M5 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/>
-              </svg>
-            <% end %>
-          </label>
           <div class={["room-header-right", @lang]}>
             <div class="tutorial-container">
               <a class="rules-link" href={@state.tutorial_link} target="_blank" :if={@state.tutorial_link != nil}>
@@ -222,26 +207,53 @@ defmodule RiichiAdvancedWeb.RoomLive do
           <% end %>
           </div>
         <% end %>
-        <input id="shuffle-seats" type="checkbox" phx-click="shuffle_seats_toggled" phx-value-enabled={if @state.shuffle do "true" else "false" end} checked={@state.shuffle}>
-        <label for="shuffle-seats" class="shuffle-seats"><%= t(@lang, "Shuffle seats on start?") %></label>
+        <div class="room-toggles">
+          <input id="shuffle-seats" type="checkbox" phx-click="shuffle_seats_toggled" phx-value-enabled={if @state.shuffle do "true" else "false" end} checked={@state.shuffle}>
+          <label for="shuffle-seats" class="shuffle-seats"><%= t(@lang, "Shuffle seats on start?") %></label>
+          <input id="private-toggle" type="checkbox" phx-click="private_toggled" phx-value-enabled={if @state.private do "true" else "false" end} checked={not @state.private}>
+          <label for="private-toggle" class="private-toggle-label">
+            <%= if @state.private do %>
+              <%= t(@lang, "Private") %>
+              &nbsp;
+              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" viewBox="0 0 24 24">
+                <path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v3m-3-6V7a3 3 0 1 1 6 0v4m-8 0h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/>
+              </svg>
+            <% else %>
+              <%= t(@lang, "Public") %>
+              &nbsp;
+              <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" viewBox="0 0 24 24">
+                <path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14v3m4-6V7a3 3 0 1 1 6 0v4M5 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"/>
+              </svg>
+            <% end %>
+          </label>
+        </div>
         <%= if not Enum.all?(@state.seats, fn {_seat, player} -> player == nil end) do %>
-          <%= if @state.starting do %>
-            <button class="start-game-button">
-              <%= t(@lang, "Starting game...") %>
-            </button>
-          <% else %>
-            <button class="start-game-button" phx-cancellable-click="start_game">
-              <%= t(@lang, "Start game") %>
-              <%= if nil in Map.values(@state.seats) do %>
-              <%= t(@lang, "(with AI)") %>
-              <% end %>
-            </button>
+          <%= cond do %>
+            <% @state.starting -> %>
+              <button class="start-game-button">
+                <%= t(@lang, "Starting game...") %>
+              </button>
+            <% @state.disabled and Enum.any?(@state.available_seats, fn seat -> get_in(@state.seats[seat].session_id) == @session_id end) -> %>
+              <button class="start-game-button" phx-cancellable-click="start_game">
+                <%= t(@lang, "Join game in progress") %>
+              </button>
+            <% @state.disabled -> %>
+              <button class="start-game-button" phx-cancellable-click="start_game">
+                <%= t(@lang, "View game in progress") %>
+              </button>
+            <% true -> %>
+              <button class="start-game-button" phx-cancellable-click="start_game">
+                <%= t(@lang, "Start game") %>
+                <%= if nil in Map.values(@state.seats) do %>
+                <%= t(@lang, "(with AI)") %>
+                <% end %>
+              </button>
           <% end %>
         <% end %>
       </div>
       <.live_component module={RiichiAdvancedWeb.TipsComponent} id="tips-component" lang={@lang} root_pid={@root_pid} />
       <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
-      <.live_component module={RiichiAdvancedWeb.ErrorWindowComponent} id="error-window" game_state={@room_state} error={@state.error} />
+      <.error_window lang={@lang} error={@state.error} client_settings={@client_settings} :if={@state.error != nil}/>
       <div class="top-right-container">
         <.menu_buttons lang={@lang} back_button={true} client_settings={@client_settings}>
           <label for="room-settings-toggle" class="button room-settings-toggle-back">{t(@lang, "Back")}</label>
@@ -288,7 +300,7 @@ defmodule RiichiAdvancedWeb.RoomLive do
       "north" -> :north
       _       -> :east
     end
-    GenServer.cast(socket.assigns.room_state, {:sit, socket.assigns.session_id, socket.assigns.session_id, seat})
+    GenServer.cast(socket.assigns.room_state, {:sit, socket.assigns.session_id, seat})
     {:noreply, socket}
   end
 

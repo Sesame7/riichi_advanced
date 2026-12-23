@@ -84,9 +84,8 @@ defmodule RiichiAdvanced.GameState.Buttons do
         # filter call_choices
         call_choices = if Map.has_key?(button, "call_conditions") do
           conditions = button["call_conditions"]
-          call_source = if is_call do :discards else :draw end # TODO better way to check call_source
+          call_source = if is_call do :discards else :draw end
           for {called_tile, choices} <- call_choices do
-            # TODO maybe put call_source in choice? we need to define what call_source really is
             {called_tile, Enum.filter(choices, fn call_choice ->
               choice = %Choice{ name: button_name, chosen_called_tile: called_tile, chosen_call_choice: call_choice }
               Conditions.check_cnf_condition(state, conditions, %{seat: seat, call_source: call_source, choice: choice})
@@ -219,7 +218,7 @@ defmodule RiichiAdvanced.GameState.Buttons do
       # hide all buttons, but keep button choices in case they undo
       state = update_player(state, seat, fn player -> %{ player | buttons: [] } end)
       actions = if button_name == "skip" do [] else Rules.get(state.rules_ref, "buttons", %{})[button_name]["actions"] end
-      state = Actions.submit_actions(state, seat, button_name, actions)
+      state = Actions.submit_choice(state, seat, %Choice{name: button_name, chosen_actions: actions})
       state = broadcast_state_change(state) # show possible call buttons
       state
     else
@@ -235,7 +234,7 @@ defmodule RiichiAdvanced.GameState.Buttons do
         # IO.puts("#{seat} pressed call button for button #{button_name}")
         state = update_player(state, seat, fn player -> %{ player | call_buttons: %{} } end)
         actions = Rules.get(state.rules_ref, "buttons", %{})[button_name]["actions"]
-        state = Actions.submit_actions(state, seat, button_name, actions, call_choice, called_tile, saki_card)
+        state = Actions.submit_choice(state, seat, %Choice{name: button_name, chosen_actions: actions, chosen_called_tile: called_tile, chosen_call_choice: call_choice, chosen_saki_card: saki_card})
         state = broadcast_state_change(state)
         state
       else

@@ -7,6 +7,7 @@ defmodule RiichiAdvanced.GameState.Rules do
   alias RiichiAdvanced.ModLoader.ModState
   alias RiichiAdvanced.Utils
   require Logger
+  use Nebulex.Caching
 
   def decode_ruleset_json(ruleset_json, ruleset \\ "unknown") do
     # decode the rules json
@@ -202,6 +203,63 @@ defmodule RiichiAdvanced.GameState.Rules do
     :ets.insert(rules_ref, {:yaku_by_key, Enum.group_by(toposorted_yaku, & &1.key)})
     :ets.insert(rules_ref, {:yaku_skip_map, skip_map})
 
+    yaku_hints = for %{"when" => condition, "value" => value, "display_name" => display_name} <- toposorted_yaku do
+      ret = %RiichiAdvancedWeb.GameModalComponents.YakuHoverInfo{
+        display_name: display_name,
+        value: value,
+      }
+      ret = for c <- List.flatten(condition), reduce: ret do
+        nil -> nil
+        ret ->
+          case c do
+            %{"name" => "match", "opts" => [targets, defns]} ->
+              defns = Enum.flat_map(List.wrap(defns), &replace_named_defns(rules_ref, &1, 0))
+              |> Enum.filter(&is_list/1)
+              split_defns = Enum.map(defns, fn defn ->
+                num_elems = length(defn)
+                {highlight, rest} = for {elem, i} <- Enum.with_index(defn), reduce: {[], []} do
+                  {highlight, rest} -> case elem do
+                    [groups, num] ->
+                      cond do
+                        num <= 0 -> nil
+                        groups == ["mentsu"] -> false
+                        [groups, num] == [["pair"], 1] -> false
+                        groups == ["pair"] and num < 7 and i == num_elems - 1 -> false # for 7-pair yaku
+                        groups == [%{"attrs" => ["winning_tile"], "tile" => "any"}] -> false
+                        groups == ["knit_straight"] and not String.contains?(display_name, "Knit") -> false
+                        true -> true
+                      end
+                      |> case do
+                        true -> {[elem | highlight], rest}
+                        false -> {highlight, [elem | rest]}
+                        nil -> {highlight, rest}
+                      end
+                    _ -> {[elem | highlight], [elem | rest]} # keyword
+                  end
+                end
+                if not Enum.empty?(highlight) do
+                  highlight = translate_match_definitions(rules_ref, [Enum.reverse(highlight)])
+                  highlight = Enum.map(highlight, &["exhaustive" | &1])
+                  rest = translate_match_definitions(rules_ref, [Enum.reverse(rest)])
+                  rest = Enum.map(rest, &["exhaustive" | &1])
+                  {highlight, rest}
+                else nil end
+              end)
+              |> Enum.reject(&is_nil/1)
+              %{ret | targets: targets, split_defns: split_defns}
+            _ -> ret
+          end
+      end
+      {display_name, ret}
+    end
+    |> Enum.group_by(fn {name, _ret} -> name end, fn {_name, ret} -> ret end)
+    |> Map.new(fn {name, rets} -> {name, %{Enum.at(rets, 0) |
+      value: Enum.flat_map(rets, & &1.value),
+      targets: Enum.flat_map(rets, & &1.targets) |> Enum.uniq(),
+      split_defns: Enum.flat_map(rets, & &1.split_defns) |> Enum.uniq(),
+    }} end)
+    :ets.insert(rules_ref, {:yaku_hints, yaku_hints})
+
     # get all attributes used in the entire ruleset
     all_attrs = rules
     |> Enum.map(fn {_k, v} -> v end)
@@ -285,6 +343,27 @@ defmodule RiichiAdvanced.GameState.Rules do
     # IO.inspect(Map.new(shanten_definitions, fn {shanten, definition} -> {shanten, length(definition)} end))
     # IO.inspect(shanten_definitions.ryanshanten, limit: :infinity, charlists: :as_lists)
 
+    show_waits_definitions = get(rules_ref, "show_waits", %{}) |> Map.get("win_definitions", [])
+    show_waits_definitions = translate_match_definitions(rules_ref, show_waits_definitions)
+    :ets.insert(rules_ref, {:show_waits_definitions, show_waits_definitions})
+
+    smt_win_definition = get(rules_ref, "smt_win")
+    smt_win_definition = if smt_win_definition != nil do
+      translate_match_definitions(rules_ref, smt_win_definition)
+    else shanten_definitions.win end
+    :ets.insert(rules_ref, {:smt_win, smt_win_definition})
+
+    dora_indicators = get(rules_ref, "dora_indicators")
+    dora_indicators = if dora_indicators != nil do
+      Map.new(dora_indicators, fn {k, v} -> {Utils.to_tile(k), MapSet.new(v, &Utils.to_tile/1)} end)
+    else %{} end
+    :ets.insert(rules_ref, {:dora_indicators, dora_indicators})
+
+    reverse_dora_indicators = get(rules_ref, "reverse_dora_indicators")
+    reverse_dora_indicators = if reverse_dora_indicators != nil do
+      Map.new(reverse_dora_indicators, fn {k, v} -> {Utils.to_tile(k), MapSet.new(v, &Utils.to_tile/1)} end)
+    else %{} end
+    :ets.insert(rules_ref, {:reverse_dora_indicators, reverse_dora_indicators})
   end
 
   def get(rules_ref, key, default \\ nil)
@@ -344,6 +423,15 @@ defmodule RiichiAdvanced.GameState.Rules do
     end
   end
 
+  def replace_named_defns(rules_ref, defn, depth \\ 0) do
+    if is_binary(defn) and depth < 5 do
+      case get(rules_ref, defn <> "_definition", nil) do
+        nil -> [defn]
+        defns -> Enum.flat_map(defns, &replace_named_defns(rules_ref, &1, depth + 1))
+      end
+    else [defn] end
+  end
+
   # match_definitions is a list of match definitions, each of which is itself
   # a two-element list [groups, num] representing num times groups.
   # 
@@ -377,6 +465,7 @@ defmodule RiichiAdvanced.GameState.Rules do
   # ]
   def translate_match_definitions(rules_ref, match_definitions, fail_silently? \\ false, depth \\ 0)
   def translate_match_definitions(_rules_ref, _match_definitions, _fail_silently?, depth) when depth >= 5, do: []
+  @decorate cacheable(cache: RiichiAdvanced.Cache.Memo, key: {:translate_match_definitions, rules_ref, match_definitions}, opts: [ttl: :timer.seconds(300)])
   def translate_match_definitions(rules_ref, match_definitions, fail_silently?, depth) do
     set_definitions = get(rules_ref, "set_definitions", %{})
     for match_definition <- List.wrap(match_definitions), reduce: [] do

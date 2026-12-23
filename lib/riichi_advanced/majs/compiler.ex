@@ -347,6 +347,10 @@ defmodule RiichiAdvanced.Compiler do
         if Validator.validate_action_name(name) do
           if args != nil do
             with {:ok, args} <- Enum.map(args, &compile_constant(&1, line, column)) |> Utils.sequence() do
+              args = Enum.flat_map(args, fn
+                [do: actions, after: actions2] -> [actions, [], actions2] # TODO the [] is because this is for mark actions
+                arg -> [arg]
+              end)
               {:ok, [name | args]}
             end
           else
@@ -393,7 +397,14 @@ defmodule RiichiAdvanced.Compiler do
 
   defp compile_constant(true, _line, _column), do: {:ok, true}
   defp compile_constant(false, _line, _column), do: {:ok, false}
-  # if it's a do block, use compile_action_list
+  # if it's a do-after block, use compile_action_list twice
+  defp compile_constant([do: actions, after: actions2], line, column) do
+    with {:ok, actions} <- compile_action_list(actions, line, column),
+         {:ok, actions2} <- compile_action_list(actions2, line, column) do
+      {:ok, [do: actions, after: actions2]}
+    end
+  end
+  # if it's a do or after block, just use compile_action_list
   defp compile_constant([do: actions], line, column), do: compile_action_list(actions, line, column)
   defp compile_constant(value, line, column) do
     # otherwise, try a bunch of things
@@ -474,11 +485,14 @@ defmodule RiichiAdvanced.Compiler do
         "append"                               -> {:ok, "#{path} |= _safe_append(.; #{value})"}
         "merge"      when is_map(value_val)    -> {:ok, "#{path} += #{value}"}
         "merge"                                -> {:error, "tried to merge a non-map value #{inspect(value_val)}"}
+        "set_merge"  when is_map(value_val)    -> {:ok, "#{path} |= if type == \"object\" then . + #{value} else #{value} end"}
+        "set_merge"                            -> {:error, "tried to set_merge a non-map value #{inspect(value_val)}"}
         "subtract"                             -> {:ok, "#{path} -= #{value}"}
         "delete_all" when is_list(value_val)   -> {:ok, "#{path} |= map(select(#{value} | index(.) | not))"}
         "delete"                               -> {:ok, "#{path} |= map(select(. != #{value}))"}
         "multiply"                             -> {:ok, "#{path} *= #{value}"}
-        "deep_merge"                           -> {:ok, "#{path} *= #{value}"}
+        "deep_merge" when is_map(value_val)    -> {:ok, "#{path} |= _deep_merge(#{value})"}
+        "deep_merge"                           -> {:error, "tried to deep_merge a non-map value #{inspect(value_val)}"}
         "divide"     when is_number(value_val) -> {:ok, "#{path} /= #{value}"}
         "modulo"     when is_number(value_val) -> {:ok, "#{path} %= #{value}"}
         "round"                                -> {:ok, "#{path} |= round"}
@@ -530,8 +544,8 @@ defmodule RiichiAdvanced.Compiler do
          value2_val <- (with [action] <- value2_val do action end),
          {:ok, value2} <- Jason.encode(value2_val) do
       operation = case Jason.decode(name) do
-        {:ok, "all"} -> {:ok, "walk(if . == #{value1} then #{value2} else . end)"}
-        {:ok, n} when is_integer(n) -> {:ok, "reduce limit(#{n}; paths(. == #{value1})) as $_path (.; setpath($_path; #{value2}))"}
+        {:ok, "all"} -> {:ok, "walk(if . == #{value1} or [.] == #{value1} then #{value2} else . end)"}
+        {:ok, n} when is_integer(n) -> {:ok, "reduce limit(#{n}; paths(. == #{value1} or [.] == #{value1})) as $_path (.; setpath($_path; #{value2}))"}
         {:error, _} -> case name do
           <<"$v." <> _>> = var -> {:ok, "if (#{var} | type == \"number\") then reduce limit(#{var}; paths(. == #{value1})) as $_path (.; setpath($_path; #{value2})) else . end"}
           _ -> {:error, "Compiler.compile: at line #{line}:#{column}, `replace` got invalid method #{name}"}
@@ -582,10 +596,11 @@ defmodule RiichiAdvanced.Compiler do
       [{fn_name, _pos, nil}] when is_binary(fn_name) -> {:ok, [["run", Validator.sanitize_string(fn_name)]]}
       _ -> compile_action_list(args, line, column)
     end
-    with {:ok, body} <- body,
+    with {:ok, decoded_name} <- Jason.decode(name),
+         {:ok, _} <- Validator.validate_tile_spec(decoded_name),
+         {:ok, body} <- body,
          {:ok, body} <- Jason.encode(body) do
       if prepend do
-        # TODO verify name is a tile spec
         {:ok, ".play_effects |= [[#{name}, #{body}]] + ."}
       else
         {:ok, ".play_effects += [[#{name}, #{body}]]"}
@@ -1341,6 +1356,10 @@ defmodule RiichiAdvanced.Compiler do
     if IN($name; (.enabled_mods // [])[] | if type == "object" then .name else . end) then . else call end;
   def _uniq_mods:
     to_entries | group_by(.value | if type == "object" then .name else . end) | map(.[0]) | sort_by(.key) | map(.value);
+  def _deep_merge($r):
+    if type == "object" then reduce ([(., $r) | keys[]] | unique[]) as $k (.; .[$k] |= _deep_merge($r[$k]))
+    elif type == "array" then . + $r
+    else $r // . end;
   """
   def header(), do: @header
 

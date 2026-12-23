@@ -6,23 +6,10 @@ defmodule RiichiAdvanced.GameState.Scoring do
   alias RiichiAdvanced.GameState.Payment, as: Payment
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.GameState.ScoringOld, as: ScoringOld
+  alias RiichiAdvanced.Match, as: Match
   alias RiichiAdvanced.Utils, as: Utils
   import RiichiAdvanced.GameState
   use Nebulex.Caching
-
-  def add_yaku_values(value1, value2) do
-    # fallback: get the first unit of the first side that has a unit attached
-    default_unit = cond do is_list(value1) -> Enum.at(value1, 1); is_list(value2) -> Enum.at(value2, 1); true -> "" end
-    # coerce both to list form
-    value1 = if is_list(value1) do value1 else [value1, default_unit] end
-    value2 = if is_list(value2) do value2 else [value2, default_unit] end
-    order = Enum.drop_every(value1 ++ value2, 2) |> Enum.uniq()
-    for [amt, unit] <- Enum.chunk_every(value1, 2) ++ Enum.chunk_every(value2, 2), reduce: %{} do
-      ret -> Map.update(ret, unit, amt, &amt + &1)
-    end
-    |> Enum.sort_by(fn {unit, _amt} -> Enum.find_index(order, & &1 == unit) end)
-    |> Enum.flat_map(fn {unit, amt} -> [Utils.try_integer(amt), unit] end)
-  end
 
   def update_yaku_amount(yaku, unit, new_amount) do
     case Enum.find_index(yaku, & &1 == unit) do
@@ -40,7 +27,7 @@ defmodule RiichiAdvanced.GameState.Scoring do
   def dedup_yaku(yaku) do
     {acc, order} = for {name, value} <- yaku, reduce: {%{}, []} do
       {acc, order} ->
-        {Map.update(acc, name, value, &add_yaku_values(&1, value)), [name | order]}
+        {Map.update(acc, name, value, &Utils.add_yaku_values(&1, value)), [name | order]}
     end
     order
     |> Enum.reverse()
@@ -172,7 +159,7 @@ defmodule RiichiAdvanced.GameState.Scoring do
           names = Enum.map(yaku, fn {name, _value} -> name end)
           Enum.all?(state.players[seat].declared_yaku, fn yaku -> yaku in names end)
         _ ->
-          points = Enum.map(yaku, fn {_name, value} -> value end) |> Enum.reduce([], &add_yaku_values/2)
+          points = Enum.map(yaku, fn {_name, value} -> value end) |> Enum.reduce([], &Utils.add_yaku_values/2)
           |> Utils.get_from_points_list(point_name)
           # |> IO.inspect(label: inspect(yaku))
           points >= min_points
@@ -192,12 +179,26 @@ defmodule RiichiAdvanced.GameState.Scoring do
   # note: the given state will have already called "before_win" and "before_scoring"
   # note: the given state has replaced the state's hand/calls/winning tile
   def lazy_map_state_cxts(state, seat, winning_tiles, win_source, f) do
-    hand = state.players[seat].hand
+    %{hand: hand, calls: calls, tile_behavior: tile_behavior} = state.players[seat]
+    # check for tenpai before continuing
     is_tenhou? = winning_tiles == nil or winning_tiles == [nil]
     hand = if is_tenhou? do hand ++ Utils.remove_attr(state.players[seat].draw, ["_draw"]) else hand end
-    if is_tenhou? do hand else winning_tiles end
-    |> Enum.reverse()
-    |> Enum.uniq()
+    winning_tiles = if is_tenhou? do hand else winning_tiles end
+    win_match_definitions = Rules.get(state.rules_ref, :shanten_definitions, []) |> Map.get(:win, [])
+    if length(winning_tiles) >= 2 do
+      # do a tenpai check to see if this is actually winning
+      # if the tenpai check fails, it could still be a winning hand,
+      #   we just haven't run before_win and before_scoring yet
+      actual_winning_tiles = winning_tiles
+      |> Enum.reverse()
+      |> Enum.uniq()
+      |> Enum.filter(fn winning_tile ->
+        hand = if is_tenhou? do hand else [winning_tile | hand] end
+        Match.match_hand(hand, calls, win_match_definitions, tile_behavior)
+        # if seat == :east do {ret, hand, calls, win_match_definitions} |> IO.inspect(label: "ret, hand, calls, win_match_definitions", charlists: :as_lists, limit: :infinity) end
+      end)
+      if Enum.empty?(actual_winning_tiles) do winning_tiles else actual_winning_tiles end
+    else winning_tiles end
     |> Enum.map(fn winning_tile ->
       # first, if this was tenhou, we need to remove the winning tile from hand
       hand = if is_tenhou? do
@@ -227,7 +228,6 @@ defmodule RiichiAdvanced.GameState.Scoring do
 
       # it's possible that before_win modifies hand or tile behavior (e.g. shouhai mod), so fetch them again
       %{hand: hand, calls: calls, tile_behavior: tile_behavior} = state.players[seat]
-
       # obtain smt_hand and smt_calls after before_win runs
       #   because we may have run actions to modify the hand (e.g. by adding attributes)
       {smt_hand, smt_calls} = JokerSolver.get_smt_hand_calls(hand, calls, winning_tile)
@@ -235,7 +235,7 @@ defmodule RiichiAdvanced.GameState.Scoring do
 
       # now calculate joker assignments
       # and see if any of them result in a score at least min_points and min_minipoints
-      JokerSolver.solve_for_jokers(state.mutex, smt_hand, smt_calls, state.smt_solver, state.rules_ref, tile_behavior)
+      JokerSolver.solve_for_jokers(state, seat, smt_hand, smt_calls, tile_behavior)
       |> Task.async_stream(fn {obvious_joker_assignment, nonobvious_joker_assignment} ->
         joker_assignment = Map.merge(obvious_joker_assignment, nonobvious_joker_assignment)
         # apply joker assignments
@@ -316,7 +316,7 @@ defmodule RiichiAdvanced.GameState.Scoring do
     |> dedup_yaku()
     |> Enum.map(fn {name, value} -> {name, Utils.sort_points_list_by_denominations(value, denoms)} end)
     points = Enum.map(yaku, fn {_name, value} -> value end)
-    |> Enum.reduce([], &add_yaku_values/2)
+    |> Enum.reduce([], &Utils.add_yaku_values/2)
     |> Utils.sort_points_list_by_denominations(denoms)
     # put back hand/calls/winning tile
     state = state
@@ -376,7 +376,6 @@ defmodule RiichiAdvanced.GameState.Scoring do
     state = Map.update!(state, :winners, &Map.new(&1, fn {seat, winner} -> {seat, Map.put(winner, :processed, true)} end))
 
     # check for sanchahou; clear winners in that case
-    # TODO replace with after_win stuff
     sanchahou = Map.get(score_rules, "triple_ron_draw", false) and map_size(winners) == 3
     winners = if sanchahou do %{} else winners end
 

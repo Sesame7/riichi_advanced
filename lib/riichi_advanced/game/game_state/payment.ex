@@ -2,7 +2,6 @@ defmodule RiichiAdvanced.GameState.Payment do
   alias RiichiAdvanced.GameState.Actions, as: Actions
   alias RiichiAdvanced.GameState.Payment, as: Payment
   alias RiichiAdvanced.GameState.Rules, as: Rules
-  alias RiichiAdvanced.GameState.Scoring, as: Scoring
   alias RiichiAdvanced.Utils, as: Utils
   alias RiichiAdvanced.Types, as: Types
   alias RiichiAdvanced.Types.Transaction, as: Transaction
@@ -94,7 +93,7 @@ defmodule RiichiAdvanced.GameState.Payment do
     winner_seat = cxt.seat
 
     # sort players into atamahane order
-    players = Enum.sort_by(state.players, fn {seat, _} -> Utils.atamahane_order(winner_seat, Utils.next_turn(seat)) end)
+    players = Enum.sort_by(state.players, fn {seat, _} -> Utils.atamahane_order(winner_seat, Utils.get_next_player_turn(seat, state.available_seats)) end)
     score_rules = Rules.get(state.rules_ref, "score_calculation", %{})
 
     # for each player responsible for a yaku that is in cxt.yaku,
@@ -131,7 +130,7 @@ defmodule RiichiAdvanced.GameState.Payment do
         state = if not Enum.empty?(new_yaku) or Enum.empty?(cxt.yaku) do
           new_points = new_yaku
           |> Enum.map(fn {_name, value} -> value end)
-          |> Enum.reduce([], &Scoring.add_yaku_values/2)
+          |> Enum.reduce([], &Utils.add_yaku_values/2)
 
           # create an empty txn
           txn_name = case Utils.get_relative_seat(winner_seat, payer) do

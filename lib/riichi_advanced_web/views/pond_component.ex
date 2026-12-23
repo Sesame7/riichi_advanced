@@ -25,7 +25,8 @@ defmodule RiichiAdvancedWeb.PondComponent do
     ~H"""
     <div class={["pond-region", @four_rows? && "four-rows"]} data-seat={@direction}>
       <%
-        tiles = Enum.with_index(@pond, fn tile, index ->
+        pond = RiichiAdvancedWeb.HandComponent.hide_tiles(@pond, true, @seat == @viewer)
+        tiles = Enum.with_index(pond, fn tile, index ->
           {tile, index, Utils.get_tile_class(tile, index, assigns)}
         end)
         {main_pond, continuation} = layout_discards(tiles, assigns)

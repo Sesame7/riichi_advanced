@@ -3,13 +3,14 @@ use std::collections::HashSet;
 
 use crate::encode::{convert_to_mapping, encode, encode_aliases, encode_tiles};
 use crate::primes::to_prime;
-use crate::tileset::_check_equivalence;
-use crate::types::{ANY_PRIME, ElixirAliases, ElixirHand, ElixirHandCalls, ElixirTile, ElixirTileOrdering, MatchInfo, Tile, TileOrdering};
+use crate::tileset::{_check_equivalence, move_jokers_to_end, sort_by_joker_power};
+use crate::types::{ANY_PRIME, ElixirAliases, ElixirHand, ElixirHandCalls, ElixirTile, ElixirTileOrdering, Hands, MatchInfo, Tile, TileOrdering};
 
 // move all tiles from (hand, calls) into two structures:
 // - orig_hands, basically a copy of what was passed in minus call names
 // - tiles_in_hand, references to all tiles in orig_hands
 fn prepare_hand_calls((hand, calls): &ElixirHandCalls) -> Vec<(&ElixirHand, String)> {
+
   vec!((hand, "".to_owned())).into_iter().chain(
     calls.iter().map(|(name, call)| (call, name.to_owned()))
   ).collect::<Vec<_>>()
@@ -52,12 +53,17 @@ pub fn prepare_tiles<'a>(
   }
   relevant_tiles.sort_unstable();
   relevant_tiles.dedup();
-  let mut initial_hands = smallvec!();
+  let mut initial_hands: Hands = smallvec!();
   for (hand, name) in &orig_hands {
     let mut ret = encode(hand, &all_attrs, &joker_tiles);
     if !name.is_empty() { ret.name = Some(name.to_owned()); }
     initial_hands.push(ret);
   }
+
+  // we always want to choose jokers last, so put them at the end and sort them by power
+  let (num_nonjokers, _) = move_jokers_to_end(&mut initial_hands[0].attrs, &joker_tiles);
+  sort_by_joker_power(&mut initial_hands[0].attrs[num_nonjokers..], &mapping);
+  // println!("initial_hands[0]: {:?}", crate::encode::decode(&initial_hands[0], &all_attrs));
 
   // map ordering and ordering_r to primes
   let map_to_prime = |(k, v)| {

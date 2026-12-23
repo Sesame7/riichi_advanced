@@ -176,7 +176,7 @@ defmodule RiichiAdvanced.GameState.Actions do
         tile_name == "opposite_end" ->
           # check if there's any tiles left in the dead wall (if any)
           cond do
-            state.dead_wall_index < length(state.dead_wall) ->
+            state.dead_wall_index < state.dead_wall_length ->
               pos = -1 - state.dead_wall_index
               reverse_parity = if rem(state.dead_wall_index, 2) == 0 do -1 else 1 end
               drawn_tile = Enum.at(state.dead_wall, pos + reverse_parity, Enum.at(state.dead_wall, pos))
@@ -191,19 +191,17 @@ defmodule RiichiAdvanced.GameState.Actions do
                 |> draw_tile(seat, 1, drawn_tile, to_aside)
                 |> draw_tile(seat, num - 1, tile_spec, to_aside)
               end
-            length(state.wall) >= 1 ->
+            state.wall_length >= 1 ->
               # move the last tile of the wall to the dead wall
               # then draw the last tile of the dead wall
-              # TODO might be kind of expensive to take wall length every turn?
-              wall_parity = rem(length(state.wall), 2)
+              wall_parity = rem(state.wall_length, 2)
               {wall, [tile]} = cond do
                 wall_parity == 1        -> Enum.split(state.wall, -1)
-                length(state.wall) == 1 -> {[], state.wall}
+                state.wall_length == 1 -> {[], state.wall}
                 true                    -> with {wall, [tile1, tile2]} <- Enum.split(state.wall, -2) do {wall ++ [tile2], [tile1]} end
               end
-              # IO.inspect({wall_parity, length(state.wall), state.dead_wall_index, Enum.take(state.wall, -6), state.dead_wall, state.revealed_tiles, get_revealed_tiles(state)})
-              dead_wall_length = length(state.dead_wall)
-              dead_wall = if rem(dead_wall_length, 2) == 0 do
+              # IO.inspect({wall_parity, state.wall_length, state.dead_wall_index, Enum.take(state.wall, -6), state.dead_wall, state.revealed_tiles, get_revealed_tiles(state)})
+              dead_wall = if rem(state.dead_wall_length, 2) == 0 do
                 [tile | state.dead_wall]
               else List.insert_at(state.dead_wall, 1, tile) end
               # shifted_pos = if even, -2; if odd, 0
@@ -213,9 +211,11 @@ defmodule RiichiAdvanced.GameState.Actions do
               state
               |> Map.put(:wall, wall)
               |> Map.put(:dead_wall, dead_wall)
+              |> Map.put(:wall_length, state.wall_length - 1)
+              |> Map.put(:dead_wall_length, state.dead_wall_length + 1)
               |> draw_tile(seat, num, tile_spec, to_aside)
               # also need to shift revealed tiles that are on the edge but only if they are in the wall (not dead wall)
-              |> Map.update!(:revealed_tiles, fn tiles -> Enum.map(tiles, &if is_integer(&1) and &1 < 0 and &1+dead_wall_length == shift_pos do &1+shift_amt else &1 end) end)
+              |> Map.update!(:revealed_tiles, fn tiles -> Enum.map(tiles, &if is_integer(&1) and &1 < 0 and &1+state.dead_wall_length == shift_pos do &1+shift_amt else &1 end) end)
             true ->
               # both walls are exhausted, draw nothing
               IO.puts("#{seat} tried to draw a nil tile!")
@@ -229,6 +229,8 @@ defmodule RiichiAdvanced.GameState.Actions do
             state
             |> Map.put(:wall, state.wall ++ wall_tile)
             |> Map.put(:dead_wall, dead_wall)
+            |> Map.put(:wall_length, state.wall_length + 1)
+            |> Map.put(:dead_wall_length, state.dead_wall_length - 1)
             |> draw_tile(seat, num, tile_spec, to_aside)
           else
             IO.puts("#{seat} tried to draw a nil tile!")
@@ -247,7 +249,7 @@ defmodule RiichiAdvanced.GameState.Actions do
             state
             |> Map.put(:wall_index, wall_index)
             |> draw_tile(seat, num, nil, to_aside)
-          else # TODO should we check tile != nil here?
+          else
             # if we're drawing a dead wall tile, replace it with an empty undrawable tile
             state = if is_integer(tile_name) and tile != nil do
               Map.update!(state, :dead_wall, &List.replace_at(&1, tile_name, Utils.add_attr(:"2x", ["_skip_draw"])))
@@ -280,7 +282,7 @@ defmodule RiichiAdvanced.GameState.Actions do
         state = trigger_event(state, "after_draw", %{seat: seat})
 
         # update playable_indices
-        GenServer.cast(self(), :calculate_playable_indices)
+        GenServer.cast(self(), {:calculate_playable_indices, seat, false})
 
         # update closest american hands
         state = if state.ruleset == "american" do
@@ -308,7 +310,7 @@ defmodule RiichiAdvanced.GameState.Actions do
       end
     else
       # update playable_indices
-      GenServer.cast(self(), :calculate_playable_indices)
+      GenServer.cast(self(), {:calculate_playable_indices, seat, false})
       state
     end
   end
@@ -595,7 +597,7 @@ defmodule RiichiAdvanced.GameState.Actions do
         match_definitions = Rules.translate_match_definitions(state.rules_ref, Enum.at(opts, 1, []))
         tile_behavior = state.players[context.seat].tile_behavior
         Enum.count(hand_calls, fn {hand, calls} -> Match.match_hand(hand, calls, match_definitions, tile_behavior) end)
-      ["tiles_in_wall" | _opts] -> length(state.wall) - state.wall_index
+      ["tiles_in_wall" | _opts] -> state.wall_length - state.wall_index
       ["num_discards" | _opts] -> length(state.players[context.seat].discards)
       ["num_passed_discards" | _opts] -> length(state.players[context.seat].pond)
       ["num_aside" | _opts] -> length(state.players[context.seat].aside)
@@ -653,9 +655,10 @@ defmodule RiichiAdvanced.GameState.Actions do
           [] -> 0
           [{hand, calls} | _] ->
             hand = hand ++ Enum.flat_map(calls, &Utils.call_to_tiles/1)
+            tile_behavior = %{state.players[context.seat].tile_behavior | aliases: %{}, mappings: %{}, uuid: Ecto.UUID.generate()}
             if dora_indicator != nil do
-              doras = Map.get(Rules.get(state.rules_ref, "dora_indicators", %{}), Utils.tile_to_string(dora_indicator), []) |> Enum.map(&Utils.to_tile/1)
-              Utils.count_tiles(hand, doras, state.players[context.seat].tile_behavior)
+              doras = Map.get(Rules.get(state.rules_ref, :dora_indicators, %{}), Utils.strip_attrs(dora_indicator), [])
+              Utils.count_tiles(hand, doras, tile_behavior)
             else 0 end
         end
       ["count_reverse_dora" | opts] ->
@@ -664,9 +667,10 @@ defmodule RiichiAdvanced.GameState.Actions do
           [] -> 0
           [{hand, calls} | _] ->
             hand = hand ++ Enum.flat_map(calls, &Utils.call_to_tiles/1)
+            tile_behavior = %{state.players[context.seat].tile_behavior | aliases: %{}, mappings: %{}, uuid: Ecto.UUID.generate()}
             if dora_indicator != nil do
-              doras = Map.get(Rules.get(state.rules_ref, "reverse_dora_indicators", %{}), Utils.tile_to_string(dora_indicator), []) |> Enum.map(&Utils.to_tile/1)
-              Utils.count_tiles(hand, doras, state.players[context.seat].tile_behavior)
+              doras = Map.get(Rules.get(state.rules_ref, :reverse_dora_indicators, %{}), Utils.strip_attrs(dora_indicator), [])
+              Utils.count_tiles(hand, doras, tile_behavior)
             else 0 end
         end
       ["dice" | _opts] -> Enum.sum(state.dice)
@@ -1025,6 +1029,7 @@ defmodule RiichiAdvanced.GameState.Actions do
         hand: player.hand ++ player.draw,
         draw: [],
         status: MapSet.delete(player.status, "_awaiting_charleston"),
+        cache: %{player.cache | playable_indices: []},
       } end)
       all_src_targets = state.available_seats
       |> Enum.reject(fn seat -> Enum.empty?(state.marking[seat]) end)
@@ -1610,7 +1615,9 @@ defmodule RiichiAdvanced.GameState.Actions do
         "add_honba"             -> Map.update!(state, :honba, & &1 + interpret_amount(state, context, Enum.at(opts, 0, 1)))
         "subtract_honba"        -> Map.update!(state, :honba, & &1 - interpret_amount(state, context, Enum.at(opts, 0, 1)))
         "reveal_hand"           -> update_player(state, context.seat, fn player -> %{ player | hand_revealed: true } end)
-        "reveal_other_hands"    -> update_all_players(state, fn seat, player -> %{ player | hand_revealed: player.hand_revealed or seat != context.seat } end)
+        "conceal_hand"          -> update_player(state, context.seat, fn player -> %{ player | hand_revealed: false } end)
+        "reveal_other_hands"    -> update_all_players(state, fn seat, player -> if seat != context.seat do %{ player | hand_revealed: true } else player end end)
+        "conceal_other_hands"   -> update_all_players(state, fn seat, player -> if seat != context.seat do %{ player | hand_revealed: false } else player end end)
         "discard_draw"          ->
           if not state.log_seeking_mode and not state.log_loading_mode do
             GenServer.cast(self(), {:play_tile, context.seat, length(state.players[context.seat].hand)})
@@ -1852,6 +1859,7 @@ defmodule RiichiAdvanced.GameState.Actions do
                 "hand" -> update_in(state.players[context.seat].hand, &add_attr_matching(&1, attrs, tile_specs, tile_behavior))
                 "draw" -> update_in(state.players[context.seat].draw, &add_attr_matching(&1, attrs, tile_specs, tile_behavior))
                 "calls" -> update_in(state.players[context.seat].calls, &Enum.map(&1, fn {name, call} -> {name, add_attr_matching(call, attrs, tile_specs, tile_behavior)} end))
+                "flowers" -> update_in(state.players[context.seat].calls, &Enum.map(&1, fn {name, call} -> {name, if name in Riichi.flower_names() do add_attr_matching(call, attrs, tile_specs, tile_behavior) else call end} end))
                 "aside" -> update_in(state.players[context.seat].aside, &add_attr_matching(&1, attrs, tile_specs, tile_behavior))
                 "last_discard" -> update_winning_tile(state, context.seat, :discard, fn tile -> add_attr_matching([tile], attrs, tile_specs, tile_behavior) |> Enum.at(0) end)
                 "last_called_tile" -> update_winning_tile(state, context.seat, :call, fn tile -> add_attr_matching([tile], attrs, tile_specs, tile_behavior) |> Enum.at(0) end)
@@ -1874,6 +1882,7 @@ defmodule RiichiAdvanced.GameState.Actions do
                 "hand" -> update_in(state.players[context.seat].hand, &remove_attr_matching(&1, attrs, tile_specs, tile_behavior))
                 "draw" -> update_in(state.players[context.seat].draw, &remove_attr_matching(&1, attrs, tile_specs, tile_behavior))
                 "calls" -> update_in(state.players[context.seat].calls, &Enum.map(&1, fn {name, call} -> {name, remove_attr_matching(call, attrs, tile_specs, tile_behavior)} end))
+                "flowers" -> update_in(state.players[context.seat].calls, &Enum.map(&1, fn {name, call} -> {name, if name in Riichi.flower_names() do remove_attr_matching(call, attrs, tile_specs, tile_behavior) else call end} end))
                 "aside" -> update_in(state.players[context.seat].aside, &remove_attr_matching(&1, attrs, tile_specs, tile_behavior))
                 "last_discard" -> update_winning_tile(state, context.seat, :discard, fn tile -> remove_attr_matching([tile], attrs, tile_specs, tile_behavior) |> Enum.at(0) end)
                 "last_called_tile" -> update_winning_tile(state, context.seat, :call, fn tile -> remove_attr_matching([tile], attrs, tile_specs, tile_behavior) |> Enum.at(0) end)
@@ -1897,8 +1906,9 @@ defmodule RiichiAdvanced.GameState.Actions do
               update_player(state, context.seat, &%{ &1 | draw: List.update_at(&1.draw, ix - hand_len, fn t -> Utils.add_attr(t, attrs) end) })
           end
         "add_attr_tagged"   ->
-          tag = Enum.at(opts, 0, "missing_tag")
-          tagged = Map.get(state.tags, tag, MapSet.new())
+          tags = List.wrap(Enum.at(opts, 0, []))
+          tagged = Enum.map(tags, &Map.get(state.tags, &1, MapSet.new()))
+          tagged = if Enum.empty?(tagged) do [] else Enum.reduce(tagged, &MapSet.intersection/2) end
           attrs = List.wrap(Enum.at(opts, 1, []))
           # update every zone i guess
           state = update_in(state.wall, &add_attr_tagged(&1, attrs, tagged))
@@ -1915,8 +1925,9 @@ defmodule RiichiAdvanced.GameState.Actions do
           end
           state
         "remove_attr_tagged"   ->
-          tag = Enum.at(opts, 0, "missing_tag")
-          tagged = Map.get(state.tags, tag, MapSet.new())
+          tags = List.wrap(Enum.at(opts, 0, []))
+          tagged = Enum.map(tags, &Map.get(state.tags, &1, MapSet.new()))
+          tagged = if Enum.empty?(tagged) do [] else Enum.reduce(tagged, &MapSet.intersection/2) end
           attrs = List.wrap(Enum.at(opts, 1, []))
           # update every zone i guess
           state = update_in(state.wall, &remove_attr_tagged(&1, attrs, tagged))
@@ -1956,14 +1967,34 @@ defmodule RiichiAdvanced.GameState.Actions do
           end) |> Utils.strip_attrs() |> MapSet.new()
           state = Map.update!(state, :tags, fn tags -> Map.update(tags, tag, tiles, &MapSet.union(&1, tiles)) end)
           state
+        "tag_tiles_aliases"             ->
+          tile_behavior = state.players[context.seat].tile_behavior
+          tag = Enum.at(opts, 0, "missing_tag")
+          tiles = List.wrap(Enum.at(opts, 1, [:"1x"]))
+          |> Enum.flat_map(&case &1 do
+            "last_discard" -> if get_last_discard_action(state) != nil do [get_last_discard_action(state).tile] else [] end
+            "scryed_tiles" -> get_scryed_tiles(state, context.seat)
+            "last_scryed_tile" -> Enum.take(get_scryed_tiles(state, context.seat), -1)
+            "draw" -> state.players[context.seat].draw
+            "all" ->
+              visible_tiles = tile_behavior.tile_freqs |> Map.keys()
+              aliased_tiles = tile_behavior.aliases |> Map.keys()
+              visible_tiles ++ aliased_tiles
+            _ -> [from_named_tile(state, context, &1)]
+          end)
+          aliases = for {tile, attrs_aliases} <- tile_behavior.aliases,
+                        Utils.has_matching_tile?([tile], tiles, tile_behavior),
+                        tile2 <- Map.get(attrs_aliases, [], MapSet.new()),
+                        do: tile2
+          tiles = MapSet.new(Utils.strip_attrs(tiles ++ aliases))
+          state = Map.update!(state, :tags, fn tags -> Map.update(tags, tag, tiles, &MapSet.union(&1, tiles)) end)
+          state
         "tag_dora"              ->
           tag = Enum.at(opts, 0, "missing_tag")
           named_tile = Enum.at(opts, 1, -1)
           dora_indicator = from_named_tile(state, context, named_tile)
-          dora_indicators_map = Rules.get(state.rules_ref, "dora_indicators", %{})
-          doras = Map.get(dora_indicators_map, Utils.tile_to_string(dora_indicator), [])
-          |> Enum.map(&Utils.to_tile/1)
-          |> MapSet.new()
+          dora_indicators_map = Rules.get(state.rules_ref, :dora_indicators, %{})
+          doras = Map.get(dora_indicators_map, Utils.strip_attrs(dora_indicator), MapSet.new())
           state = Map.update!(state, :tags, fn tags -> Map.update(tags, tag, doras, &MapSet.union(&1, doras)) end)
           state
         "untag_tiles"           ->
@@ -2025,10 +2056,14 @@ defmodule RiichiAdvanced.GameState.Actions do
         "charleston_right" -> do_charleston(state, :shimocha, context.seat)
         "shift_tile_to_dead_wall" -> 
           amount = interpret_amount(state, context, Enum.at(opts, 0, 1))
-          {wall, tiles} = Enum.split(state.wall, -amount)
-          state
-          |> Map.put(:wall, wall)
-          |> Map.put(:dead_wall, tiles ++ state.dead_wall)
+          if amount > 0 do
+            {wall, tiles} = Enum.split(state.wall, -amount)
+            state
+            |> Map.put(:wall, wall)
+            |> Map.put(:dead_wall, tiles ++ state.dead_wall)
+            |> Map.put(:wall_length, state.wall_length - amount)
+            |> Map.put(:dead_wall_length, state.dead_wall_length + amount)
+          else state end
         "resume_deferred_actions" -> resume_deferred_actions(state)
         "cancel_deferred_actions" -> update_all_players(state, fn _seat, player -> %{ player | deferred_context_actions: [] } end)
         "recalculate_buttons" -> Buttons.recalculate_buttons(state, Enum.at(opts, 0, 0))
@@ -2641,7 +2676,7 @@ defmodule RiichiAdvanced.GameState.Actions do
             IO.puts("Clearing choices for all seats")
           end
           state = update_all_players(state, fn _seat, player -> %{ player | choice: nil } end)
-          GenServer.cast(self(), :calculate_playable_indices) # need to newly calculate playable indices
+          GenServer.cast(self(), {:calculate_playable_indices, state.turn, true}) # need to newly calculate playable indices
           state = broadcast_state_change(state, false)
           state
         else state end
@@ -2662,16 +2697,15 @@ defmodule RiichiAdvanced.GameState.Actions do
     end
   end
 
-  # TODO this argument list is stupid, need to refactor it to a map
-  def submit_actions(state, seat, choice_name, actions, call_choice \\ nil, called_tile \\ nil, saki_card \\ nil, declared_yakus \\ nil) do
+  def submit_choice(state, seat, choice) do
     player = state.players[seat]
-    if state.game_active and (player.choice == nil or player.choice.name == choice_name) do
+    if state.game_active and (player.choice == nil or player.choice.name == choice.name) do
       if Debug.debug_actions() do
-        IO.puts("Submitting choice for #{seat}: #{choice_name}, #{inspect(actions)}")
+        IO.puts("Submitting choice for #{seat}: #{choice.name}, #{inspect(choice.chosen_actions)}")
       end
 
-      {called_tile, call_choice, call_choices} = if called_tile == nil and call_choice == nil and declared_yakus == nil and player.button_choices != nil do
-        button_choice = Map.get(player.button_choices, choice_name, nil)
+      {called_tile, call_choice, call_choices} = if choice.chosen_called_tile == nil and choice.chosen_call_choice == nil and choice.chosen_yaku == nil and player.button_choices != nil do
+        button_choice = Map.get(player.button_choices, choice.name, nil)
         case button_choice do
           {:call, call_choices} ->
             flattened_call_choices = call_choices |> Map.values() |> Enum.concat()
@@ -2679,48 +2713,48 @@ defmodule RiichiAdvanced.GameState.Actions do
               # if there's only one choice, automatically choose it
               {called_tile, [call_choice]} = Enum.max_by(call_choices, fn {_tile, choices} -> length(choices) end)
               if Debug.debug_actions() do
-                IO.puts("Submitting actions due to there being only one call choice for #{seat}: #{inspect(actions)}")
+                IO.puts("Submitting actions due to there being only one call choice for #{seat}: #{inspect(choice.chosen_actions)}")
               end
               {called_tile, call_choice, call_choices}
             else {nil, nil, call_choices} end
           :declare_yaku -> {nil, nil, :declare_yaku}
           _ -> {nil, nil, nil}
         end
-      else {called_tile, call_choice, nil} end
+      else {choice.chosen_called_tile, choice.chosen_call_choice, nil} end
 
-      if called_tile == nil and call_choice == nil and saki_card == nil and declared_yakus == nil and call_choices != nil do
+      if called_tile == nil and call_choice == nil and call_choices != nil and choice.chosen_saki_card == nil and choice.chosen_yaku == nil do
         case call_choices do
           :declare_yaku ->
             # show declare yaku 
-            state = update_player(state, seat, &%{ &1 | declared_yaku: [], choice: %Choice{ name: choice_name } })
+            state = update_player(state, seat, &%{ &1 | declared_yaku: [], choice: %Choice{ name: choice.name } })
             notify_ai_declare_yaku(state, seat)
             state
           _ ->
             # show call choice buttons
-            # clicking them will call submit_actions again, but with the optional parameters included
+            # clicking them will call submit_choice again, but with the optional parameters included
             if Debug.debug_actions() do
-              IO.puts("Showing call buttons for #{seat}: #{inspect(actions)}")
+              IO.puts("Showing call buttons for #{seat}: #{inspect(choice.chosen_actions)}")
             end
-            state = update_player(state, seat, &%{ &1 | call_buttons: call_choices, choice: %Choice{ name: choice_name } })
+            state = update_player(state, seat, &%{ &1 | call_buttons: call_choices, choice: %Choice{ name: choice.name } })
             notify_ai_call_buttons(state, seat)
             state
         end
       else
         # log the button press
-        state = case choice_name do
+        state = case choice.name do
           "skip" -> state
           "play_tile" -> state
           _ ->
             data = cond do
-              saki_card != nil -> %{choice: saki_card}
+              choice.chosen_saki_card != nil -> %{choice: choice.chosen_saki_card}
               call_choice != nil -> %{call_choice: call_choice, called_tile: called_tile}
               true -> %{}
             end
-            Log.add_button_press(state, seat, choice_name, data)
+            Log.add_button_press(state, seat, choice.name, data)
         end
         # set choice now that a choice has been made
-        state = update_player(state, seat, &%{ &1 | choice: %Choice{ name: choice_name, chosen_actions: actions, chosen_called_tile: called_tile, chosen_call_choice: call_choice, chosen_saki_card: saki_card } })
-        state = if choice_name != "skip" do update_player(state, seat, &%{ &1 | deferred_context_actions: [] }) else state end
+        state = update_player(state, seat, &%{ &1 | choice: %{choice | chosen_called_tile: called_tile, chosen_call_choice: call_choice}})
+        state = if choice.name != "skip" do update_player(state, seat, &%{ &1 | deferred_context_actions: [] }) else state end
         evaluate_choices(state)
       end
     else state end

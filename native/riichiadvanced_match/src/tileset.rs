@@ -44,8 +44,8 @@ pub fn check_tile_match((p2, battrs2): &Tile, (p1, battrs1): &Tile) -> bool {
 // pub fn check_equivalence(l: Tile, r: Tile, aliases: Aliases) -> bool {
 //   _check_equivalence(&l, &r, &aliases)
 // }
-// check whether l and r are the same tile and that l has all of r's aliases
-// more importantly, checks that for all aliases as well
+// check whether l and r are the same tile and that l has all of r's attrs
+// more importantly, checks that for all aliases of l as well
 // you can think of this as checking l >= r
 pub fn _check_equivalence(l: &Tile, r: &Tile, aliases: &Aliases) -> bool {
   if l == r || check_tile_match(l, r) { return true; }
@@ -88,6 +88,9 @@ pub fn _subtract_check_attrs(l: &[Tile], r: &[Tile], aliases: &Aliases) -> Optio
   if l.is_empty() { return None; }
   let (masks, col_mask) = compute_attr_masks(l, r, aliases);
   n_rooks::_solve_n_rooks(&masks, col_mask, r.len() as u8)
+  // let ret = n_rooks::_solve_n_rooks(&masks, col_mask, r.len() as u8);
+  // println!("{:?} - {:?} = {:?}", &crate::encode::decode_tiles_no_attrs(l), &crate::encode::decode_tiles_no_attrs(r), ret);
+  // ret
 }
 
 #[rustler::nif]
@@ -188,7 +191,7 @@ pub fn _subtract(
 }
 pub fn __subtract(
   hand: &TileSet, group: &TileSet,
-  aliases: &Aliases, mapping: &Mapping,
+  aliases: &Aliases, _mapping: &Mapping,
   joker_tiles: &HashSet<Tile>
 ) -> Option<TileSet> {
   if group.attrs.len() > hand.attrs.len() {
@@ -225,9 +228,6 @@ pub fn __subtract(
     let unmatched = group_hash / gcd;
     gcd *= Hash::gcd(joker_hash, unmatched)
   } else {
-    // if we care about jokers we additionally want to sort by joker power, so weaker jokers come first
-    sort_by_joker_power(&mut hand_attrs[num_nonjokers..], mapping);
-
     let num_jokers = hand_attrs.len() - num_nonjokers;
     let num_matching_tiles = _count_factors_fast(gcd, &group_primes);
     if num_jokers < num_group_tiles - num_matching_tiles {
@@ -252,11 +252,13 @@ pub fn __subtract(
     },
     None if num_nonjokers == hand_attrs.len() => None, // don't need to rerun with jokers if no jokers exist
     None => {
-      // implementation detail: currently subtract_check_attrs removes from the right end first
-      // so if we want jokers to be chosen last, we gotta reverse so jokers appear first in the vec
-      hand_attrs.reverse();
-      match _subtract_check_attrs(&hand_attrs, group_attrs, aliases) {
-        Some(mut indices) => {
+      let group_primes: Vec<Prime> = group_attrs.iter().map(|(p, _)| *p).collect();
+      let jokers_needed = group_attrs.len() - _count_factors_fast(gcd, &group_primes);
+      // println!("Need {:?} jokers", jokers_needed);
+      // progressively add more jokers until we can subtract
+      let mut ret = None;
+      for i in (num_nonjokers+jokers_needed)..(hand_attrs.len()+1) {
+        if let Some(mut indices) = _subtract_check_attrs(&hand_attrs[0..i], group_attrs, aliases) {
           let mut hand = TileSet{
             hash: hand.hash,
             attrs: hand_attrs,
@@ -266,11 +268,11 @@ pub fn __subtract(
           indices.sort_unstable();
           indices.dedup();
           remove_tileset_indices(&mut hand, indices, joker_tiles);
-          hand.attrs.reverse(); // undo previous reverse
-          Some(hand)
-        },
-        None => None,
+          ret = Some(hand);
+          break;
+        }
       }
+      ret
     }
   }
 }
@@ -328,7 +330,6 @@ pub fn __subtract_exhaustive(
   // if divides, no need to use jokers
   // otherwise, use jokers, but if not exhaustive, prioritize nonjokers-only if possible
   let aliases = if divides { &empty_aliases } else { aliases };
-
   match _subtract_check_attrs_exhaustive(&hand_attrs, group_attrs, aliases) {
     Some(mut indicess) => {
       indicess.sort_unstable();

@@ -15,6 +15,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
   alias RiichiAdvancedWeb.ScoringTestLive
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.GameComponents
+  import RiichiAdvancedWeb.GameModalComponents
   import RiichiAdvancedWeb.Translations
   require Logger
 
@@ -70,7 +71,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
                 <div class={"tile 1x"}></div>
               <% end %>
             <% end %>
-            <%= for {{name, call}, i} <- Enum.with_index(@display_calls) do %>
+            <%= for {name, call, _i, _j} <- @display_calls do %>
               <div class={["call", (name == "_flowers" and length(call) > 3) && "winning-flowers"]}>
                 <div class="flower-count" :if={name == "_flowers" and length(call) > 3}>&#215;<%= length(call) %></div>
                 <div class={tile |> Utils.to_tile() |> Utils.get_tile_class(-1, %{}, [])} :for={tile <- call}></div>
@@ -122,15 +123,14 @@ defmodule RiichiAdvancedWeb.TrainerLive do
             <button name="check" type="submit" :if={@hand != [] && is_nil(@correct)}><%= t(@lang, "Check") %></button>
           <% end %>
         </form>
-        <.live_component module={RiichiAdvancedWeb.WinWindowComponent}
-          id="win-window"
-          game_state={@state}
-          seat={@seat}
+        <.win_window
           lang={@lang}
-          winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)}
+          client_settings={@client_settings}
           timer={@state.timer}
+          waiting_on_timer={@waiting_on_timer}
           visible_screen={@state.visible_screen}
-          />
+          winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)}
+          yaku_hover_info={@yaku_hover_info} />
         <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
       </div>
       <div class="top-right-container">
@@ -258,16 +258,16 @@ defmodule RiichiAdvancedWeb.TrainerLive do
               else
                 Scoring.seat_scores_points(candidate, han, min_han, 0, seat, [tile], win_source)
               end
-              if allowed?, do: {tile, candidate}
+              if allowed?, do: candidate
             end
           end)
         else nil end
         if candidate != nil do
-          {wait, state} = candidate
+          state = candidate
           scoring_logic = Rules.get(state.rules_ref, "scoring_logic")
           scoring_key = Enum.find([win_button, "win"], &Map.has_key?(scoring_logic, &1))
           state = Kyoku.win(state, seat, win_source, scoring_key)
-          state = GameState.update_player(state, seat, &%{ &1 | draw: [wait] })
+          state = GameState.update_player(state, seat, &%{ &1 | draw: [state.winners[seat].winning_tile] })
           state = Map.put(state, :win_source, win_source)
           state = Map.put(state, :timer, -1)
           state = Map.put(state, :visible_screen, nil)
@@ -334,7 +334,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
         state: state,
         hand: Utils.sort_tiles(player.hand) ++ player.draw,
         calls: player.calls,
-        display_calls: RiichiAdvancedWeb.WinWindowComponent.process_calls(player.calls),
+        display_calls: process_calls(player.calls, hand_length),
         win_source: win_source,
         seat: seat,
       }
@@ -375,10 +375,6 @@ defmodule RiichiAdvancedWeb.TrainerLive do
     ScoringTestLive.handle_event(event, params, socket)
   end
 
-  def handle_event("ready_for_next_round", _assigns, socket) do
-    {:noreply, assign(socket, :state, %{socket.assigns.state | visible_screen: nil})}
-  end
-
   def handle_event("submit_check", %{"new_hand" => _}, %{assigns: %{generating: false, rules_loading: false}} = socket) do
     %{state: state, hand_length: hand_length} = socket.assigns
     socket = socket
@@ -404,7 +400,7 @@ defmodule RiichiAdvancedWeb.TrainerLive do
 
   def handle_async(:load_generated_hand, {:ok, result}, socket) do
     hand = Utils.strip_attrs(result.hand, :invisible)
-    hand_str = Utils.serialize_hand(Enum.drop(hand, -1), result.calls, Enum.take(hand, -1))
+    hand_str = Utils.serialize_hand(Enum.drop(hand, -1), result.calls, Utils.remove_attr(List.last(hand), "winning_tile"))
     socket = socket
     |> assign(result)
     |> assign(generating: false, correct: nil, minipoints: 0, hand_str: hand_str, yaku: [])

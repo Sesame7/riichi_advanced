@@ -27,7 +27,7 @@ else
   if !start_indicators > 4 do apply set_append, "revealed_tiles", -14 end
 end
 
-apply merge, "dora_indicators", %{
+apply deep_merge, "dora_indicators", %{
   "1m": ["2m"], "2m": ["3m"], "3m": ["4m"], "4m": ["5m"], "5m": ["6m"], "6m": ["7m"], "7m": ["8m"], "8m": ["9m"], "9m": ["1m"],
   "1p": ["2p"], "2p": ["3p"], "3p": ["4p"], "4p": ["5p"], "5p": ["6p"], "6p": ["7p"], "7p": ["8p"], "8p": ["9p"], "9p": ["1p"],
   "1s": ["2s"], "2s": ["3s"], "3s": ["4s"], "4s": ["5s"], "5s": ["6s"], "6s": ["7s"], "7s": ["8s"], "8s": ["9s"], "9s": ["1s"],
@@ -35,7 +35,7 @@ apply merge, "dora_indicators", %{
 }
 
 if defined("sanma") do
-  apply merge, "dora_indicators", %{"1m": ["9m"]}
+  apply deep_merge, "dora_indicators", %{"1m": ["9m"]}
 end
 
 def calculate_dora, append: true do
@@ -64,21 +64,26 @@ on before_scoring do calculate_dora end
 define_yaku extra_yaku, "Dora", ["dora", "Han"], dora >= 1
 
 # tag dora with dora tag
+def do_tag_dora do
+  if tile_revealed("$tile") do
+    tag_dora("$tag", "$tile")
+  end
+end
 on after_start do
-  if tile_revealed(-6) do tag_dora("dora", -6) end
-  if tile_revealed(-8) do tag_dora("dora", -8) end
-  if tile_revealed(-10) do tag_dora("dora", -10) end
-  if tile_revealed(-12) do tag_dora("dora", -12) end
-  if tile_revealed(-14) do tag_dora("dora", -14) end
-  if tile_revealed(-16) do tag_dora("dora", -16) end
-  if tile_revealed(-18) do tag_dora("dora", -18) end
-  if tile_revealed(-20) do tag_dora("dora", -20) end
-  if tile_revealed(-22) do tag_dora("dora", -22) end
-  if tile_revealed(-24) do tag_dora("dora", -24) end
-  if tile_revealed(-26) do tag_dora("dora", -26) end
-  if tile_revealed(-28) do tag_dora("dora", -28) end
-  if tile_revealed(-30) do tag_dora("dora", -30) end
-  if tile_revealed(-32) do tag_dora("dora", -32) end
-  if tile_revealed(-34) do tag_dora("dora", -34) end
-  if tile_revealed(-36) do tag_dora("dora", -36) end
+  do_tag_dora(%{tile: -6, tag: "dora"})
+  do_tag_dora(%{tile: -8, tag: "dora"})
+  do_tag_dora(%{tile: -10, tag: "dora"})
+  do_tag_dora(%{tile: -12, tag: "dora"})
+  do_tag_dora(%{tile: -14, tag: "dora"})
+  do_tag_dora(%{tile: -16, tag: "dora"})
+  do_tag_dora(%{tile: -18, tag: "dora"})
+  do_tag_dora(%{tile: -20, tag: "dora"})
+  do_tag_dora(%{tile: -22, tag: "dora"})
+  do_tag_dora(%{tile: -24, tag: "dora"})
+  do_tag_dora(%{tile: -26, tag: "dora"})
+  do_tag_dora(%{tile: -28, tag: "dora"})
+  do_tag_dora(%{tile: -30, tag: "dora"})
+  do_tag_dora(%{tile: -32, tag: "dora"})
+  do_tag_dora(%{tile: -34, tag: "dora"})
+  do_tag_dora(%{tile: -36, tag: "dora"})
 end

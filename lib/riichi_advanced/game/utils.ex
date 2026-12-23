@@ -2,11 +2,13 @@ defmodule RiichiAdvanced.Utils do
   alias RiichiAdvanced.Constants, as: Constants
   alias RiichiAdvanced.GameState.Rules, as: Rules
   alias RiichiAdvanced.GameState.TileBehavior, as: TileBehavior
+  alias RiichiAdvanced.Match, as: Match
   alias RiichiAdvanced.Riichi, as: Riichi
   require Logger
 
   def to_tile(tile_spec) do
     case tile_spec do
+      [tile_spec] -> Constants.to_tile()[tile_spec]
       [tile_spec | attrs] -> {Constants.to_tile()[tile_spec], attrs}
       %{"tile" => tile_spec, "attrs" => attrs} -> {Constants.to_tile()[tile_spec], attrs}
       {tile_spec, attrs} -> {Constants.to_tile()[tile_spec], attrs}
@@ -58,15 +60,21 @@ defmodule RiichiAdvanced.Utils do
   def get_attrs(_tile), do: []
 
   def add_attr(tile, []), do: tile
-  def add_attr({tile, existing_attrs}, attrs) when is_list(attrs), do: {tile, Enum.uniq(attrs ++ existing_attrs)}
+  def add_attr({tile, existing_attrs}, attrs) when is_list(attrs), do: {tile, Enum.uniq(attrs ++ existing_attrs) |> Enum.sort()}
   def add_attr({tile, existing_attrs}, attrs), do: {tile, Enum.uniq([attrs | existing_attrs])}
   def add_attr(tiles, attrs) when is_list(tiles), do: Enum.map(tiles, &add_attr(&1, attrs))
   def add_attr(tiles, attrs) when is_struct(tiles, MapSet), do: MapSet.new(tiles, &add_attr(&1, attrs))
-  def add_attr(tile, attrs), do: {tile, attrs}
+  def add_attr(tile, attrs), do: {tile, List.wrap(attrs)}
 
   def remove_attr(tile, []), do: tile
-  def remove_attr({tile, existing_attrs}, attrs) when is_list(attrs), do: construct_tile(tile, Enum.uniq(existing_attrs -- attrs))
-  def remove_attr({tile, existing_attrs}, attrs), do: construct_tile(tile, Enum.uniq(existing_attrs -- [attrs]))
+  def remove_attr({tile, existing_attrs}, attrs) do
+    attrs = List.wrap(attrs)
+    attrs = Enum.flat_map(attrs, fn
+      <<"_" <> attr>> = invis -> [attr, invis]
+      attr -> [attr, "_" <> attr]
+    end)
+    construct_tile(tile, Enum.uniq(existing_attrs -- List.wrap(attrs)))
+  end
   def remove_attr(tiles, attrs) when is_list(tiles), do: Enum.map(tiles, &remove_attr(&1, attrs))
   def remove_attr(tiles, attrs) when is_struct(tiles, MapSet), do: MapSet.new(tiles, &remove_attr(&1, attrs))
   def remove_attr(tile, _attrs), do: tile
@@ -91,7 +99,7 @@ defmodule RiichiAdvanced.Utils do
   def strip_attrs(tiles, mode) when is_struct(tiles, MapSet), do: MapSet.new(tiles, &strip_attrs(&1, mode))
   def strip_attrs(tile, _mode), do: tile
 
-  def to_salient_attrs({tile, attrs}), do: {tile, Enum.map(attrs, &String.replace_leading(&1, "_", "")) |> Enum.sort()}
+  def to_salient_attrs({tile, attrs}), do: {tile, Enum.map(attrs, &String.replace_leading(&1, "_", "")) |> Enum.uniq() |> Enum.sort()}
   def to_salient_attrs(tiles) when is_list(tiles), do: Enum.map(tiles, &to_salient_attrs(&1))
   def to_salient_attrs(tiles) when is_struct(tiles, MapSet), do: MapSet.new(tiles, &to_salient_attrs(&1))
   def to_salient_attrs(tile), do: tile
@@ -183,7 +191,6 @@ defmodule RiichiAdvanced.Utils do
     end |> Enum.sum()
   end
 
-  # TODO what about 3-player
   def next_turn(seat, iterations \\ 1) do
     iterations = rem(iterations, 4)
     next = case seat do
@@ -308,26 +315,27 @@ defmodule RiichiAdvanced.Utils do
     "brown", "pink", "black", "white", "rainbow", "transrights"
   ]
 
-  def get_tile_class(tile, i \\ -1, assigns \\ %{}, extra_classes \\ [], animate_played \\ false) do
+  def get_tile_class(tile, i \\ -1, assigns \\ %{}, extra_classes \\ []) do
     id = strip_attrs(tile)
     transparent = has_attr?(tile, ["transparent"])
     inactive = has_attr?(tile, ["inactive"])
     hidden = has_attr?(tile, ["hidden"]) and not Map.get(assigns, :reveal_hidden_tiles, false)
     dora = has_attr?(tile, ["dora"])
+    dora2 = has_attr?(tile, ["dora2"])
+    dora3 = has_attr?(tile, ["dora3"])
+    dora4 = has_attr?(tile, ["dora4"])
+    dora5 = has_attr?(tile, ["dora5"])
     shadow = has_attr?(tile, ["shadow"])
     highlight = has_attr?(tile, ["highlight"])
-    last_sideways = has_attr?(tile, ["last_sideways"])
     reversed = transparent and id == :"1x"
     id = if reversed do strip_attrs(tile) else id end
-    facedown = has_attr?(tile, ["facedown"]) and not (Map.get(assigns, :your_hand?, true) and Map.get(assigns, :hover_index, nil) == i)
+    facedown = has_attr?(tile, ["facedown"])
     concealed = has_attr?(tile, ["concealed"])
     not_visible = (facedown or concealed) and not Map.get(assigns, :your_hand?, true) # i.e. send 1x to other players
     anim = has_attr?(tile, ["anim"])
-    played = animate_played and Map.get(assigns, :your_hand?, true) and i != nil and Map.get(assigns, :preplayed_index, nil) == i
     sideways = i != nil and i == Map.get(assigns, :riichi_index, nil) or has_attr?(tile, ["sideways"])
     just_played = Map.get(assigns, :just_discarded?, false) and Map.has_key?(assigns, :pond) and i != nil and i == length(assigns.pond) - 1
     riichi = Map.has_key?(assigns, :riichi_index) and i != nil and i == assigns.riichi_index
-    selected = Map.has_key?(assigns, :selected_index) and i != nil and i == assigns.selected_index
     number_class = case Riichi.to_num(tile) do
       1 -> ["one"]
       2 -> ["two"]
@@ -357,26 +365,29 @@ defmodule RiichiAdvanced.Utils do
       inactive && "inactive",
       hidden && "hidden",
       dora && "dora",
+      (dora2 and not shadow) && "dora dora2",
+      (dora3 and not shadow) && "dora dora3",
+      (dora4 and not shadow) && "dora dora4",
+      (dora5 and not shadow) && "dora dora5",
       (shadow and not dora) && "dora shadow",
       highlight && "highlight",
-      last_sideways && "last-sideways",
       reversed && "reversed",
       anim && "anim",
-      played && "played",
+      (i != nil and Map.get(assigns, :selected_index) == i) && "selected",
       sideways && "sideways",
       just_played && "just-played",
       riichi && "sideways",
-      selected && "selected",
     ] ++ extra_classes ++ number_class ++ color_classes
     |> Enum.reject(& &1 == false)
   end
 
-  def call_to_tiles({_name, call}, replace_am_jokers \\ false) do
+  def call_to_tiles({_name, call}, remove_jokers \\ false) do
     tiles = remove_attr(call, ["_facedown"])
-    if replace_am_jokers and has_matching_tile?(tiles, [:"1j"]) do
-      # replace all american jokers with the nonjoker tile
-      nonjoker = Enum.find(tiles, &not same_tile(&1, :"1j")) |> strip_attrs()
-      Enum.map(tiles, fn t -> if same_tile(t, :"1j") do nonjoker else t end end)
+    if remove_jokers and Enum.any?(tiles, &Riichi.is_joker?/1) do
+      # replace all jokers with the nonjoker tile
+      nonjoker = Enum.find(tiles, &not Riichi.is_joker?(&1)) |> strip_attrs()
+      Enum.map(tiles, fn t -> if Riichi.is_joker?(t) do nonjoker else t end end)
+      # TODO this could be written better
     else tiles end
   end
 
@@ -388,7 +399,7 @@ defmodule RiichiAdvanced.Utils do
     else
       # don't pass tile_behavior to has_matching_tile?/3 here
       # so that we only get exact matches for the joker tile
-      non_joker_tiles = Enum.reject(tiles, &has_matching_tile?([&1], joker_tiles))
+      non_joker_tiles = Enum.reject(tiles, &has_matching_tile?(joker_tiles, [&1]))
       has_joker = length(non_joker_tiles) < length(tiles)
       has_nonjoker = length(non_joker_tiles) > 0
       default_tile = Enum.at(non_joker_tiles, -1, Enum.at(tiles, 0))
@@ -585,6 +596,19 @@ defmodule RiichiAdvanced.Utils do
     end
   end
 
+  def add_yaku_values(value1, value2) do
+    # fallback: get the first unit of the first side that has a unit attached
+    default_unit = cond do is_list(value1) -> Enum.at(value1, 1); is_list(value2) -> Enum.at(value2, 1); true -> "" end
+    # coerce both to list form
+    value1 = if is_list(value1) do value1 else [value1, default_unit] end
+    value2 = if is_list(value2) do value2 else [value2, default_unit] end
+    order = Enum.drop_every(value1 ++ value2, 2) |> Enum.uniq()
+    for [amt, unit] <- Enum.chunk_every(value1, 2) ++ Enum.chunk_every(value2, 2), reduce: %{} do
+      ret -> Map.update(ret, unit, amt, &amt + &1)
+    end
+    |> Enum.sort_by(fn {unit, _amt} -> Enum.find_index(order, & &1 == unit) end)
+    |> Enum.flat_map(fn {unit, amt} -> [try_integer(amt), unit] end)
+  end
   # get_from_points_list([2, "Han", 1, "Shuugi"], "Han") == 2
   def get_from_points_list(points_list, point_name) do
     ix = Enum.find_index(points_list, & &1 == point_name)
@@ -660,6 +684,7 @@ defmodule RiichiAdvanced.Utils do
       Enum.map_join(tiles, fn
         {id, []} when length(id) > 1 -> "(#{serialize_tile(id, suit)})"
         {id, []} -> serialize_tile(id, suit)
+        {id, attrs} when length(id) > 1 -> "#{serialize_tile(id, suit) |> String.replace_suffix(")", "")}@#{Enum.join(attrs, "&")})"
         {id, attrs} -> "(#{serialize_tile(id, suit)}@#{Enum.join(attrs, "&")})"
         id when length(id) > 1 -> "(#{serialize_tile(id, suit)})"
         id -> serialize_tile(id, suit)
@@ -699,12 +724,15 @@ defmodule RiichiAdvanced.Utils do
         delimiter = Enum.at(@call_dirs, delimiter_ix)
         seat = Enum.at(@call_seats, delimiter_ix) |> Atom.to_string()
         case String.split(name_call, delimiter, trim: true) do
-          [name, call] ->
-            [called_tile | call_choice] = _deserialize_hand(call)
-            ret = Map.get(buttons[name], "call_style", %{})
-            |> Map.get(seat, 0..length(call_choice))
-            |> style_call(call_choice, called_tile)
-            [{name, ret}]
+          [name, call] when is_map_key(buttons, name) ->
+            case _deserialize_hand(call) do
+              [] -> []
+              [called_tile | call_choice] ->
+                ret = Map.get(buttons[name], "call_style", %{})
+                |> Map.get(seat, 0..length(call_choice))
+                |> style_call(call_choice, called_tile)
+                [{name, ret}]
+            end
           _ -> 
             Logger.error("parse_hand_notation: failed to parse call #{inspect(name_call)}")
             []
@@ -734,5 +762,189 @@ defmodule RiichiAdvanced.Utils do
     |> Enum.filter(&is_tile/1)
     |> Enum.map(&to_tile/1)
     |> sort_tiles()
+  end
+
+  def index_separated_hand(hand) do
+    {ret, _} = for tile <- hand, reduce: {[], 0} do
+      {ret, i} -> {[{tile, i} | ret], if tile != :"7x" do i + 1 else i end}
+    end
+    Enum.reverse(ret)
+  end
+
+  def get_hovered_yaku_highlights(winner, split_defns, standard_targets, other_hand, other_calls) do
+    winning_tile = winner.winning_tile
+    orig_hand = winner.player.hand
+    orig_calls = winner.nonflower_calls
+    orig_flowers = winner.flowers
+    tile_behavior = winner.player.tile_behavior
+    tile_behavior = update_in(tile_behavior.attrs, &MapSet.put(&1, "displayed"))
+
+    {standard_hand, standard_calls} = for target <- standard_targets, reduce: {[], []} do
+      {hand, calls} -> case target do
+        "hand" -> {hand ++ orig_hand, calls}
+        "calls" -> {hand, calls ++ orig_calls}
+        "winning_tile" -> {hand ++ [winning_tile], calls}
+        "last_discard" -> {hand ++ if winner.win_source == :discard do [winning_tile] else [] end, calls}
+        "last_called_tile" -> {hand ++ if winner.win_source == :call do [winning_tile] else [] end, calls}
+        "draw" -> {hand ++ if winner.win_source == :draw do [winning_tile] else [] end, calls}
+        "flowers" -> {hand, calls ++ orig_flowers}
+      end
+    end
+
+    # add "displayed" attribute to all tiles we're displaying
+    standard_hand = standard_hand |> add_attr("displayed")
+    standard_calls = standard_calls |> Enum.map(fn {name, call} -> {name, call |> add_attr("displayed")} end)
+    orig_hand = orig_hand |> add_attr("displayed")
+    orig_calls = orig_calls |> Enum.map(fn {name, call} -> {name, call |> add_attr("displayed")} end)
+    orig_flowers = orig_flowers |> Enum.map(fn {name, call} -> {name, call |> add_attr("displayed")} end)
+    orig_flowers_calls = orig_flowers ++ orig_calls
+    unused_winning_tile = if not Enum.any?(~w"winning_tile last_discard last_called_tile draw", & &1 in standard_targets) do [winning_tile] else [] end
+    {unused_hand, unused_calls} = {(orig_hand ++ unused_winning_tile) -- standard_hand, orig_flowers_calls -- standard_calls}
+    # construct a map that lets us go from winning hand indices to separated hand indices
+    smt_hand = winner.smt_hand |> to_salient_attrs() |> add_attr("displayed")
+    # |> IO.inspect(label: "smt_hand", charlists: :as_lists, limit: :infinity)
+    separated_hand = (Enum.reject(winner.separated_hand, & &1 == :"7x") ++ [winner.arranged_winning_tile]) |> to_salient_attrs() |> add_attr("displayed")
+    # |> IO.inspect(label: "separated_hand", charlists: :as_lists, limit: :infinity)
+    {_, separate_map} = for {tile, i} <- Enum.with_index(smt_hand), reduce: {separated_hand, %{}} do
+      {separated_hand, acc} ->
+        j = Enum.find_index(separated_hand, &same_tile(tile, &1))
+        {List.replace_at(separated_hand, j, nil), Map.put(acc, i, j)}
+    end
+    # separate_map |> IO.inspect(label: "separate_map", charlists: :as_lists, limit: :infinity)
+
+    hand = standard_hand ++ other_hand
+    calls = standard_calls ++ other_calls
+    # {hand, calls} |> IO.inspect(label: "Start", charlists: :as_lists, limit: :infinity)
+
+    Enum.map(split_defns, fn {highlight, rest} ->
+      # highlight |> IO.inspect(label: "Removing highlight", charlists: :as_lists, limit: :infinity)
+      Enum.flat_map(highlight, &Match.remove_match_definition(hand, calls, &1, tile_behavior))
+      |> case do
+        [] -> nil
+        result ->
+          if Enum.all?(rest, &is_binary/1) do # all keywords
+            # result |> IO.inspect(label: "Returning result", charlists: :as_lists, limit: :infinity)
+            Enum.at(result, 0)
+          else
+            Enum.find(result, fn [remaining_hand | remaining_calls] ->
+              # restore call names in remaining_calls
+              remaining_calls = for call <- remaining_calls do
+                Enum.find(orig_flowers_calls, fn {_name, tiles} -> sort_tiles(tiles) == call end)
+              end
+              |> Enum.reject(&is_nil/1)
+              # [remaining_hand | remaining_calls] |> IO.inspect(label: "Remaining", charlists: :as_lists, limit: :infinity)
+              # rest |> IO.inspect(label: "Matching rest", charlists: :as_lists, limit: :infinity)
+              # try to match rest with the remainder
+              Match.match_hand(remaining_hand, remaining_calls, rest, tile_behavior)
+              # |> IO.inspect(label: "Result", charlists: :as_lists, limit: :infinity)
+            end)
+          end
+          |> case do
+            nil -> nil
+            [remaining_hand | remaining_calls] ->
+              # restore call names in remaining_calls
+              remaining_calls = for call <- remaining_calls do
+                Enum.find(orig_flowers_calls, fn {_name, tiles} -> sort_tiles(tiles) == call end)
+              end
+              |> Enum.reject(&is_nil/1)
+
+              remaining_hand = remaining_hand ++ unused_hand
+              remaining_calls = remaining_calls ++ unused_calls
+              # {remaining_hand, remaining_calls} |> IO.inspect(label: "Result after removal", charlists: :as_lists, limit: :infinity)
+
+              # prepare orig_hand and orig_calls for lookup below
+              hand_length = length(orig_hand) + Enum.sum(Enum.map(winner.arranged_calls, fn {_name, call} -> length(call) end))
+              hand = orig_hand |> Enum.with_index() |> Enum.reverse([{winning_tile, winner.hand_tile_count}]) # reverse to find the last instance in hand
+              flowers = orig_flowers |> Enum.with_index()
+              calls = [nil | orig_calls] |> Enum.with_index() |> Enum.drop(1) # flowers are call index 0, so skip index 0
+
+              # convert into indices for separated hand/calls
+              # {hand, flowers, calls} |> IO.inspect(label: "Looking up here", charlists: :as_lists, limit: :infinity)
+              {_, hand_ixs} = for tile <- remaining_hand, reduce: {hand, []} do
+                {hand, ixs} ->
+                  case Enum.find_index(hand, fn {tile2, _i} -> tile2 == tile end) do
+                    nil -> {hand, ixs}
+                    pos ->
+                      {{_, ix}, hand} = List.pop_at(hand, pos)
+                      {hand, [ix | ixs]}
+                  end
+              end
+              {_, _, flower_ixs, call_ixs} = for call <- remaining_calls, reduce: {flowers, calls, [], []} do
+                {flowers, calls, f_ixs, c_ixs} ->
+                  case Enum.find_index(calls, fn {call2, _i} -> call2 == call end) do
+                    nil ->
+                      case Enum.find_index(flowers, fn {call2, _i} -> call2 == call end) do
+                        nil -> {flowers, calls, f_ixs, c_ixs}
+                        pos ->
+                          {{_, ix}, flowers} = List.pop_at(flowers, pos)
+                          {flowers, calls, [ix | f_ixs], c_ixs}
+                      end
+                    pos ->
+                      {{_, ix}, calls} = List.pop_at(calls, pos)
+                      {flowers, calls, f_ixs, [ix | c_ixs]}
+                  end
+              end
+
+              # translate flower_ixs to the corresponding hand_ixs
+              hand_ixs = hand_ixs ++ Enum.map(flower_ixs, & &1 + length(orig_hand))
+
+              # {hand_ixs, call_ixs, flower_ixs} |> IO.inspect(label: "hand_ixs, call_ixs, flower_ixs", charlists: :as_lists, limit: :infinity)
+
+              # look for jokers in remaining_hand that can be swapped with one in orig_hand
+              # (they have to map to each others' tile)
+              joker_hand = winner.smt_hand |> remove_attr("winning_tile")
+              value_hand = (winner.assigned_hand ++ [winner.assigned_winning_tile]) |> remove_attr("winning_tile")
+              assignment = Enum.zip(joker_hand, value_hand) |> Enum.with_index()
+              swaps = for {{joker1, value1}, i} <- assignment,
+                          {{joker2, value2}, j} <- Enum.drop(assignment, i+1),
+                          # (i in hand_ixs) != (j in hand_ixs),
+                          same_tile(value2, joker1, tile_behavior),
+                          same_tile(value1, joker2, tile_behavior),
+                          do: {i, j}
+              # swaps |> IO.inspect(label: "swaps", charlists: :as_lists, limit: :infinity)
+              delimiters = index_separated_hand(winner.separated_hand)
+              |> Enum.filter(fn {tile, _i} -> tile == :"7x" end)
+              |> Enum.map(fn {_tile, i} -> i end)
+              delimiters = Enum.zip([0 | delimiters], delimiters ++ [hand_length])
+              # |> IO.inspect(label: "delimiters", charlists: :as_lists, limit: :infinity)
+              # score 1 for each separated group that is either all selected, or not all selected
+              score_swap = fn hand_ixs, i, j ->
+                hand_ixs = if i in hand_ixs do [j | List.delete(hand_ixs, i)] else if j in hand_ixs do [i | List.delete(hand_ixs, j)] else hand_ixs end end
+                hand_ixs = hand_ixs |> Enum.map(&Map.get(separate_map, &1, &1))
+                Enum.reduce(delimiters, 0, fn {from, to}, acc ->
+                  cond do
+                    Enum.all?(from..to-1, & &1 in hand_ixs) -> acc + 1
+                    Enum.all?(from..to-1, & &1 not in hand_ixs) -> acc + 1
+                    true -> acc
+                  end
+                end)
+              end
+              # hand_ixs |> Enum.map(&Map.get(separate_map, &1)) |> IO.inspect(label: "hand_ixs before", charlists: :as_lists, limit: :infinity)
+              hand_ixs = Enum.reduce_while(1..10, hand_ixs, fn _, hand_ixs ->
+                {i, j, _} = for {i, j} <- swaps, (i in hand_ixs) != (j in hand_ixs), reduce: {0, 0, score_swap.(hand_ixs, 0, 0)} do
+                  {_, _, best_score} = best ->
+                    score = score_swap.(hand_ixs, i, j)
+                    # {i, j, score} |> IO.inspect(label: "i, j, score", charlists: :as_lists, limit: :infinity)
+                    if score > best_score do
+                      {i, j, score}
+                    else best end
+                end
+                # |> IO.inspect(label: "resulting i, j, score", charlists: :as_lists, limit: :infinity)
+                if {i, j} == {0, 0} do
+                  {:halt, hand_ixs}
+                else
+                  {:cont, if i in hand_ixs do [j | List.delete(hand_ixs, i)] else if j in hand_ixs do [i | List.delete(hand_ixs, j)] else hand_ixs end end}
+                end
+              end)
+              # hand_ixs |> Enum.map(&Map.get(separate_map, &1)) |> IO.inspect(label: "hand_ixs after", charlists: :as_lists, limit: :infinity)
+              hand_ixs = hand_ixs |> Enum.map(&Map.get(separate_map, &1, &1))
+
+              {hand_ixs, call_ixs}
+              # |> IO.inspect(label: "hand_ixs, call_ixs", charlists: :as_lists, limit: :infinity)
+          end
+      end
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.min_by(fn {hand_ixs, call_ixs} -> {-length(call_ixs), length(hand_ixs)} end, &<=/2, fn -> {[], []} end)
   end
 end

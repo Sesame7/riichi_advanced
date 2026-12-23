@@ -64,7 +64,7 @@ set initial_score, 0
 set initial_dead_wall_length, 18
 set starting_tiles, 16
 
-apply merge, "dora_indicators", %{
+apply deep_merge, "dora_indicators", %{
   "1m": ["1m"], "2m": ["2m"], "3m": ["3m"], "4m": ["4m"], "5m": ["5m"], "6m": ["6m"], "7m": ["7m"], "8m": ["8m"], "9m": ["9m"], "0m": ["5m"],
   "1p": ["1p"], "2p": ["2p"], "3p": ["3p"], "4p": ["4p"], "5p": ["5p"], "6p": ["6p"], "7p": ["7p"], "8p": ["8p"], "9p": ["9p"], "0p": ["5p"],
   "1s": ["1s"], "2s": ["2s"], "3s": ["3s"], "4s": ["4s"], "5s": ["5s"], "6s": ["6s"], "7s": ["7s"], "8s": ["8s"], "9s": ["9s"], "0s": ["5s"],
@@ -114,15 +114,15 @@ define_match ryanshanten, ~m"""
 def count_hand_gold do set_counter("hand_gold", "count_matches", ["hand", "draw"], ~m"any@jin:1") end
 on after_turn_change do count_hand_gold end
 on after_call do count_hand_gold end
-replace 1, "buttons.ron.show_when", %{name: "match", opts: [["hand", "calls"], ["tenpai"]]}, true
-replace 1, "buttons.tsumo.show_when", %{name: "match", opts: [["hand", "calls"], ["tenpai"]]}, true
+replace 1, "buttons.ron.show_when", match(["hand", "calls"], ["tenpai"]), true
+replace 1, "buttons.tsumo.show_when", match(["hand", "calls"], ["tenpai"]), true
 
-replace 1, "buttons.ron.show_when", %{name: "match", opts: [["hand", "calls", "last_discard"], ["win"]]},
+replace 1, "buttons.ron.show_when", match(["hand", "calls", "last_discard"], ["win"]),
      (hand_gold == 0 and match(["hand", "calls", "last_discard"], ["win"]))
   or (hand_gold == 1 and match(["hand", "calls", "last_discard"], ["tenpai"]))
   or (hand_gold == 2 and match(["hand", "calls", "last_discard"], ["iishanten"]))
   or (hand_gold == 3 and match(["hand", "calls", "last_discard"], ["ryanshanten"]))
-replace 1, "buttons.tsumo.show_when", %{name: "match", opts: [["hand", "calls", "draw"], ["win"]]},
+replace 1, "buttons.tsumo.show_when", match(["hand", "calls", "draw"], ["win"]),
      (hand_gold == 0 and match(["hand", "calls", "draw"], ["win"]))
   or (hand_gold == 1 and match(["hand", "calls", "draw"], ["tenpai"]))
   or (hand_gold == 2 and match(["hand", "calls", "draw"], ["iishanten"]))

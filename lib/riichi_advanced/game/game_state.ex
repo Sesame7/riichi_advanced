@@ -28,7 +28,8 @@ defmodule RiichiAdvanced.GameState do
       chosen_actions: [],
       chosen_called_tile: nil,
       chosen_call_choice: nil,
-      chosen_saki_card: nil
+      chosen_saki_card: nil,
+      chosen_yaku: nil,
     ]
   end
 
@@ -208,7 +209,7 @@ defmodule RiichiAdvanced.GameState do
       hand_revealed: false,
       num_scryed_tiles: 0, # counting from live wall onward
       declared_yaku: nil,
-      last_discard: nil, # for animation purposes and to avoid double discarding
+      last_discard: nil, # {tile, index} for animation purposes and to avoid double discarding
       ready: false,
       ai_thinking: false,
       responsibilities: %{}, # an entry %{seat => [yaku]} means if this player wins, `seat` must pay for `yaku`
@@ -271,10 +272,6 @@ defmodule RiichiAdvanced.GameState do
       rules_text: %{},
       rules_text_order: [],
       interruptible_actions: %{},
-      wall: [],
-      kyoku: 0,
-      honba: 0,
-      pot: 0,
       log_state: %{log: []},
       call_stack: [], # call stack limit is 10 for now
       block_events: false, # for tutorials
@@ -285,12 +282,15 @@ defmodule RiichiAdvanced.GameState do
       # (these are all reset manually, so if you add a new one go to initialize_new_round to reset it)
       turn: :east,
       awaiting_discard: true, # prevent double discards
-      dice: [],
+      wall: [],
+      wall_length: 0,
       wall_index: 0,
+      dead_wall: [],
+      dead_wall_length: 0,
       dead_wall_index: 0,
+      skip_draws_in_wall: 0,
       haipai: [],
       actions: [],
-      dead_wall: [],
       atop_wall: %{},
       reversed_turn_order: false,
       reserved_tiles: [],
@@ -301,7 +301,12 @@ defmodule RiichiAdvanced.GameState do
       named_scryed_tiles: [],
       tags: %{},
       marking: Map.new([:east, :south, :west, :north], fn seat -> {seat, []} end),
+      saki: nil,
       txns: [],
+      kyoku: 0,
+      honba: 0,
+      pot: 0,
+      dice: [],
     ]
   end
 
@@ -439,7 +444,7 @@ defmodule RiichiAdvanced.GameState do
 
     # initialize player state
     initial_score = Rules.get(state.rules_ref, "initial_score", 0)
-    state = update_players(state, &%{ &1 | score: initial_score, start_score: initial_score })
+    state = update_all_players(state, fn _seat, player -> %{ player | score: initial_score, start_score: initial_score } end)
 
     # generate a UUID
     state = Map.put(state, :ref, Ecto.UUID.generate())
@@ -516,9 +521,6 @@ defmodule RiichiAdvanced.GameState do
   end
 
   def update_player(state, seat, fun), do: Map.update!(state, :players, &Map.update!(&1, seat, fun))
-  def update_players(state, fun), do: Map.update!(state, :players, &Map.new(&1, fn {seat, player} -> {seat, fun.(player)} end))
-  def update_players_by_seat(state, fun), do: Map.update!(state, :players, &Map.new(&1, fn {seat, player} -> {seat, fun.(seat, player)} end))
-  # TODO replace calls to this last one with either update_players or update_players_by_seat
   def update_all_players(state, fun), do: Map.update!(state, :players, &Map.new(&1, fn {seat, player} -> {seat, if seat in state.available_seats do fun.(seat, player) else player end} end))
   
   def get_last_action(state), do: Enum.at(state.actions, 0)
@@ -665,6 +667,8 @@ defmodule RiichiAdvanced.GameState do
       |> Map.put(:wall, wall)
       |> Map.put(:haipai, hands)
       |> Map.put(:dead_wall, dead_wall)
+      |> Map.put(:wall_length, length(wall))
+      |> Map.put(:dead_wall_length, length(dead_wall))
       |> Map.put(:wall_index, wall_index)
       |> Map.put(:dead_wall_index, 0)
       |> Map.put(:revealed_tiles, revealed_tiles)
@@ -730,6 +734,8 @@ defmodule RiichiAdvanced.GameState do
       |> Map.put(:wall, wall)
       |> Map.put(:haipai, hands)
       |> Map.put(:dead_wall, dead_wall)
+      |> Map.put(:wall_length, length(wall))
+      |> Map.put(:dead_wall_length, length(dead_wall))
       |> Map.put(:wall_index, wall_index)
       |> Map.put(:dead_wall_index, 0)
       |> Map.put(:reserved_tiles, reserved_tiles)
@@ -931,7 +937,7 @@ defmodule RiichiAdvanced.GameState do
           and Map.has_key?(context, :seat)
           and Map.has_key?(state.players[context.seat].counters, tile_name) ->
         Enum.at(state.dead_wall, state.players[context.seat].counters[tile_name])
-      is_integer(tile_name) -> Enum.at(state.dead_wall, tile_name, Enum.at(state.wall, tile_name + length(state.dead_wall)))
+      is_integer(tile_name) -> Enum.at(state.dead_wall, tile_name, Enum.at(state.wall, tile_name + state.dead_wall_length))
       is_atom(tile_name) -> tile_name
       true ->
         IO.puts("Unknown tile name #{inspect(tile_name)}")
@@ -939,11 +945,15 @@ defmodule RiichiAdvanced.GameState do
     end
   end
 
-  # TODO replace these calls
   def notify_ai(_state) do
     # IO.puts("Notifying ai")
     # IO.inspect(Process.info(self(), :current_stacktrace))
     GenServer.cast(self(), :notify_ai)
+  end
+  def notify_ai(_state, seats) do
+    # IO.puts("Notifying ai")
+    # IO.inspect(Process.info(self(), :current_stacktrace))
+    GenServer.cast(self(), {:notify_ai, List.wrap(seats)})
   end
   def notify_ai_new_round(_state) do
     GenServer.cast(self(), :notify_ai_new_round)
@@ -1042,7 +1052,7 @@ defmodule RiichiAdvanced.GameState do
     if last_call_action != nil do
       update_in(state.players[last_call_action.seat].calls, fn calls ->
         {name, call} = Enum.at(calls, -1)
-        ix = Enum.find_index(call, &Utils.same_tile(&1, last_call_action.called_tile))
+        ix = Enum.find_index(call, &Utils.same_tile(&1, last_call_action.called_tile, state.players[last_call_action.seat].tile_behavior))
         if ix == nil do
           Logger.error("Tried to update winning called tile #{inspect(last_call_action.called_tile)} in call #{inspect(call)}, but none found")
         end
@@ -1081,8 +1091,7 @@ defmodule RiichiAdvanced.GameState do
   end
 
   def wait_configuration(rules_ref) do
-    with %{"win_definitions" => specs} when is_list(specs) <- Rules.get(rules_ref, "show_waits"),
-         [_ | _] = definitions <- Rules.translate_match_definitions(rules_ref, specs, true),
+    with [_ | _] = definitions <- Rules.get(rules_ref, :show_waits_definitions, []),
          [_ | _] = wall <- Rules.get(rules_ref, "wall") do
       inventory =
         wall
@@ -1360,7 +1369,9 @@ defmodule RiichiAdvanced.GameState do
       log_seeking_mode: true,
       players: Map.put(%Game{}.players, seat, player),
       wall: [:"1x"],
+      wall_length: 1,
       dead_wall: dead_wall,
+      dead_wall_length: length(dead_wall),
       revealed_tiles: Enum.reverse(revealed)
     }
 
@@ -1536,11 +1547,10 @@ defmodule RiichiAdvanced.GameState do
   end
 
   def get_doras(state) do
-    dora_indicators_map = Rules.get(state.rules_ref, "dora_indicators", %{})
+    dora_indicators_map = Rules.get(state.rules_ref, :dora_indicators, %{})
     Enum.flat_map(state.revealed_tiles, fn named_tile ->
       dora_indicator = from_named_tile(state, %{}, named_tile)
-      Map.get(dora_indicators_map, Utils.tile_to_string(dora_indicator), [])
-      |> Enum.map(&Utils.to_tile/1)
+      Map.get(dora_indicators_map, Utils.strip_attrs(dora_indicator), [])
     end)
   end
 
@@ -1560,8 +1570,8 @@ defmodule RiichiAdvanced.GameState do
       {yaku, minipoints} = Scoring.get_yaku(state, seat, :any, :discard)
       # IO.inspect({yaku, hand})
       {han, yakuman} = Enum.split_with(yaku, fn {_name, value} -> Enum.at(value, 1) == "Han" end)
-      han = Enum.map(han, fn {_name, value} -> value end) |> Enum.reduce([], &Scoring.add_yaku_values/2)
-      yakuman = Enum.map(yakuman, fn {_name, value} -> value end) |> Enum.reduce([], &Scoring.add_yaku_values/2)
+      han = Enum.map(han, fn {_name, value} -> value end) |> Enum.reduce([], &Utils.add_yaku_values/2)
+      yakuman = Enum.map(yakuman, fn {_name, value} -> value end) |> Enum.reduce([], &Utils.add_yaku_values/2)
       {yakuman, han, minipoints, hand}
     end)
     |> Enum.max(&>=/2, fn ->
@@ -1607,7 +1617,7 @@ defmodule RiichiAdvanced.GameState do
     kill_all_tasks(state) # kill existing async calls
 
     # async calculate playable indices for current turn player
-    GenServer.cast(self(), :calculate_playable_indices)
+    GenServer.cast(self(), {:calculate_playable_indices, state.turn, false})
     # notify ai marking for all other players
     for seat <- state.available_seats, seat != state.turn, Marking.needs_marking?(state, seat) do
       notify_ai_marking(state, seat)
@@ -1640,7 +1650,9 @@ defmodule RiichiAdvanced.GameState do
   def broadcast_state_change(state, postprocess \\ false) do
     if postprocess do send_async_tasks(state) end
     # IO.puts("broadcast_state_change called")
-    RiichiAdvancedWeb.Endpoint.broadcast(state.ruleset <> ":" <> state.room_code, "state_updated", %{"state" => state})
+    if not state.log_loading_mode do
+      RiichiAdvancedWeb.Endpoint.broadcast(state.ruleset <> ":" <> state.room_code, "state_updated", %{"state" => state})
+    end
     # reset anim
     state = update_all_players(state, fn _seat, player -> %{ player | last_discard: nil } end)
     state
@@ -1758,7 +1770,7 @@ defmodule RiichiAdvanced.GameState do
           # assume we're skipping our button choices
           state = update_player(state, seat, &%{ &1 | buttons: [], button_choices: %{}, call_buttons: %{}, choice: nil })
           actions = [["play_tile", tile, index], ["advance_turn"]]
-          Actions.submit_actions(state, seat, "play_tile", actions)
+          Actions.submit_choice(state, seat, %Choice{name: "play_tile", chosen_actions: actions})
           |> finalize.()
         else {:error, state} end
       end)
@@ -2026,7 +2038,11 @@ defmodule RiichiAdvanced.GameState do
 
   def handle_cast({:fill_empty_seats_with_ai, disconnected?}, state) do
     tsumogiri_bot = Rules.get(state.rules_ref, "tsumogiri_bots", Debug.debug_tsumogiri_bots())
-    state = if not state.log_seeking_mode or state.forced_events != nil do
+    simulation? = state.log_seeking_mode or state.forced_events != nil
+    only_bots? = state.available_seats
+    |> Enum.map(&Map.get(state, &1))
+    |> Enum.all?(& &1 == nil or is_pid(&1))
+    state = if not simulation? and not only_bots? do
       state = for dir <- state.available_seats, Map.get(state, dir) == nil, disconnected? or not Map.has_key?(state.reserved_seats, dir), reduce: state do
         state ->
           {:ok, ai_pid} = DynamicSupervisor.start_child(state.ai_supervisor, %{
@@ -2088,6 +2104,7 @@ defmodule RiichiAdvanced.GameState do
       "seat" => seat,
       "spectator" => spectator
     })
+    :timer.apply_after(100, GenServer, :cast, [self(), {:fill_empty_seats_with_ai, false}])
     {:noreply, state}
   end
   
@@ -2507,7 +2524,7 @@ defmodule RiichiAdvanced.GameState do
           notify_ai_marking(state, marking_player)
         end
         state |> finalize.()
-      else state end
+      else {:ok, state} end
     end)
     {:noreply, state}
   end
@@ -2572,7 +2589,7 @@ defmodule RiichiAdvanced.GameState do
     buttons = Rules.get(state.rules_ref, "buttons", %{})
     if Map.has_key?(buttons, button_name) do
       actions = buttons[button_name]["actions"]
-      state = Actions.submit_actions(state, seat, button_name, actions, nil, nil, nil, yakus)
+      state = Actions.submit_choice(state, seat, %Choice{name: button_name, chosen_actions: actions, chosen_yaku: yakus})
       state = broadcast_state_change(state)
       {:noreply, state}
     else
@@ -2585,21 +2602,11 @@ defmodule RiichiAdvanced.GameState do
     {:noreply, state}
   end
 
-  def handle_cast(:calculate_playable_indices, state) do
-    {:ok, pid} = async_calculate_playable_indices(state, state.turn, false)
-    # set interim playable indices to include every tile
-    state = state
-    |> update_player(state.turn, &%{ &1 | cache: %{ &1.cache | playable_indices: Enum.with_index(&1.hand ++ &1.draw) |> Enum.map(fn {_, i} -> i end) } })
-    |> Map.update!(:calculate_playable_indices_pids, &Map.put(&1, state.turn, pid))
-    # IO.puts("done calculating playable indices for #{state.turn}")
-    {:noreply, state}
-  end
-
   def handle_cast({:calculate_playable_indices, seat, ignore_buttons?}, state) do
     {:ok, pid} = async_calculate_playable_indices(state, seat, ignore_buttons?)
-    # set interim playable indices to include every tile
+    # set interim playable indices to include no tiles
     state = state
-    |> update_player(seat, &%{ &1 | cache: %{ &1.cache | playable_indices: Enum.with_index(&1.hand ++ &1.draw) |> Enum.map(fn {_, i} -> i end) } })
+    |> update_player(seat, &%{ &1 | cache: %{ &1.cache | playable_indices: [] } })
     |> Map.update!(:calculate_playable_indices_pids, &Map.put(&1, seat, pid))
     # IO.puts("done calculating playable indices for #{seat}")
     {:noreply, state}
@@ -2640,10 +2647,12 @@ defmodule RiichiAdvanced.GameState do
       state = broadcast_state_change(state, false)
       if Marking.needs_marking?(state, seat) do
         notify_ai_marking(state, seat)
+      else
+        notify_ai(state, seat)
       end
       {:noreply, state}
     else
-      # async_calculate_playable_indices(state, seat, false)
+      # state = sync_calculate_playable_indices(state, seat, false)
       {:noreply, state}
     end
   end

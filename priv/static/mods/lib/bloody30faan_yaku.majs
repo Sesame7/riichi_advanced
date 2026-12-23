@@ -71,6 +71,8 @@ on after_initialization do
   update_rule("30 Faan", "Four Pure Shifted Sequences", "%{example_hand}", %{example_hand: ~t"1223344568p 3P45p 8p"})
   add_rule("2 Faan", "Three Mixed Linked Sequences", "2 Faan for having something like 123 345 567, all of different suits.")
   update_rule("2 Faan", "Three Mixed Linked Sequences", "%{example_hand}", %{example_hand: ~t"234m678p456s2227z 7z"})
+  add_rule("8 Faan", "Four Mixed Linked Sequences", "8 Faan for having 123 345 567 789, and their suits cycle: e.g. if it starts with characters, circles, bamboo, the last sequence's suit must be characters again.")
+  update_rule("8 Faan", "Four Mixed Linked Sequences", "%{example_hand}", %{example_hand: ~t"123m567p345s7897z 7z"})
   add_rule("8 Faan", "Three Pure Linked Sequences", "8 Faan for having something like 123 345 567 in the same suit.")
   update_rule("8 Faan", "Three Pure Linked Sequences", "%{example_hand}", %{example_hand: ~t"123m234456678p3s 3s"})
   add_rule("20 Faan", "Golden Gate Bridge", "20 Faan for having 123 345 567 789 in the same suit.")
@@ -116,15 +118,13 @@ define_match 雙連六, ~m"連六:2, pair:1"
 define_yaku yaku, "Short Straight", [1, "Faan"], match(["hand", "calls", "winning_tile"], ["連六"])
 define_yaku yaku, "Short Straight", [1, "Faan"], match(["hand", "calls", "winning_tile"], ["雙連六"])
 define_set 兩色連六雙順, ~s"0 1 2, 3 4 5, 10 11 12, 13 14 15|0 1 2, 3 4 5, 20 21 22, 23 24 25"
-define_match 兩色連六雙順, ~m"連六雙順:2, pair:1"
+define_match 兩色連六雙順, ~m"兩色連六雙順:1, pair:1"
 define_yaku yaku, "Double Short Straight", [10, "Faan"], match(["hand", "calls", "winning_tile"], ["兩色連六雙順"])
 define_set 一色連六雙順, ~s"0 1 2, 0 1 2, 3 4 5, 3 4 5"
 define_match 一色連六雙順, ~m"一色連六雙順:1, pair:1"
 define_yaku yaku, "Pure Double Short Straight", [20, "Faan"], not_has_existing_yaku("Seven Consecutive Pairs") and match(["hand", "calls", "winning_tile"], ["一色連六雙順"])
-# yaku/iipeikou.majs adds Identical Sequences (2 Faan)
-require "yaku/iipeikou", %{name: "Identical Sequences", value: 2}
-# yaku/ryanpeikou.majs adds Double Identical Sequences (10 Faan)
-require "yaku/ryanpeikou", %{name: "Double Identical Sequences", value: 10}
+# yaku/iipeikou.majs adds Identical Sequences (2 Faan) and Double Identical Sequences (10 Faan)
+require "yaku/iipeikou", %{ii_name: "Identical Sequences", ii_value: 2, ryan_name: "Double Identical Sequences", ryan_value: 10, closed_only: false}
 replace_yaku yaku, "Double Identical Sequences", [10, "Faan"], not_has_existing_yaku("Seven Consecutive Pairs") and match(["hand", "calls", "winning_tile"], ~m"exhaustive, iipeikou:2, pair:1")
 define_set 清般高, ~s"""
     0 0 1 1 2 2 0 0 1 1 2 2
@@ -149,9 +149,12 @@ define_yaku yaku, "Three Pure Shifted Sequences", [10, "Faan"], match(["hand", "
 define_set 一色四步高, ~s"0 1 2, 1 2 3, 2 3 4, 3 4 5|0 1 2, 1 2 3, 2 3 4, 3 4 5"
 define_match 一色四步高, ~m"一色四步高:1, pair:1"
 define_yaku yaku, "Four Pure Shifted Sequences", [30, "Faan"], match(["hand", "calls", "winning_tile"], ["一色四步高"])
-define_set 三色跳步高, ~s"0 1 2, 12 13 14, 24 25 26"
+define_set 三色跳步高, ~s"0 1 2, 12 13 14, 24 25 26|0 1 2, 22 23 24, 14 15 16"
 define_match 三色跳步高, ~m"三色跳步高:1, mentsu:1, pair:1"
 define_yaku yaku, "Three Mixed Linked Sequences", [2, "Faan"], match(["hand", "calls", "winning_tile"], ["三色跳步高"])
+define_set 三色四跳步高, ~s"0 1 2, 12 13 14, 24 25 26, 6 7 8|0 1 2, 22 23 24, 14 15 16, 6 7 8"
+define_match 三色四跳步高, ~m"三色四跳步高:1, pair:1"
+define_yaku yaku, "Four Mixed Linked Sequences", [8, "Faan"], match(["hand", "calls", "winning_tile"], ["三色四跳步高"])
 define_set 一色跳步高, ~s"0 1 2, 2 3 4, 4 5 6"
 define_match 一色跳步高, ~m"一色跳步高:1, mentsu:1, pair:1"
 define_yaku yaku, "Three Pure Linked Sequences", [8, "Faan"], match(["hand", "calls", "winning_tile"], ["一色跳步高"])
@@ -169,15 +172,15 @@ require "yaku/pinghu", %{name: "All Sequences", value: 2, no_value_pair: false}
 define_yaku meta_yaku, "Mixed Shifted Linked Sequences", [8, "Faan"], has_existing_yaku("Three Mixed Shifted Sequences", "Three Mixed Linked Sequences")
 define_yaku meta_yaku, "Pure Shifted Linked Sequences", [20, "Faan"], has_existing_yaku("Three Pure Shifted Sequences", "Three Pure Linked Sequences")
 define_yaku_precedence "Pure Straight", ["Terminal Sequences", "Short Straight"]
-define_yaku_precedence "Double Terminal Sequences", ["Pure Straight", "Triple Sequences"]
+define_yaku_precedence "Double Terminal Sequences", ["Pure Straight"]
 define_yaku_precedence "Pure Double Terminal Sequences", ["Double Terminal Sequences", "Pure Double Identical Sequences"]
 define_yaku_precedence "Pure Outside Hand", ["Mixed Outside Hand"]
 define_yaku_precedence "Mixed Terminals", ["Pure Outside Hand"]
 define_yaku_precedence "Pure Terminals", ["Mixed Terminals"]
 define_yaku_precedence "Thirteen Orphans", ["Pure Terminals", "All Types"]
-define_yaku_precedence "Double Short Straight", ["Short Straight", "Pure Straight", "Triple Sequences"]
+define_yaku_precedence "Double Short Straight", ["Short Straight", "Pure Straight", "Triple Number Sequences"]
 define_yaku_precedence "Pure Double Short Straight", ["Double Short Straight", "Pure Double Identical Sequences"]
-define_yaku_precedence "Triple Sequences", ["Double Sequences"]
+define_yaku_precedence "Triple Number Sequences", ["Double Number Sequences"]
 define_yaku_precedence "Pure Triple Sequence", ["Identical Sequences"]
 define_yaku_precedence "Pure Quadruple Sequence", ["Pure Triple Sequence"]
 define_yaku_precedence "Double Identical Sequences", ["Identical Sequences"]
@@ -186,7 +189,8 @@ define_yaku_precedence "Four Mixed Shifted Sequences", ["Three Mixed Shifted Seq
 define_yaku_precedence "Mixed Shifted Linked Sequences", ["Three Mixed Shifted Sequences", "Three Mixed Linked Sequences"]
 define_yaku_precedence "Pure Shifted Linked Sequences", ["Three Pure Shifted Sequences", "Three Mixed Linked Sequences"]
 define_yaku_precedence "Four Pure Shifted Sequences", ["Pure Shifted Linked Sequences"]
-define_yaku_precedence "Golden Gate Bridge", ["Three Mixed Linked Sequences"]
+define_yaku_precedence "Four Mixed Linked Sequences", ["Three Mixed Linked Sequences"]
+define_yaku_precedence "Golden Gate Bridge", ["Three Pure Linked Sequences"]
 
 # (3) 色子類
 
@@ -255,7 +259,7 @@ on after_initialization do
   update_rule("15 Faan", "Four Mixed Shifted Triplets", "%{example_hand}", %{example_hand: ~t"33444m55p666s  3S33s5p"})
   add_rule("20 Faan", "Small Five Mixed Shifted Triplets", "20 Faan for having five consecutive triplets like 111 222 333 444 555, except one of them is actually a pair. Their suits have to cycle: e.g. if it starts with characters, circles, bamboo, the next suit must be characters again, and the following suit must be circles again.")
   update_rule("20 Faan", "Small Five Mixed Shifted Triplets", "%{example_hand}", %{example_hand: ~t"44m22555p666s 3S33s 4m"})
-  add_rule("2 Faan", "Two Suji Triplets", "2 Faan if your hand contains two triplets that are exactly 3 or 6 apart in the same suit, like 222 555 or 222 888.")
+  add_rule("2 Faan", "Two Suji Triplets", "2 Faan if your hand contains two triplets that are exactly 3 apart in the same suit, like 222 555 or 444 777.")
   update_rule("2 Faan", "Two Suji Triplets", "%{example_hand}", %{example_hand: ~t"44477p123678s33z 7p"})
   add_rule("5 Faan", "Small Three Suji Triplets", "5 Faan if your hand contains three triplets that are all exactly 3 apart in the same suit, like 222 555 888, except one of them is actually a pair.")
   update_rule("5 Faan", "Small Three Suji Triplets", "%{example_hand}", %{example_hand: ~t"1144477p123678s 7p"})
@@ -291,8 +295,9 @@ define_set 小一色三連刻, ~s"""
   """
 define_match 小一色三連刻, ~m"小一色三連刻:1, mentsu:2"
 define_yaku yaku, "Small Three Pure Shifted Triplets", [5, "Faan"], match(["hand", "calls", "winning_tile"], ["小一色三連刻"])
-# yaku/sanrenkou.majs adds Three Pure Shifted Triplets (10 Faan) and Four Pure Shifted Triplets (20 Faan)
-require "yaku/sanrenkou", %{san_name: "Three Pure Shifted Triplets", san_value: 10, suu_name: "Four Pure Shifted Triplets", suu_value: 20}
+define_set 一色三連刻, ~s"0 0 0, 1 1 1, 2 2 2"
+define_match 一色三連刻, ~m"一色三連刻:1, mentsu:1, pair:1"
+define_yaku yaku, "Three Pure Shifted Triplets", [5, "Faan"], match(["hand", "calls", "winning_tile"], ["一色三連刻"])
 define_set 小一色四連刻, ~s"""
     0 0 0, 1 1 1, 2 2 2, 3 3
   | 0 0 0, 1 1 1, 2 2, 3 3 3
@@ -301,6 +306,9 @@ define_set 小一色四連刻, ~s"""
   """
 define_match 小一色四連刻, ~m"小一色四連刻:1, mentsu:1"
 define_yaku yaku, "Small Four Pure Shifted Triplets", [15, "Faan"], match(["hand", "calls", "winning_tile"], ["小一色四連刻"])
+define_set 一色四連刻, ~s"0 0 0, 1 1 1, 2 2 2, 3 3 3"
+define_match 一色四連刻, ~m"一色四連刻:1, pair:1"
+define_yaku yaku, "Four Pure Shifted Triplets", [20, "Faan"], match(["hand", "calls", "winning_tile"], ["一色四連刻"])
 define_set 小一色五連刻, ~s"""
     0 0 0, 1 1 1, 2 2 2, 3 3 3, 4 4
   | 0 0 0, 1 1 1, 2 2 2, 3 3, 4 4 4
@@ -358,7 +366,7 @@ define_yaku yaku, "Small Five Mixed Shifted Triplets", [20, "Faan"], match(["han
 define_set 兩同刻, ~s"0 0 0, 10 10 10|0 0 0, 20 20 20"
 define_match 兩同刻, ~m"兩同刻:1, mentsu:2, pair:1"
 define_yaku yaku, "Double Number Triplets", [2, "Faan"], match(["hand", "calls", "winning_tile"], ["兩同刻"])
-define_set 筋刻, ~s"0 0 0, 3 3 3|0 0 0, 6 6 6"
+define_set 筋刻, ~s"0 0 0, 3 3 3"
 define_match 筋刻, ~m"筋刻:1, mentsu:2, pair:1"
 define_yaku yaku, "Two Suji Triplets", [2, "Faan"], match(["hand", "calls", "winning_tile"], ["筋刻"])
 define_set 小三筋刻, ~s"0 0 0, 3 3 3, 6 6|0 0 0, 3 3, 6 6 6|0 0, 3 3 3, 6 6 6"
@@ -404,41 +412,36 @@ define_yaku_precedence "Quadruple Number Triplets", ["Triple Number Triplets"]
 # (5) 四歸類
 
 on after_initialization do
-  add_rule("2 Faan", "Tile Hog", "2 Faan if you have a triplet and sequence in hand (not calls) that overlap and use up all four of a given tile.")
-  update_rule("2 Faan", "Tile Hog", "%{example_hand}", %{example_hand: ~t"1111234s 4P56p 88m8M 4s"})
-  add_rule("5 Faan", "Tile Hog", "5 Faan if you have two sequences in hand (not calls) that overlap your pair, using up all four of a given tile. Does not stack with Tile Hog (2 Faan).")
-  update_rule("5 Faan", "Tile Hog", "%{example_hand}", %{example_hand: ~t"2344456s 4P56p 88m8M 4s"})
-  add_rule("15 Faan", "Tile Hog", "15 Faan if you have four sequences in hand (not calls) that all overlap, using up all four of a given tile. Does not stack with Tile Hog (5 Faan) or Tile Hog (2 Faan).")
-  update_rule("15 Faan", "Tile Hog", "%{example_hand}", %{example_hand: ~t"12233344455s 4P56p 88m8M 3s"})
-  add_rule("8 Faan", "Double Tile Hog", "8 Faan if your hand (not calls) use up all eight of two different tiles. This is only achievable with 123 111 222, 123 111 333, or 123 222 333.")
-  update_rule("8 Faan", "Double Tile Hog", "%{example_hand}", %{example_hand: ~t"22224444s77z 88m8M 3s"})
-  add_rule("30 Faan", "Triple Tile Hog", "30 Faan if your four sets use up all twelve of three different tiles. This is only achievable with 123 111 222 333 or 123 123 123 123.")
-  update_rule("30 Faan", "Triple Tile Hog", "%{example_hand}", %{example_hand: ~t"2222444456666m 3s"})
+  add_rule("2 Faan", "Four In Two", "2 Faan if you have a triplet and sequence that overlap and use up all four of a given tile.")
+  update_rule("2 Faan", "Four In Two", "%{example_hand}", %{example_hand: ~t"1111234s 4P56p 88m8M 4s"})
+  add_rule("5 Faan", "Four In Three", "5 Faan if you have two sequences that overlap your pair, using up all four of a given tile. Does not stack with Tile Hog (2 Faan).")
+  update_rule("5 Faan", "Four In Three", "%{example_hand}", %{example_hand: ~t"2344456s 4P56p 88m8M 4s"})
+  add_rule("15 Faan", "Four In Four", "15 Faan if you have four sequences that all overlap, using up all four of a given tile. Does not stack with Tile Hog (5 Faan) or Tile Hog (2 Faan).")
+  update_rule("15 Faan", "Four In Four", "%{example_hand}", %{example_hand: ~t"12233344455s 4P56p 88m8M 3s"})
+  add_rule("8 Faan", "Eight In Three", "8 Faan if three of your sets uses up all eight of two different tiles. This is only achievable with 123 111 222, 123 111 333, or 123 222 333.")
+  update_rule("8 Faan", "Eight In Three", "%{example_hand}", %{example_hand: ~t"22224444s77z 88m8M 3s"})
+  add_rule("30 Faan", "Twelve In Four", "30 Faan if your four sets use up all twelve of three different tiles. This is only achievable with 123 111 222 333 or 123 123 123 123.")
+  update_rule("30 Faan", "Twelve In Four", "%{example_hand}", %{example_hand: ~t"2222444456666m 3s"})
 end
 define_set 四歸二, ~s"0 0 0, 0 1 2|0 1 2, 1 1 1|0 1 2, 2 2 2"
 define_match 四歸二, ~m"四歸二:1, mentsu:2, pair:1"
-define_yaku yaku, "Tile Hog (2)", [2, "Faan"], match(["hand", "calls", "winning_tile"], ["四歸二"])
+define_yaku yaku, "Four In Two", [2, "Faan"], match(["hand", "calls", "winning_tile"], ["四歸二"])
 define_set 四歸三, ~s"0 0, 0 1 2, 0 1 2|0 1 2, 0 1 2, 1 1|0 1 2, 0 1 2, 2 2|0 1 2, 1 1, 1 2 3|0 1 2, 1 2 3, 2 2|0 1 2, 2 2, 2 3 4"
 define_match 四歸三, ~m"四歸三:1, mentsu:2"
-define_yaku yaku, "Tile Hog (3)", [5, "Faan"], match(["hand", "calls", "winning_tile"], ["四歸三"])
+define_yaku yaku, "Four In Three", [5, "Faan"], match(["hand", "calls", "winning_tile"], ["四歸三"])
 define_set 四歸四, ~s"0 1 2, 0 1 2, 0 1 2, 0 1 2|0 1 2, 0 1 2, 0 1 2, 1 2 3|0 1 2, 0 1 2, 0 1 2, 2 3 4|0 1 2, 0 1 2, 1 2 3, 1 2 3|0 1 2, 0 1 2, 1 2 3, 2 3 4|0 1 2, 0 1 2, 2 3 4, 2 3 4|0 1 2, 1 2 3, 1 2 3, 1 2 3|0 1 2, 1 2 3, 1 2 3, 2 3 4|0 1 2, 1 2 3, 2 3 4, 2 3 4|0 1 2, 2 3 4, 2 3 4, 2 3 4"
 define_match 四歸四, ~m"四歸四:1, pair:1"
-define_yaku yaku, "Tile Hog (4)", [15, "Faan"], match(["hand", "calls", "winning_tile"], ["四歸四"])
+define_yaku yaku, "Four In Four", [15, "Faan"], match(["hand", "calls", "winning_tile"], ["四歸四"])
 define_set 八歸三, ~s"0 0 0, 0 1 2, 1 1 1|0 0 0, 0 1 2, 2 2 2|0 1 2, 1 1 1, 2 2 2"
 define_match 八歸三, ~m"八歸三:1, mentsu:1, pair:1"
-define_yaku yaku, "Double Tile Hog", [8, "Faan"], match(["hand", "winning_tile"], ["八歸三"])
+define_yaku yaku, "Eight In Three", [8, "Faan"], match(["hand", "calls", "winning_tile"], ["八歸三"])
 define_set 十二歸四, ~s"0 1 2, 0 1 2, 0 1 2, 0 1 2|0 1 2, 0 0 0, 1 1 1, 2 2 2"
 define_match 十二歸四, ~m"十二歸四:1, pair:1"
-define_yaku yaku, "Triple Tile Hog", [30, "Faan"], match(["hand", "winning_tile"], ["十二歸四"])
-apply merge, "translations", %{
-  "Tile Hog (2)": "Tile Hog",
-  "Tile Hog (3)": "Tile Hog",
-  "Tile Hog (4)": "Tile Hog"
-}
-define_yaku_precedence "Tile Hog (3)", ["Tile Hog (2)"]
-define_yaku_precedence "Double Tile Hog", ["Tile Hog (3)"]
-define_yaku_precedence "Tile Hog (4)", ["Double Tile Hog"]
-define_yaku_precedence "Triple Tile Hog", ["Tile Hog (4)"]
+define_yaku yaku, "Twelve In Four", [30, "Faan"], match(["hand", "calls", "winning_tile"], ["十二歸四"])
+define_yaku_precedence "Four In Three", ["Four In Two"]
+define_yaku_precedence "Eight In Three", ["Four In Three"]
+define_yaku_precedence "Four In Four", ["Eight In Three"]
+define_yaku_precedence "Twelve In Four", ["Four In Four"]
 
 # (6) 數字類
 
@@ -456,7 +459,7 @@ on after_initialization do
   add_rule("10 Faan", "Two Number Hand", "10 Faan for having a hand consisting of only two different numbers (of any suit).")
   update_rule("10 Faan", "Two Number Hand", "%{example_hand}", %{example_hand: ~t"333m333p2233s 2p2P2p 2s"})
 end
-on before_win do
+on before_scoring do
    add_attr(["hand", "calls", "winning_tile"], ["_n1"], ["1"])
    add_attr(["hand", "calls", "winning_tile"], ["_n2"], ["2"])
    add_attr(["hand", "calls", "winning_tile"], ["_n3"], ["3"])
@@ -628,7 +631,7 @@ define_yaku meta_yaku, "Three Dragons Seven Pairs", [5, "Faan"], has_existing_ya
 define_set 四喜七對, ~s"1z 1z 2z 2z 3z 3z 4z 4z"
 define_match 四喜七對, ~m"四喜七對:1, pair:3"
 define_yaku meta_yaku, "Four Winds Seven Pairs", [10, "Faan"], has_existing_yaku("Seven Pairs") and match(["hand", "winning_tile"], ["四喜七對"])
-define_yaku_precedence "Seven Pairs", ["Short Straight"]
+define_yaku_precedence "Seven Pairs", ["Short Straight", "Identical Sequences"]
 define_yaku_precedence "Two Duplicate Pairs", ["Duplicate Pair"]
 define_yaku_precedence "Three Duplicate Pairs", ["Two Duplicate Pairs"]
 define_yaku_precedence "Five Consecutive Pairs", ["Three Consecutive Pairs", "All Sequences"]
@@ -650,15 +653,15 @@ on after_initialization do
   update_rule("5 Faan", "Thirteen Unconnected", "  %{example_hand7}", %{example_hand7: ~t"147m258p1234567z 9s"})
 end
 define_match 十三不搭, ~m"""
-    pair:1, restart, unique, knit1:13
-  | pair:1, restart, unique, knit2:13
-  | pair:1, restart, unique, knit3:13
-  | pair:1, restart, unique, knit4:13
-  | pair:1, restart, unique, knit5:13
-  | pair:1, restart, unique, knit6:13
-  | pair:1, restart, unique, knit7:13
-  | pair:1, restart, unique, knit8:13
-  | pair:1, restart, unique, knit9:13
+    (unique nojoker knit1):-14, (unique knit1):13
+  | (unique nojoker knit2):-14, (unique knit2):13
+  | (unique nojoker knit3):-14, (unique knit3):13
+  | (unique nojoker knit4):-14, (unique knit4):13
+  | (unique nojoker knit5):-14, (unique knit5):13
+  | (unique nojoker knit6):-14, (unique knit6):13
+  | (unique nojoker knit7):-14, (unique knit7):13
+  | (unique nojoker knit8):-14, (unique knit8):13
+  | (unique nojoker knit9):-14, (unique knit9):13
   """
 define_yaku yaku, "Thirteen Unconnected", [5, "Faan"], has_existing_yaku("All Types") and match(["hand", "winning_tile"], ["十三不搭"]), ["All Types"]
 define_set 不搭連六, ~s"0 3, 11 14, 22 25|0 3, 21 24, 12 15"

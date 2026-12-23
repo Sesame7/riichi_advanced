@@ -42,7 +42,7 @@ defmodule RiichiAdvancedWeb.LogLive do
     if connected?(socket) do
 
       # read in the log
-      log_json = case File.read(Application.app_dir(:riichi_advanced, "/priv/static/logs/#{socket.assigns.log_id <> ".json"}")) do
+      log_json = case File.read(Application.app_dir(:riichi_advanced, "/priv/logs/#{socket.assigns.log_id <> ".json"}")) do
         {:ok, log_json} -> log_json
         {:error, _err}  -> nil
       end
@@ -131,6 +131,8 @@ defmodule RiichiAdvancedWeb.LogLive do
       display_riichi_sticks={@display_riichi_sticks}
       display_honba={@display_honba}
       waiting_on_timer={@waiting_on_timer}
+      arrow_hovered={@arrow_hovered}
+      yaku_hover_info={@yaku_hover_info}
       marking={@marking}
       revealed_tiles={@revealed_tiles}
       loading={@loading}
@@ -223,12 +225,6 @@ defmodule RiichiAdvancedWeb.LogLive do
     GenServer.cast(socket.assigns.game_state, {:ready_for_next_round, :north})
     socket = assign(socket, :timer, 0)
     send_update(RiichiAdvancedWeb.LogControlComponent, id: "log-control", next_round: true)
-    {:noreply, socket}
-  end
-
-  def handle_event("toggle_next_dealer", _assigns, socket) do
-    status = socket.assigns.state.players[socket.assigns.seat].status
-    GenServer.cast(socket.assigns.game_state, {:toggle_next_dealer, socket.assigns.seat, "renchan" in status})
     {:noreply, socket}
   end
 

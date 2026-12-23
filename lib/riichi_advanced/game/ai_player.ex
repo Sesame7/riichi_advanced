@@ -139,51 +139,58 @@ defmodule RiichiAdvanced.AIPlayer do
   def choose_american_discard(state, playables, closest_american_hands) do
     # get shanten
     hand = Utils.strip_attrs(state.player.hand ++ state.player.draw)
-    hand_length = length(hand) + length(state.player.calls |> Enum.flat_map(&Utils.call_to_tiles/1))
     joker_indices = Utils.strip_attrs(state.player.hand ++ state.player.draw)
     |> Enum.with_index()
-    |> Enum.filter(fn {t, _i} -> t == :"1j" end)
+    |> Enum.filter(fn {t, _i} -> Riichi.is_joker?(t) end)
     |> Enum.map(fn {_t, i} -> i end)
-    shanten = closest_american_hands
-    |> Enum.map(&hand_length - map_size(&1.pairing_r))
-    |> Enum.min(&<=/2, fn -> :infinity end)
-    # take only the best closest hands by shanten
-    closest_american_hands = closest_american_hands
-    |> Enum.filter(&shanten == (hand_length - map_size(&1.pairing_r)))
     # sort by difficulty
+    closest_american_hands = closest_american_hands
     |> Enum.sort_by(& &1.difficulty)
 
     if Debug.debug_ai() do
       closest_american_hands
       |> Map.new(&{&1.am_match_definition, &1.difficulty})
-      |> IO.inspect(label: "#{state.seat}: #{shanten}-shanten hands")
+      |> IO.inspect(label: "#{state.seat} hands:")
       IO.puts("#{state.seat}: #{inspect(state.player.hand)} #{inspect(state.player.draw)}")
     end
 
     # rank playables by how often they appear in closest hands
     # we will discard the tile that appears the least, weighting early appearences
-    # with a larger multiplier 1.5^n where the last hand is *1.5, second last is *2.25, etc
+    # with a larger multiplier 10^n where the first hand is *10, second is *100, etc
     usages = for %{pairing_r: pairing_r} <- closest_american_hands, reduce: Map.new(playables, fn {_tile, i} -> {i, 0} end) do
       usages -> usages
-        |> Map.new(fn {k, v} -> {k, v * 1.5} end)
+        |> Map.new(fn {k, v} -> {k, v * 10} end)
         |> Map.merge(Map.keys(pairing_r) |> Enum.frequencies(), fn _k, v1, v2 -> v1 + v2 end)
     end
-    # jokers are weighted double so if the top move is a jokerless hand we might consider dropping jokers
-    |> Map.new(fn {i, n} -> {i, if i in joker_indices do n * 2 else n end} end)
+    # jokers are weighted 1.5x so if the top move is a jokerless hand we might consider dropping jokers
+    |> Map.new(fn {i, n} -> {i, if i in joker_indices do n * 1.5 else n end} end)
+
+    # usages
+    # |> Enum.map(fn {k, v} -> {k, Enum.at(hand, k), v} end)
     # |> IO.inspect(label: "usages for #{state.seat}")
 
     # closest_american_hands
+    # |> Enum.map(&{&1.am_match_definition, &1.difficulty})
+    # |> IO.inspect(label: "hands for #{state.seat}")
+
+    # closest_american_hands
     # |> Enum.map(&{&1.am_match_definition, &1.pairing_r})
-    # |> IO.inspect(label: "pairing_r")
+    # |> IO.inspect(label: "pairing_r for #{state.seat}")
 
     ret = playables
     # remove blind pass tiles
     |> Enum.reject(fn {tile, _i} -> Utils.strip_attrs(tile) == :"1x" end)
     # take least-useful tile, then last-most tile (usually drawn tile)
     |> Enum.min_by(fn {_tile, i} -> {usages[i], -i} end, &<=/2, fn -> nil end)
+
+    hand_length = length(hand) + length(state.player.calls |> Enum.flat_map(&Utils.call_to_tiles/1))
+    shanten = closest_american_hands
+    |> Enum.map(&hand_length - map_size(&1.pairing_r))
+    |> Enum.min(&<=/2, fn -> :infinity end)
     if Debug.debug_ai() and ret != nil do
       IO.puts(" >> #{state.seat}: I'm currently #{shanten}-shanten!")
     end
+
     {ret, shanten}
   end
 
@@ -207,8 +214,8 @@ defmodule RiichiAdvanced.AIPlayer do
     |> Enum.reject(fn {d2, _, _} -> d2 > d + 8 end)
     |> Enum.map(fn {_, _, hand} -> hand end)
     only_one_hand = case closest_american_hands do [_] -> true; _ -> false end
-    # threshold is 32 difficulty to start calling
-    if d <= 32 or only_one_hand do
+    # threshold is 15 difficulty to start calling
+    if d <= 15 or only_one_hand do
       closest_american_hands
       # since we're calling, filter for open hands only (might be none if a concealed hand is closer)
       |> Enum.reject(& &1.yaku.concealed)
@@ -278,14 +285,6 @@ defmodule RiichiAdvanced.AIPlayer do
     ai_speed = Rules.get(state.rules_ref, "ai_speed", @ai_speed)
     ai_speed = if ai_speed > 0 and ai_speed <= 32 do ai_speed else @ai_speed end
     state = Map.put(state, :ai_speed, ai_speed)
-
-    # chinitsu needs match definitions so we don't chombo
-    state = if state.ruleset == "chinitsu" do
-      win = Rules.translate_match_definitions(state.rules_ref, "win", true)
-      win = if win == nil or win == [] do [] else win end
-      state = Map.put(state, :win_defn, win)
-      state
-    else state end
 
     GenServer.cast(state.game_state, :notify_ai)
     {:noreply, state}
@@ -429,8 +428,6 @@ defmodule RiichiAdvanced.AIPlayer do
       # pick the last button
       # button_name = Enum.at(player.buttons, -1)
 
-      # TODO clear thinking upon pressing a button
-      # GenServer.cast(state.game_state, {:ai_thinking, state.seat})
       button_name = cond do
         state.tsumogiri_bot -> cond do
           "skip" in player.buttons -> "skip"
@@ -462,7 +459,7 @@ defmodule RiichiAdvanced.AIPlayer do
               hand_length = length(player.hand)
               best_shanten = params.closest_american_hands
               |> Enum.map(&hand_length - map_size(&1.pairing_r))
-              |> Enum.min()
+              |> Enum.min(&<=/2, fn -> :infinity end)
               if best_shanten <= 4 do "skip_charleston" else "continue_charleston" end
             "mahjong_discard" in player.buttons and Match.match_hand(player.hand ++ [last_discard], player.calls, state.shanten_definitions.win, player.tile_behavior) -> "mahjong_discard"
             "mahjong_draw" in player.buttons and Match.match_hand(player.hand ++ player.draw, player.calls, state.shanten_definitions.win, player.tile_behavior) -> "mahjong_draw"
@@ -503,14 +500,6 @@ defmodule RiichiAdvanced.AIPlayer do
                   true -> Enum.random(player.buttons)
                 end
               end
-          end
-        state.ruleset == "chinitsu" ->
-          cond do
-            "ron" in player.buttons and Match.match_hand(player.hand ++ [last_discard], player.calls, state.win_defn, player.tile_behavior) -> "ron"
-            "tsumo" in player.buttons and Match.match_hand(player.hand ++ player.draw, player.calls, state.win_defn, player.tile_behavior) -> "tsumo"
-            "riichi" in player.buttons and Match.match_hand(player.hand ++ player.draw, player.calls, state.tenpai_defn, player.tile_behavior) and length(Enum.uniq(Utils.strip_attrs(player.hand ++ player.draw))) >= 7 -> "riichi"
-            "ankan" in player.buttons -> "ankan"
-            true -> "skip"
           end
         state.ruleset in ["fuzhou", "vietnamese", "filipino", "shenyang"] ->
           cond do
@@ -573,7 +562,7 @@ defmodule RiichiAdvanced.AIPlayer do
         "lock_skip" in player.buttons -> "lock_skip"
         "last_tile_draw" in player.buttons -> "last_tile_draw"
         "skip" in player.buttons and state.seat != turn -> "skip"
-        true -> Enum.random(player.buttons -- ["kyuushu_kyuuhai"])
+        true -> Enum.random(player.buttons -- ["kyuushu_kyuuhai", "ron", "chankan", "tsumo", "hu", "zimo", "riichi"])
       end
       if Debug.debug_ai() do
         IO.puts(" >> #{state.seat}: It's my turn to press buttons! #{inspect(player.buttons)} / chose: #{button_name}")
@@ -614,7 +603,7 @@ defmodule RiichiAdvanced.AIPlayer do
         "american" ->
           # pick the option using the least jokers
           {called_tile, call_choices} = Enum.at(player.call_buttons, 0)
-          call_choice = Enum.min_by(call_choices, fn call_choice -> Enum.count(Utils.strip_attrs(call_choice), & &1 == :"1j") end)
+          call_choice = Enum.min_by(call_choices, fn call_choice -> Enum.count(Utils.strip_attrs(call_choice), &Riichi.is_joker?/1) end)
           {called_tile, call_choice}
         _ ->
           # pick a random call
@@ -719,7 +708,14 @@ defmodule RiichiAdvanced.AIPlayer do
             # IO.inspect({choices, i, Enum.filter(choices, fn {_, j} -> i == j end)})
             {state, Enum.filter(choices, fn {_, j} -> i == j end)}
           else {state, choices} end
-        _ -> {state, choices}
+        _ ->
+          # if we're doing cancellable riichi, choose only tiles that make us tenpai
+          # (this is just in case chombo mod is on)
+          if "just_reached" in state.player.status do
+            unneeded_tiles = Match.get_unneeded_tiles_v2(player.hand ++ player.draw, player.calls, state.shanten_definitions.tenpai, player.tile_behavior)
+            choices = Enum.filter(choices, fn {{_, _, tile}, _i} -> Utils.has_matching_tile?([tile], unneeded_tiles) end)
+            {state, choices}
+          else {state, choices} end
       end
 
       if state.ruleset != "minefield" or has_minefield_hand do

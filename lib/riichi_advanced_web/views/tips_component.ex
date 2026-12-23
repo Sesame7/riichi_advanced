@@ -17,7 +17,7 @@ defmodule RiichiAdvancedWeb.TipsComponent do
     "When viewing the rules on the tabs on the left, you can hover/tap any tile to enlarge it.",
     "You may apply any custom modifications to the ruleset by typing them in the Config tab of Game Settings. See the documentation link in the Custom gamemode for more details.",
     "The AI players for most variants, including Riichi, simply discards towards the closest win condition.",
-    "The AI players for some variants will try to call tiles every opportunity they get. These variants are Fuzhou, and Vietnamese, Filipino, and Shenyang.",
+    "The AI players for some variants will try to call tiles every opportunity they get. These variants are Fuzhou, Vietnamese, Filipino, and Shenyang.",
     "The AI players for Minefield, American, and Chinitsu Challenge are specialized for those rulesets.",
     "Choosing a ruleset (in the Room Settings menu) simply applies a preset set of mods in the Mods tab.",
     "Riichi Advanced attempts to be mobile-friendly and tries to support all major browsers. This isn't easy, so if you find something amiss, join the Discord!",
@@ -25,7 +25,6 @@ defmodule RiichiAdvancedWeb.TipsComponent do
     "If you want to play with every player showing their hands, enable the \"Open Hands\" mod in Room Settings.",
     "If the AI is too fast or too slow, try toggling the \"Change AI Speed\" mod in Room Settings.",
     "The endgame screen takes 30 seconds to advance. If you want it to take longer, toggle the \"Win Timer\" mod in Room Settings.",
-    "It is possible to customize the color of the table using the \"Tablecloth Color\" and \"Tile Color\" mods in Room Settings.",
     "With the Show Waits mod on, you can hover over any revealed tenpai hand to see all the tiles it's waiting on. (On mobile: tap the opponent's hand.)",
 
     # can also add tips about specific rulesets

@@ -16,6 +16,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
   alias RiichiAdvanced.Utils
   use RiichiAdvancedWeb, :live_view
   import RiichiAdvancedWeb.GameComponents
+  import RiichiAdvancedWeb.GameModalComponents
   import RiichiAdvancedWeb.Translations
 
   require Logger
@@ -64,7 +65,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     <div id="container" phx-hook="ClickListener">
       <input id="tile-numbers-checkbox" type="checkbox" class="tile-numbers-checkbox" phx-update="ignore">
       <label for="tile-numbers-checkbox" class="game-bottom-element">123</label>
-      <div class="scoringtest-container">
+      <div class="scoringtest-container" id="scoringtest-container" phx-hook="LoadHand">
         <input id="show-yaku" name="scoringtest-header" type="radio" phx-update="ignore">
         <input id="show-mods" name="scoringtest-header" type="radio" phx-update="ignore">
         <input id="show-config" name="scoringtest-header" type="radio" phx-update="ignore">
@@ -138,31 +139,31 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
             <button name="tsumo" type="submit"><%= t(@lang, "Tsumo") %></button>
           <% end %>
         </form>
-        <.live_component module={RiichiAdvancedWeb.WinWindowComponent}
-          id="win-window"
-          game_state={@state}
-          seat={@seat}
+        <.win_window
           lang={@lang}
-          winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)}
+          client_settings={@client_settings}
           timer={@state.timer}
+          waiting_on_timer={@waiting_on_timer}
           visible_screen={@state.visible_screen}
-          />
-        <.live_component module={RiichiAdvancedWeb.ScoreWindowComponent}
-          id="score-window"
-          seat={@seat}
+          winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)}
+          yaku_hover_info={@yaku_hover_info} />
+        <.score_window
           lang={@lang}
+          client_settings={@client_settings}
+          seat={@seat}
           players={@state.players}
           winners={@state.winners}
           delta_scores={@state.delta_scores}
           delta_scores_reason={@state.delta_scores_reason}
           timer={@state.timer}
+          arrow_hovered={@arrow_hovered}
+          waiting_on_timer={@waiting_on_timer}
           visible_screen={@state.visible_screen}
           available_seats={@state.available_seats}
           txns={@state.txns}
           kyoku={@state.kyoku}
           next_dealer={@state.next_dealer}
-          rules_ref={@rules_ref}
-          />
+          rules_ref={@state.rules_ref} />
         <.live_component module={RiichiAdvancedWeb.RulesPopoverComponent} id="rules-popover" rules_text={@state.rules_text} rules_text_order={@state.rules_text_order} lang={@lang} />
       </div>
       <div class="top-right-container">
@@ -560,6 +561,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     end
   end
 
+  @ignored_attrs ["discard", "draw", "winning_tile", "terminal", "yaochuu", "jihai", "not_yakuhai", "tanyao", "ron", "tsumo"]
   defp load_pregenerated_hand(socket) when not socket.assigns.generating, do: socket
   defp load_pregenerated_hand(socket) do
     case socket.assigns.generated_hands do
@@ -569,10 +571,40 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
         socket = assign(socket, result)
         socket = assign(socket, :generating, false)
         socket = assign(socket, :visible_screen, nil)
-        hand = Utils.strip_attrs(result.hand, :invisible)
-        calls = Enum.map(result.calls, fn {name, call} -> {name, Utils.strip_attrs(call, :invisible)} end)
-        assign(socket, :hand_str, Utils.serialize_hand(Enum.drop(hand, -1), calls, Enum.take(hand, -1)))
+        hand = Utils.remove_attr(result.hand, @ignored_attrs)
+        calls = Enum.map(result.calls, fn {name, call} -> {name, Utils.remove_attr(call, @ignored_attrs)} end)
+        save_hand(socket, Utils.serialize_hand(Enum.drop(hand, -1), calls, List.last(hand)))
     end
+  end
+
+  defp set_hand(socket, hand) do
+    hand_str = if length(hand) > socket.assigns.hand_length do
+      Utils.serialize_hand(Enum.drop(hand, -1), socket.assigns.calls, List.last(hand))
+    else Utils.serialize_hand(hand, socket.assigns.calls) end
+    socket
+    |> assign(:hand, hand)
+    |> save_hand(hand_str)
+  end
+
+  defp save_hand(socket, hand_str) do
+    socket
+    |> assign(:hand_str, hand_str)
+    |> push_event("save-hand", %{hand_str: hand_str})
+  end
+  defp load_hand(socket, hand_str) do
+    if hand_str != socket.assigns.hand_str do
+      {hand, calls, winning_tile} = Utils.deserialize_hand(hand_str, socket.assigns.rules_ref)
+      hand_length = min(17, Rules.get(socket.assigns.rules_ref, "starting_tiles", 13))
+      hand_length = hand_length - Enum.sum(Enum.map(calls, &call_repr_size(length(elem(&1, 1)))))
+      hand = Enum.take(hand, hand_length) ++ if winning_tile != nil do [winning_tile] else [] end
+      socket
+      |> assign(:hand, hand)
+      |> assign(:calls, calls)
+      |> assign(:selected_call_button, nil)
+      |> assign(:call_selection_ixs, [])
+      |> assign(:hand_length, hand_length)
+      |> save_hand(hand_str)
+    else socket end
   end
 
   # how many hand tiles should a length n call represent?
@@ -633,22 +665,12 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     [tile | attrs] = String.split(serialized_tile, "#")
     tile = Utils.construct_tile(tile, attrs)
     hand = Enum.take(socket.assigns.hand ++ [tile], 1 + socket.assigns.hand_length)
-    hand_str = if length(hand) > socket.assigns.hand_length do
-      Utils.serialize_hand(Enum.drop(hand, -1), socket.assigns.calls, Enum.take(hand, -1))
-    else Utils.serialize_hand(hand, socket.assigns.calls) end
-    socket = socket
-    |> assign(:hand, hand)
-    |> assign(:hand_str, hand_str)
-    {:noreply, socket}
+    {:noreply, set_hand(socket, hand)}
   end
   def handle_event("remove_hand_tile", %{"index" => index}, socket) do
     {ix, _} = Integer.parse(index)
     hand = List.delete_at(socket.assigns.hand, ix)
-    hand_str = Utils.serialize_hand(hand, socket.assigns.calls)
-    socket = socket
-    |> assign(:hand, hand)
-    |> assign(:hand_str, hand_str)
-    {:noreply, socket}
+    {:noreply, set_hand(socket, hand)}
   end
   def handle_event("include_hand_tile", %{"index" => index}, socket) when socket.assigns.selected_call_button != nil do
     {ix, _} = Integer.parse(index)
@@ -669,12 +691,12 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
       hand = socket.assigns.hand -- call_tiles
       calls = [new_call | socket.assigns.calls]
       hand_str = if length(hand) > hand_length do
-        Utils.serialize_hand(Enum.drop(hand, -1), calls, Enum.take(hand, -1))
+        Utils.serialize_hand(Enum.drop(hand, -1), calls, List.last(hand))
       else Utils.serialize_hand(hand, calls) end
       socket = socket
       |> assign(:hand, hand)
       |> assign(:calls, calls)
-      |> assign(:hand_str, hand_str)
+      |> save_hand(hand_str)
       |> assign(:selected_call_button, nil)
       |> assign(:call_selection_ixs, [])
       |> assign(:hand_length, hand_length)
@@ -719,7 +741,7 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     |> assign(:hand_length, hand_length)
     |> assign(:hand, hand)
     |> assign(:calls, calls)
-    |> assign(:hand_str, hand_str)
+    |> save_hand(hand_str)
     {:noreply, socket}
   end
 
@@ -779,34 +801,16 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
     end
   end
 
-  def handle_event("ready_for_next_round", _assigns, socket) do
-    socket = if socket.assigns.state.visible_screen == :winner do
-      assign(socket, :state, %{socket.assigns.state | visible_screen: :scores})
-    else
-      assign(socket, :state, %{socket.assigns.state | visible_screen: nil})
-    end
+  def handle_event("load_hand", hand_str, socket) when is_binary(hand_str) do
+    socket = if socket.assigns.rules_ref, do: load_hand(socket, hand_str), else: assign(socket, :hand_str, hand_str)
     {:noreply, socket}
   end
 
   def handle_event("submit_hand", assigns, socket) do
-    # load the hand from hand_str if it differs
-    hand_str = Map.get(assigns, "hand_str")
-    socket = if hand_str != socket.assigns.hand_str do
-      {hand, calls, winning_tile} = Utils.deserialize_hand(hand_str, socket.assigns.rules_ref)
-      hand_length = min(17, Rules.get(socket.assigns.rules_ref, "starting_tiles", 13))
-      hand_length = hand_length - Enum.sum(Enum.map(calls, &call_repr_size(length(elem(&1, 1)))))
-      hand = Enum.take(hand, hand_length) ++ if winning_tile != nil do [winning_tile] else [] end
-      socket
-      |> assign(:hand, hand)
-      |> assign(:calls, calls)
-      |> assign(:selected_call_button, nil)
-      |> assign(:call_selection_ixs, [])
-      |> assign(:hand_length, hand_length)
-      |> assign(:hand_str, hand_str)
-    else socket end
+    socket = load_hand(socket, assigns["hand_str"])
     cond do
       Map.has_key?(assigns, "clear") ->
-        socket = assign(socket, :hand_str, "")
+        socket = save_hand(socket, "")
         socket = assign(socket, :hand, [])
         socket = assign(socket, :calls, [])
         {:noreply, socket}
@@ -905,7 +909,9 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
           {name, Map.put(button, "disambiguate", name)}
         else {name, button} end
       end)
-      assign(socket, :call_buttons, call_buttons)
+      socket
+      |> assign(call_buttons: call_buttons, hand_str: "")
+      |> load_hand(socket.assigns.hand_str)
     end
     {:noreply, socket}
   end
@@ -926,17 +932,12 @@ defmodule RiichiAdvancedWeb.ScoringTestLive do
 
   def handle_info({:reindex_hand, from, to}, socket) do
     hand = socket.assigns.hand
-    n = length(hand)
-    if n >= 1 do
-      # force_rerender? = from >= n # TODO not sure how to fix moving from winning tile to other side of call
-      from = min(from, n-1)
-      to = min(to, n-1)
-      {l1, [tile | r1]} = Enum.split(hand, from)
-      {l2, r2} = Enum.split(l1 ++ r1, to)
-      new_hand = l2 ++ [tile] ++ r2
-      socket = assign(socket, :hand, new_hand)
+    {tile, rest} = List.pop_at(hand, from)
+    if tile != nil and is_integer(to) and to >= 0 do
+      {:noreply, set_hand(socket, List.insert_at(rest, to, tile))}
+    else
       {:noreply, socket}
-    else {:noreply, socket} end
+    end
   end
 
   def handle_info(_info, socket), do: {:noreply, socket}

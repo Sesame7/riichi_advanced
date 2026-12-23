@@ -15,7 +15,7 @@ defmodule RiichiAdvancedWeb.CustomStyleComponent do
     escaped_name = Regex.replace(~r/(\d)/, tile_name, "\\\\3\\1 ")
     if tile_name != "" do
       """
-      div.tile.#{escaped_name}::after {
+      div#container > input.tile-numbers-checkbox:checked ~ * div.tile.#{escaped_name}::after {
         content: "#{index}";
       }
       """
@@ -61,10 +61,20 @@ defmodule RiichiAdvancedWeb.CustomStyleComponent do
       """
       main {
         --bg-color: #{color};
+        --table-color: #{color};
       }
       """
     else "" end
-    css = Enum.join([tile_index_css, tile_back_css, tile_back_side_css, tablecloth_css], "\n")
+    tablecloth_css_2 = if Map.has_key?(style, "tablecloth_color_2") do
+      color = sanitize_color(style["tablecloth_color_2"])
+      """
+      main {
+        --bg-color-light: #{color};
+        --table-light: #{color};
+      }
+      """
+    else "" end
+    css = Enum.join([tile_index_css, tile_back_css, tile_back_side_css, tablecloth_css, tablecloth_css_2], "\n")
 
     {:ok, socket |> assign(:style, style) |> push_event("set-style", %{css: css})}
   end

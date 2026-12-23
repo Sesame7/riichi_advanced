@@ -11,6 +11,7 @@ defmodule RiichiAdvancedWeb.GameComponents do
   use Gettext, backend: RiichiAdvancedWeb.Gettext
   import Phoenix.LiveView
   import RiichiAdvancedWeb.GamePanelComponents
+  import RiichiAdvancedWeb.GameModalComponents
   import RiichiAdvancedWeb.Translations
 
   @short_auto_labels %{
@@ -33,8 +34,10 @@ defmodule RiichiAdvancedWeb.GameComponents do
     |> assign(:lang, if(List.keymember?(Constants.langs(), lang, 1), do: lang, else: "en"))
     |> assign(:nickname, if(is_binary(nickname), do: nickname, else: ""))
     |> assign(:ruleset, if(List.keymember?(Constants.available_rulesets(), ruleset, 0), do: ruleset, else: "riichi"))
-    |> assign(:client_settings, client_settings(prefs["tile_back_color"]))
+    |> assign(:client_settings, client_settings(prefs))
     |> attach_hook(__MODULE__, :handle_event, &handle_event/3)
+    |> attach_hook(RiichiAdvancedWeb.GameModalComponents, :handle_event, &handle_modal_event/3)
+    |> assign(waiting_on_timer: false, arrow_hovered: nil, yaku_hover_info: nil)
     {:cont, socket}
   end
 
@@ -48,6 +51,8 @@ defmodule RiichiAdvancedWeb.GameComponents do
   attr :display_riichi_sticks, :any, required: true
   attr :display_honba, :any, required: true
   attr :waiting_on_timer, :any, required: true
+  attr :arrow_hovered, :any, required: true
+  attr :yaku_hover_info, :any, required: true
   attr :marking, :any, required: true
   attr :revealed_tiles, :any, required: true
   attr :loading, :any, required: true
@@ -173,11 +178,38 @@ defmodule RiichiAdvancedWeb.GameComponents do
             is_bot={Map.new([:east, :south, :west, :north], fn seat -> {seat, is_pid(Map.get(@state, seat))} end)} />
           <div class="game-results" :if={@state.visible_screen != nil or @state.error != nil}>
             <%= if @state.visible_screen != nil do %>
-              <.live_component module={RiichiAdvancedWeb.WinWindowComponent} id="win-window" game_state={@game_state} seat={@seat} lang={@lang} winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)} timer={@state.timer} waiting_on_timer={@waiting_on_timer} visible_screen={@state.visible_screen}/>
-              <.live_component module={RiichiAdvancedWeb.ScoreWindowComponent} id="score-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} winners={@state.winners} delta_scores={@state.delta_scores} delta_scores_reason={@state.delta_scores_reason} timer={@state.timer} waiting_on_timer={@waiting_on_timer} visible_screen={@state.visible_screen} available_seats={@state.available_seats} txns={@state.txns} kyoku={@state.kyoku} next_dealer={@state.next_dealer} rules_ref={@state.rules_ref}/>
-              <.live_component module={RiichiAdvancedWeb.EndWindowComponent} id="end-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} visible_screen={@state.visible_screen}/>
+              <.win_window
+                lang={@lang}
+                client_settings={@client_settings}
+                timer={@state.timer}
+                waiting_on_timer={@waiting_on_timer}
+                visible_screen={@state.visible_screen}
+                winner={Map.get(@state.winners, Enum.at(@state.winner_seats, @state.winner_index), nil)}
+                yaku_hover_info={@yaku_hover_info} />
+              <.score_window
+                lang={@lang}
+                client_settings={@client_settings}
+                seat={@seat}
+                players={@state.players}
+                winners={@state.winners}
+                delta_scores={@state.delta_scores}
+                delta_scores_reason={@state.delta_scores_reason}
+                timer={@state.timer}
+                arrow_hovered={@arrow_hovered}
+                waiting_on_timer={@waiting_on_timer}
+                visible_screen={@state.visible_screen}
+                available_seats={@state.available_seats}
+                txns={@state.txns}
+                kyoku={@state.kyoku}
+                next_dealer={@state.next_dealer}
+                rules_ref={@state.rules_ref} />
+              <.end_window
+                lang={@lang}
+                client_settings={@client_settings}
+                players={@state.players}
+                visible_screen={@state.visible_screen} />
             <% end %>
-            <.live_component :if={@state.error != nil} module={RiichiAdvancedWeb.ErrorWindowComponent} id="error-window" game_state={@game_state} seat={@seat} lang={@lang} players={@state.players} error={@state.error}/>
+            <.error_window lang={@lang} error={@state.error} client_settings={@client_settings} :if={@state.error != nil}/>
           </div>
           <.live_component module={RiichiAdvancedWeb.ScryedTilesComponent}
             id="scryed-tiles"
@@ -567,13 +599,13 @@ defmodule RiichiAdvancedWeb.GameComponents do
       </div>
       <%= if is_map(@result) do %>
         <div class="wait-score-summary">
-          {RiichiAdvancedWeb.WinWindowComponent.display_points(@lang, @result.total)}
+          {display_points(@lang, @result.total)}
           <span :if={@result.fu > 0}>{@result.fu} {t(@lang, "Fu")}</span>
         </div>
         <ul>
           <li :for={{name, value} <- @result.yaku}>
             <span>{dt(@lang, name)}</span>
-            <span>{RiichiAdvancedWeb.WinWindowComponent.display_points(@lang, value)}</span>
+            <span>{display_points(@lang, value)}</span>
           </li>
         </ul>
         <small :if={is_nil(@result.points)}>{t(@lang, "Points unavailable")}</small>
@@ -658,8 +690,8 @@ defmodule RiichiAdvancedWeb.GameComponents do
       saki: Map.get(state, :saki),
       marking: assigns.tile_marking,
       riichi_marking: assigns.riichi_marking and seat == assigns.seat,
-      called_tile: assigns.interaction_state.hovered_called_tile,
-      call_choice: assigns.interaction_state.hovered_call_choice,
+      called_tile: if(assigns.viewer == seat, do: assigns.interaction_state.hovered_called_tile),
+      call_choice: if(assigns.viewer == seat, do: assigns.interaction_state.hovered_call_choice),
       playable_indices: assigns.interaction_state.playable_indices,
       discard_hints: if(assigns.viewer == seat, do: assigns.discard_hints, else: %{}),
       selected_index: assigns.interaction_state.selected_index,
@@ -825,12 +857,17 @@ defmodule RiichiAdvancedWeb.GameComponents do
         <div class="client-settings-container" id="client-settings">
           <form class="client-settings" phx-change="change_client_settings">
             <%= t(@lang, "Color") %>:
-            <select name="tile_back">
+            <select name="tile_back_color">
               <option :for={{name, color, _} <- Constants.tile_colors()} value={color}
                 selected={color == @client_settings["tile_back_color"]}>{dt(@lang, name)}</option>
             </select>
             <br>
-            <%= t(@lang, "(WIP)") %>
+            <%= t(@lang, "Table") %>:
+            <select :for={{field, i} <- [{"tablecloth_color", 1}, {"tablecloth_color_2", 2}]} name={field}>
+              <option value="" selected={is_nil(@client_settings[field])}><%= t(@lang, "None") %></option>
+              <option :for={colors <- Constants.tablecloth_colors()} value={elem(colors, i)}
+                selected={elem(colors, i) == @client_settings[field]}>{dt(@lang, elem(colors, 0))}</option>
+            </select>
           </form>
         </div>
         <button class="language-dropdown-container">
@@ -862,12 +899,15 @@ defmodule RiichiAdvancedWeb.GameComponents do
     """
   end
 
-  defp client_settings(color) do
-    if List.keymember?(Constants.tile_colors(), color, 1), do: %{"tile_back_color" => color}, else: %{}
+  defp client_settings(prefs) do
+    for {key, colors, index} <- [{"tile_back_color", Constants.tile_colors(), 1},
+                                 {"tablecloth_color", Constants.tablecloth_colors(), 1},
+                                 {"tablecloth_color_2", Constants.tablecloth_colors(), 2}],
+        List.keymember?(colors, prefs[key], index), into: %{}, do: {key, prefs[key]}
   end
 
-  defp handle_event("change_client_settings", %{"tile_back" => color}, socket) do
-    settings = client_settings(color)
+  defp handle_event("change_client_settings", params, socket) do
+    settings = client_settings(params)
     {:halt, socket |> assign(:client_settings, settings) |> push_event("save-client-settings", settings)}
   end
   defp handle_event("change_language", _, %{view: RiichiAdvancedWeb.GameLive} = socket), do: {:cont, socket}

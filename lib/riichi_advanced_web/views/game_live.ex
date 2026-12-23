@@ -275,6 +275,8 @@ defmodule RiichiAdvancedWeb.GameLive do
       display_riichi_sticks={@display_riichi_sticks}
       display_honba={@display_honba}
       waiting_on_timer={@waiting_on_timer}
+      arrow_hovered={@arrow_hovered}
+      yaku_hover_info={@yaku_hover_info}
       marking={@marking}
       revealed_tiles={@revealed_tiles}
       loading={@loading}
@@ -703,21 +705,6 @@ defmodule RiichiAdvancedWeb.GameLive do
     %{state: state, seat: seat} = socket.assigns
     socket = if riichi_phase(state, seat) == :riichi_mark, do: clear_tile_selection(socket), else: socket
     GenServer.cast(socket.assigns.game_state, {:reset_marking, seat})
-    {:noreply, socket}
-  end
-
-  def handle_event("ready_for_next_round", _assigns, socket) do
-    if socket.assigns.seat != :spectator do
-      GenServer.cast(socket.assigns.game_state, {:ready_for_next_round, socket.assigns.seat})
-    end
-    socket = assign(socket, :waiting_on_timer, true)
-    socket = assign(socket, :prev_timer, socket.assigns.state.timer)
-    {:noreply, socket}
-  end
-
-  def handle_event("toggle_next_dealer", _assigns, socket) do
-    status = socket.assigns.state.players[socket.assigns.seat].status
-    GenServer.cast(socket.assigns.game_state, {:toggle_next_dealer, socket.assigns.seat, "renchan" in status})
     {:noreply, socket}
   end
 
