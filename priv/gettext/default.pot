@@ -12001,3 +12001,12 @@ msgstr ""
 
 msgid "Win estimates are unavailable for these rules."
 msgstr ""
+
+msgid "Tsumo only"
+msgstr ""
+
+msgid "Cancel riichi"
+msgstr ""
+
+msgid "Before riichi"
+msgstr ""

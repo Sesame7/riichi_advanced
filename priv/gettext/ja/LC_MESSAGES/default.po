@@ -12022,3 +12022,12 @@ msgstr "和了の最低点に達していません"
 
 msgid "Win estimates are unavailable for these rules."
 msgstr "このルールでは和了点の目安を表示できません。"
+
+msgid "Tsumo only"
+msgstr "ツモのみ"
+
+msgid "Cancel riichi"
+msgstr "立直取消"
+
+msgid "Before riichi"
+msgstr "立直を除く"

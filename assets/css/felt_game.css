@@ -758,6 +758,27 @@
         left: calc(100% - var(--felt-side-axis));
       }
 
+      #container.felt-game .game-board > .big-text:is(.kamicha, .shimocha) {
+        --call-inset: calc(var(--felt-wall-side) + var(--felt-seat-unit));
+        --call-space: calc(50cqw - var(--felt-roster-gutter) - var(--felt-river-corridor) / 2);
+        width: max-content;
+        top: calc(var(--felt-wall-top) + var(--felt-seat-unit));
+        font-size: clamp(10px, var(--call-space) / 3, var(--felt-side-river-unit));
+
+        &.kamicha { left: var(--call-inset); }
+        &.shimocha { left: auto; right: max(var(--call-inset), var(--felt-edge) + var(--felt-list-width)); }
+      }
+
+      #container.felt-game .game-board > .big-text.toimen {
+        top: 4px;
+        font-size: calc(var(--felt-seat-top) / 2);
+      }
+
+      #container.felt-game:has([data-game-wall-toggle][aria-pressed="true"]) .game-board > .big-text.self {
+        left: var(--felt-side-axis);
+        width: max-content;
+      }
+
       #container.felt-game .game-board > .hand > .tiles > .tile.\31 x:not(.markable, .marked) {
         filter: saturate(0.52) brightness(0.88);
       }
@@ -917,6 +938,14 @@
     }
 
     #container.felt-game {
+      .game-board > .big-text {
+        font-size: var(--tile-size);
+        line-height: 1;
+        text-shadow: 0 0.06em 0.15em #000;
+
+        &.self { bottom: 4px; }
+      }
+
       .game-board > .compass {
         --felt-compass-scale: 1;
         --felt-compass-wind-size: calc(var(--felt-compass-scale) * var(--felt-wind-size));
@@ -940,6 +969,7 @@
       .game-board > .compass::before,
       .compass .score-box,
       .compass .centerpiece::before,
+      .compass .centerpiece::after,
       .compass .direction:not(:has(.score-counter)) {
         display: none;
       }
@@ -1199,6 +1229,12 @@
         grid-area: players;
         justify-self: end;
         margin-inline-end: var(--felt-edge);
+      }
+
+      #container.felt-game .game-board > .big-text:is(.kamicha, .shimocha, .toimen) {
+        top: calc(1.5 * var(--tile-size));
+        &.kamicha { left: 10%; width: 40%; }
+        &.shimocha { left: 50%; width: 40%; }
       }
 
       #container.felt-game .game-board > .hand {

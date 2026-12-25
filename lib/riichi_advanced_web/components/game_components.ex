@@ -87,6 +87,8 @@ defmodule RiichiAdvancedWeb.GameComponents do
     assigns = assign(assigns, :auto_buttons, assigns.state.players[assigns.seat].auto_buttons)
     assigns = assign(assigns, :auto_options, compact_auto_options(assigns.auto_buttons, assigns.ruleset, assigns.state.rules_ref, assigns.lang))
     assigns = assign(assigns, :auto_enabled, Enum.count(assigns.auto_options, &elem(&1, 3)))
+    assigns = assign(assigns, :rail_furiten, assigns.mobile_layout and assigns.viewer == assigns.seat and
+      "furiten" in assigns.state.players[assigns.seat].status and "furiten" in Rules.get(assigns.state.rules_ref, "shown_statuses", []))
 
     ~H"""
     <div
@@ -288,7 +290,7 @@ defmodule RiichiAdvancedWeb.GameComponents do
           <% else %>
             <div class={["status-line", Utils.get_relative_seat(@seat, seat)]} :for={{seat, player} <- @state.players}>
               <%= for status <- player.status, status in Rules.get(@state.rules_ref, "shown_statuses_public", []) or (seat == @viewer and status in Rules.get(@state.rules_ref, "shown_statuses", [])) do %>
-                <div class="status-text"><%= status %></div>
+                <div :if={not (@rail_furiten and seat == @viewer and status == "furiten")} class="status-text"><%= status %></div>
               <% end %>
               <%= for {name, value} <- player.counters, name in Rules.get(@state.rules_ref, "shown_statuses_public", []) or (seat == @viewer and name in Rules.get(@state.rules_ref, "shown_statuses", [])) do %>
                 <div class="status-text"><%= "#{name}: #{value}" %></div>
@@ -408,6 +410,7 @@ defmodule RiichiAdvancedWeb.GameComponents do
           </div>
         </div>
         <div id="discard-wait-slot" class="game-wait-slot" phx-hook="DiscardWaitOverlay">
+          <span :if={@rail_furiten and is_nil(@wait_preview)} class="discard-wait-preview" role="status">{t(@lang, "Furiten")}</span>
           <.discard_analysis_panel
             :if={not is_nil(@wait_assist) and @wait_preview && match?([_ | _], @wait_preview.waits)}
             analysis={@wait_preview}
@@ -418,6 +421,7 @@ defmodule RiichiAdvancedWeb.GameComponents do
       <.wait_score_panel
         :if={@mobile_layout and @wait_preview && @wait_preview[:score]}
         score={@wait_preview.score}
+        title={if @riichi_cut, do: t(@lang, "Before riichi"), else: t(@lang, "Win estimate")}
         lang={@lang}
       />
       <.live_component
@@ -434,7 +438,9 @@ defmodule RiichiAdvancedWeb.GameComponents do
           <%= if @marking and not Enum.empty?(@tile_marking) do %>
             <button class="button" phx-cancellable-click="confirm_marked_objects" :if={Keyword.has_key?(@tile_marking, :needs_confirm)}><%= t(@lang, "Confirm") %></button>
             <button class="button" phx-cancellable-click="clear_marked_objects" :if={Marking.num_objects_needed(@tile_marking) > 1}><%= t(@lang, "Clear") %></button>
-            <button class="button" phx-cancellable-click="cancel_marked_objects" :if={Keyword.get(@tile_marking, :cancellable)}><%= t(@lang, "Cancel") %></button>
+            <button class="button" phx-cancellable-click="cancel_marked_objects" :if={Keyword.get(@tile_marking, :cancellable)}>
+              {if @riichi_marking, do: t(@lang, "Cancel riichi"), else: t(@lang, "Cancel")}
+            </button>
           <% else %>
             <%= if not Enum.empty?(@state.players[@seat].call_buttons) do %>
               <%= if Enum.all?(@state.players[@seat].call_buttons, fn {called_tile, _choices} -> called_tile != "saki" end) do %>
@@ -532,6 +538,10 @@ defmodule RiichiAdvancedWeb.GameComponents do
           <.game_icon name={@analysis_icon} />
         </span>
         <span :if={@common_label} class="discard-wait-label">{wait_label(@lang, @common_label)}</span>
+        <span :if={@analysis.kind == :effective_draws and length(@analysis.waits) > 1}
+          class="discard-wait-label" title={t(@lang, "Estimated unseen")}>
+          {t(@lang, "total")} {Enum.sum(for {_, count, _} <- @analysis.waits, do: count)}
+        </span>
         <.dynamic_tag
           :for={{{tile, count, label}, index} <- Enum.with_index(@analysis.waits)}
           tag_name={if @analysis[:details?], do: "button", else: "div"}
@@ -553,17 +563,19 @@ defmodule RiichiAdvancedWeb.GameComponents do
     """
   end
 
+  defp wait_label(lang, "Self-Draw"), do: t(lang, "Tsumo only")
   defp wait_label(lang, "Atozuke"), do: t(lang, "Atozuke Nashi")
   defp wait_label(lang, {:min_han, minimum}), do: "≥#{minimum} #{t(lang, "Han")}"
   defp wait_label(lang, label), do: t(lang, label)
 
   attr :score, :map, required: true
+  attr :title, :string, required: true
   attr :lang, :string, required: true
   defp wait_score_panel(assigns) do
     ~H"""
     <section id="wait-score-details" class="game-panel game-wait-score" data-wait-score-control aria-labelledby="wait-score-heading">
       <header class="game-panel-header">
-        <h2 id="wait-score-heading">{t(@lang, "Win estimate")}</h2>
+        <h2 id="wait-score-heading">{@title}</h2>
         <div class="wait-score-tile">
           <div class={Utils.get_tile_class(@score.tile)} role="img" aria-label={Utils.tile_to_string(@score.tile)}></div>
           <span :if={not is_nil(@score.count)} aria-label={"#{t(@lang, "Estimated unseen")} #{@score.count}"}>{@score.count}</span>
@@ -784,7 +796,10 @@ defmodule RiichiAdvancedWeb.GameComponents do
   defp get_button_name(_rules_ref, "skip"), do: "Skip"
   defp get_button_name(rules_ref, name) do
     buttons = Rules.get(rules_ref, "buttons", %{})
-    get_in(buttons[name]["display_name"]) || "Button"
+    case buttons[name]["display_name"] do
+      "Pei" when name == "flower" -> "Nuki"
+      label -> label || "Button"
+    end
   end
   defp get_auto_button_name(rules_ref, name) do
     auto_buttons = Rules.get(rules_ref, "auto_buttons", %{})

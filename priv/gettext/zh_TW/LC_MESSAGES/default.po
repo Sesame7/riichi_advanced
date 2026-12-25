@@ -12022,3 +12022,12 @@ msgstr "未達最低和牌要求"
 
 msgid "Win estimates are unavailable for these rules."
 msgstr "此規則暫不支援和牌收益預覽。"
+
+msgid "Tsumo only"
+msgstr "僅自摸"
+
+msgid "Cancel riichi"
+msgstr "取消立直"
+
+msgid "Before riichi"
+msgstr "未計立直"

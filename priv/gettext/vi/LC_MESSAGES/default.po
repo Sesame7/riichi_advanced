@@ -11748,3 +11748,12 @@ msgstr ""
 
 msgid "Confirm"
 msgstr "Xác nhận"
+
+msgid "Tsumo only"
+msgstr "Chỉ Tsumo"
+
+msgid "Cancel riichi"
+msgstr "Hủy Riichi"
+
+msgid "Before riichi"
+msgstr "Trước Riichi"
