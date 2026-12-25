@@ -248,13 +248,14 @@ defmodule RiichiAdvancedWeb.GameLive do
 
   def render(assigns) do
     wait_panel = case {assigns.wait_request, assigns.wait_preview} do
-      {%{id: id, source: source, score: score}, waits}
+      {%{id: id, source: source, score: score, snapshot: snapshot}, waits}
           when (is_list(waits) and waits != []) or (is_nil(waits) and not is_nil(score)) ->
         waits = waits || []
         score = if score, do: Map.put(score, :count,
           Enum.find_value(waits, fn {tile, count, _} -> if tile == score.tile, do: count end))
         %{kind: :waits, waits: waits, request_id: id,
-          details?: source in [:selected, :current] and felt_player?(assigns.viewer, assigns.seat, assigns.tutorial_state),
+          details?: not is_nil(snapshot.score_mode) and source in [:selected, :current] and
+            felt_player?(assigns.viewer, assigns.seat, assigns.tutorial_state),
           score: score}
       {%{}, {:effective_draws, [_ | _] = draws}} ->
         %{kind: :effective_draws, waits: draws}
@@ -583,7 +584,7 @@ defmodule RiichiAdvancedWeb.GameLive do
     with %{viewer: seat, seat: seat, tutorial_state: nil, wait_assist_enabled: true,
            wait_request: %{id: id, source: source, snapshot: snapshot} = request,
            wait_preview: [_ | _] = waits} <- socket.assigns,
-         true <- source in [:selected, :current] and request_id == to_string(id),
+         true <- not is_nil(snapshot.score_mode) and source in [:selected, :current] and request_id == to_string(id),
          {index, ""} when index >= 0 <- Integer.parse(raw_index),
          {tile, _, _} <- Enum.at(waits, index) do
       socket = clear_wait_score(socket)

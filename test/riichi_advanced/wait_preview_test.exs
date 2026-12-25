@@ -21,6 +21,9 @@ defmodule RiichiAdvanced.WaitPreviewTest do
 
       revealed = %{hidden | revealed_tiles: [-6], dead_wall: List.replace_at(state.dead_wall, -6, :"9p")}
       assert counts(revealed, "6p") == %{:"6p" => 3, :"9p" => 3}
+
+      kan = put_in(state.players.south.calls, [{"ankan", [:"1x", :"5p", :"5p", :"1x"]}])
+      assert counts(kan, "8p") == %{:"0p" => 0, :"5p" => 0, :"8p" => 3}
     end
   end
 

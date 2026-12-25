@@ -1122,7 +1122,8 @@ defmodule RiichiAdvanced.GameState do
       round = wait_round(state)
       hand = if is_nil(index), do: rack, else: List.delete_at(rack, index)
       revealed = wait_revealed_tiles(state)
-      visible = wait_visible_tiles(state, viewer, revealed)
+      visible = wait_visible_tiles(state, viewer, revealed, behavior)
+      estimate? = viewer == seat and not (phase == :current and situational_win?(state, player))
 
       %{
         candidate: {round, viewer, seat, phase, index, rack, player.calls, behavior},
@@ -1133,10 +1134,10 @@ defmodule RiichiAdvanced.GameState do
         definitions: definitions,
         behavior: behavior,
         visible_tiles: visible,
-        score_mode: if(viewer == seat, do: wait_score_mode(state)),
+        score_mode: if(estimate?, do: wait_score_mode(state)),
         discard_snapshot: if(phase == :discard, do: discard_candidate_snapshot(state, seat, configuration, phase, visible)),
         labels:
-          if(viewer == seat,
+          if(estimate?,
             do: wait_label_context(state, seat, player, hand, tile, behavior, phase, revealed)
           )
       }
@@ -1146,6 +1147,14 @@ defmodule RiichiAdvanced.GameState do
   end
 
   def wait_snapshot(_state, _viewer, _seat, _index, _configuration, _phase), do: nil
+
+  # An ordinary estimate can say "No Yaku" while the real hand can win on a special event.
+  defp situational_win?(state, player) do
+    "chankan" in player.buttons or
+      ("ron" in player.buttons and
+         ("discards_empty" in player.status or "ippatsu" in player.status or
+            Conditions.num_remaining_draws(state) <= 0))
+  end
 
   def discard_candidate_snapshot(state, seat, configuration, phase \\ :discard),
     do: discard_candidate_snapshot(state, seat, configuration, phase, nil)
@@ -1166,9 +1175,10 @@ defmodule RiichiAdvanced.GameState do
          true <- Enum.all?(hand, &known_wait_face?(&1, true)),
          [_ | _] = playable <- for({tile, ix} <- Enum.with_index(hand),
            playable_candidate?(state, seat, tile, ix, phase), do: ix) do
+      behavior = %{player.tile_behavior | tile_freqs: inventory}
       %{round: wait_round(state), hand: hand, calls: calls, definitions: definitions, phase: phase,
-        behavior: %{player.tile_behavior | tile_freqs: inventory}, playable: playable,
-        visible_tiles: visible || wait_visible_tiles(state, seat, wait_revealed_tiles(state)),
+        behavior: behavior, playable: playable,
+        visible_tiles: visible || wait_visible_tiles(state, seat, wait_revealed_tiles(state), behavior),
         one_shanten?: phase == :discard and "riichi" not in player.status}
     else
       _ -> nil
@@ -1284,7 +1294,7 @@ defmodule RiichiAdvanced.GameState do
     |> Enum.filter(fn {_reference, face} -> known_wait_face?(face, false) end)
   end
 
-  defp wait_visible_tiles(state, viewer, revealed) do
+  defp wait_visible_tiles(state, viewer, revealed, behavior) do
     seats =
       Enum.flat_map(state.players, fn {seat, player} ->
         own? = seat == viewer
@@ -1295,8 +1305,21 @@ defmodule RiichiAdvanced.GameState do
             do: held,
             else: Enum.filter(held, &Utils.has_attr?(&1, ["revealed"]))
 
-        (held ++ player.pond ++ Enum.flat_map(player.calls, &elem(&1, 1)))
-        |> Enum.filter(&known_wait_face?(&1, own?))
+        calls = Enum.flat_map(player.calls, fn {name, tiles} ->
+          faces = Enum.filter(tiles, &known_wait_face?(&1, own?))
+          if not own? and state.ruleset in ["riichi", "sanma"] and name == "ankan" and
+               length(tiles) == 4 and length(faces) == 2 do
+            # Count the whole kan from the public inventory, without inspecting the backs.
+            copies = for {tile, n} <- behavior.tile_freqs,
+                         Enum.all?(faces, &Utils.same_tile(tile, &1, behavior)),
+                         _ <- 1..n, do: tile
+            if length(copies) == 4, do: copies, else: faces
+          else
+            faces
+          end
+        end)
+
+        Enum.filter(held ++ player.pond, &known_wait_face?(&1, own?)) ++ calls
       end)
 
     scryed =

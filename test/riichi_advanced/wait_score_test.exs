@@ -53,6 +53,17 @@ defmodule RiichiAdvanced.WaitScoreTest do
              score(hand(two_han, :east, @only_tsumo), :east, :"9s")
   end
 
+  test "an offered chankan keeps wait counts without a contradictory tsumo-only estimate" do
+    state = game("riichi") |> hand(:south, @only_tsumo)
+    state = put_in(state.players.east.calls, [{"kakan", List.duplicate(:"6s", 4)}])
+    assert %{ron: :no_yaku} = score(state, :south, :"6s")
+
+    query = snapshot(put_in(state.players.south.buttons, ["chankan", "skip"]), :south)
+    waits = GameState.get_visible_waits(query)
+    assert GameState.get_visible_wait_labels(query, waits) == [{:"6s", 0, nil}, {:"9s", 4, nil}]
+    assert GameState.get_visible_wait_score(query, :"6s") == :unsupported
+  end
+
   test "the score snapshot uses public dora, aka, nuki and only completed riichi" do
     base = game("sanma") |> hand(:east, @pinfu, [{"flower", [:"4z"]}])
 
